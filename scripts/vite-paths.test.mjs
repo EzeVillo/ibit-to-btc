@@ -17,6 +17,8 @@ describe('Vite HTML below the application prefix', () => {
         expect(page).toContain('src="/ibit-to-btc/theme.js"');
         expect(page).toContain('href="/ibit-to-btc/favicon.svg"');
         expect(page).not.toContain('/ibit-to-btc/ibit-to-btc/');
+        expect(page).toContain(language === 'es-AR' ? '¿Cuánto Bitcoin representan tus CEDEAR de IBIT?' : 'Convert your IBIT shares to Bitcoin');
+        expect(page).toContain('class="faq"');
       }
       const theme = await fetch(origin + '/ibit-to-btc/theme.js');
       expect(theme.status).toBe(200);

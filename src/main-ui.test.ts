@@ -41,10 +41,10 @@ function selectSource(asset: Asset, mobile: boolean) {
   }
 }
 
-async function boot(market: Market, mobile = false) {
+async function boot(market: Market, mobile = false, analytics = false) {
   vi.resetModules();
   vi.stubEnv('BASE_URL', '/ibit-to-btc/');
-  vi.stubGlobal('location', { pathname: `/ibit-to-btc/${market === 'ar' ? 'ar/' : ''}`, assign: vi.fn() });
+  vi.stubGlobal('location', { hostname: analytics ? 'ezevillo.com' : 'localhost', pathname: `/ibit-to-btc/${market === 'ar' ? 'ar/' : ''}`, assign: vi.fn() });
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: mobile, addEventListener: vi.fn() })));
   document.head.innerHTML = '<meta name="description" content="">';
   document.body.innerHTML = '<div id="app"></div>';
@@ -61,10 +61,39 @@ beforeEach(() => {
   documentListeners = vi.spyOn(document, 'addEventListener');
 });
 afterEach(() => {
+  delete window.ibitBeforeSend;
   for (const [type, listener, options] of documentListeners.mock.calls) {
     document.removeEventListener(type, listener, options);
   }
   vi.clearAllTimers(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs();
+});
+
+describe('meaningful calculator usage', () => {
+  it.each(['ar', 'global'] as const)('counts successful user input once in %s, excluding defaults, invalid input, zero and automatic refreshes', async market => {
+    const track = vi.fn(); vi.stubGlobal('umami', { track });
+    await boot(market, false, true);
+    field('ibit-analytics').dispatchEvent(new Event('load'));
+    enter(amount(), '0');
+    enter(amount(), 'invalid');
+    field<HTMLButtonElement>('refresh').click();
+    await Promise.resolve();
+    expect(track).not.toHaveBeenCalled();
+    enter(amount(), '17'); enter(amount(), '18');
+    field<HTMLButtonElement>('refresh').click();
+    await Promise.resolve();
+    expect(track.mock.calls).toEqual([
+      ['calculator_used', { project: 'ibit-to-btc', market, source: market === 'ar' ? 'cedear' : 'ibit' }],
+    ]);
+    enter(price(), market === 'ar' ? '4,37' : '43.68');
+    enter(price(), '5');
+    field<HTMLButtonElement>('refresh').click();
+    await Promise.resolve();
+    expect(track.mock.calls).toEqual([
+      ['calculator_used', { project: 'ibit-to-btc', market, source: market === 'ar' ? 'cedear' : 'ibit' }],
+      ['average_cost_used', { project: 'ibit-to-btc', market, currency: 'usd' }],
+    ]);
+    expect(JSON.stringify(track.mock.calls)).not.toMatch(/43\.68|4,37|"17"|"18"/);
+  });
 });
 
 for (const market of ['ar', 'global'] as const) {

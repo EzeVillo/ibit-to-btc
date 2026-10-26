@@ -50,13 +50,16 @@ El precio estadounidense de IBIT se consulta en la API documentada de Finnhub: `
 5. Ejecutar `npm run check:production` para verificar ambos mercados a través del gateway. El comando no consulta proveedores ni necesita sus credenciales: valida el snapshot, las cotizaciones, sus horas de actualización y la antigüedad del informe/cotización estadounidense.
 6. Ejecutar `npm run verify` y publicar el frontend junto con `netlify/functions/refresh-rates.ts`. El build de producción valida que la URL del gateway sea HTTPS y no sea un proxy de Netlify; no consume Finnhub ni depende de la disponibilidad de los proveedores.
 
-`npm run build` genera HTML propio para la raíz de la aplicación y su subruta `ar/`, incluyendo idioma, título, descripción y mensaje sin JavaScript. Con un dominio configurado genera canonical por página, alternates `en`, `es-AR` y `x-default`, sitemap y robots. Los Deploy Previews de Netlify llevan `noindex`.
+`npm run build` genera HTML propio para la raíz de la aplicación y su subruta `ar/`, incluyendo idioma, título, descripción, introducción, preguntas frecuentes, metodología, fuentes y enlaces entre versiones. Ese contenido se puede leer sin JavaScript; los controles interactivos requieren activarlo. El contenido estático y la aplicación comparten sus funciones de presentación y catálogo de traducciones. Con un dominio configurado genera canonical por página, alternates `en`, `es-AR` y `x-default`, sitemap y robots. Los Deploy Previews de Netlify llevan `noindex`.
 
-Ambas versiones comparten la portada social `public/og-ibit.png` (1200 × 630).
+Cada versión tiene su portada social PNG de 1200 × 630:
+`public/og-ibit.png` para la internacional y `public/og-ibit-ar.png` para Argentina.
 El build genera Open Graph y Twitter con títulos y descripciones por idioma,
-la URL de cada página y la imagen bajo `SITE_URL` y `APP_BASE_PATH`.
+la URL de cada página y su imagen bajo `SITE_URL` y `APP_BASE_PATH`.
 La fuente editable está en `design/og.html`; para regenerar el PNG, ejecutar
 `npm ci` y capturar ese HTML a 1200 × 630 después de cargar las fuentes.
+Usar `?market=ar` para exportar la portada argentina. Las portadas no incluyen
+cotizaciones ni cantidades que puedan quedar desactualizadas.
 
 El gateway admite `GET /ibit-to-btc/api/rates?market=global` y `?market=ar`, con el prefijo configurable. Omitir `market` equivale a `ar`; otros parámetros, mercados duplicados y métodos de actualización se rechazan. Las respuestas se cachean por mercado, pero un único Durable Object privado coordina la lectura del snapshot de ambos mercados: 100 solicitudes simultáneas sin caché comparten una sola lectura de KV. La consulta internacional no depende del éxito de Comafi o Data912. Si nunca hubo una cotización USD válida se deshabilita esa conversión; si hubo una y su actualización falla se conserva con su timestamp original y un aviso de antigüedad. No se inventan precios ni se actualizan sus fechas al reutilizarlos.
 
@@ -165,7 +168,19 @@ Se usa el precio del CEDEAR en cada especie, sin consultar un tipo de cambio gen
 - La interfaz distingue navegador sin conexión, problemas de conexión, timeout, errores del servidor, fuentes esenciales no disponibles y respuestas inválidas. Indica si se puede continuar con los últimos datos o si hay que esperar a la primera carga; los avisos de informes/cotizaciones antiguos permanecen visibles tras un error.
 - Si desaparece la cotización de la moneda seleccionada, conserva el importe y muestra junto al campo cómo reintentar o elegir otro origen disponible e ingresar una nueva cantidad. No cambia la unidad del importe automáticamente. El aviso desaparece cuando se recupera la cotización o se elige un origen disponible.
 - Las visitas, los reintentos del navegador y los vencimientos de caché solo leen datos guardados. Nunca disparan actualizaciones ni llamadas a Netlify o a proveedores. La propagación de KV y los TTL pueden retrasar la visibilidad de un snapshot nuevo; la interfaz conserva las fechas y avisa si una actualización lleva más de 30 minutos sin confirmarse.
-- Las cantidades ingresadas permanecen en memoria del navegador. El almacenamiento del servidor contiene solo datos públicos de mercado, sin cantidades, precios personales, cookies, cuentas ni analítica. Solo se guarda la preferencia manual de tema en localStorage.
+- Las cantidades ingresadas permanecen en memoria del navegador. El almacenamiento del servidor contiene solo datos públicos de mercado, sin cantidades ni precios personales. Umami mide visitas y eventos de uso sin los importes ingresados; no agregamos cookies de analítica ni identificadores propios. Solo se guarda la preferencia manual de tema en localStorage.
+
+## Medición de uso
+
+Se reutiliza el sitio de Umami de `ezevillo.com`, también usado por Git Review, con la etiqueta `ibit-to-btc`. La configuración pública está en `src/analytics-config.json`; el website ID es un identificador público, no una credencial. No hace falta crear otro sitio de Umami para este proyecto.
+
+El tracker solo se carga en el hostname `ezevillo.com`; localhost, previews y el origen alternativo de Netlify no envían analítica. Se respetan Do Not Track y Global Privacy Control cuando están disponibles. La CSP permite exclusivamente el script `https://cloud.umami.is` y el colector `https://gateway.umami.is`, además de los recursos propios y el gateway de cotizaciones.
+
+Los eventos `calculator_used`, `average_cost_used` y `methodology_opened` se deduplican por apertura de página. Los dos primeros requieren una entrada válida del usuario y un resultado disponible; el conversor también requiere una equivalencia positiva en BTC. El cero inicial, los refrescos automáticos y cada pulsación no se cuentan como usos independientes. Los eventos tempranos esperan la carga del tracker y sus errores no interrumpen la calculadora. Los eventos indican proyecto, mercado y unidad o moneda, sin importes, resultados ni errores con texto del usuario. La URL de analítica conserva solo los parámetros UTM conocidos y excluye fragmentos; la procedencia no incluye parámetros ni fragmentos.
+
+Los visitantes son una estimación técnica, no un conteo exacto de personas. El informe Retention de Umami permite observar retornos con sus límites de identificación; verificar su disponibilidad y filtros en la cuenta antes de atribuir sus cifras al proyecto. Search Console mide descubrimiento en Google, no uso dentro de la calculadora. Ver [cómo leer las métricas y verificar la publicación](docs/medicion-uso.md).
+
+La integración local no empieza a medir el sitio público hasta que se publique. No modifica los registros de Search Console ni recupera visitas anteriores al despliegue.
 
 ## Precio promedio de compra
 

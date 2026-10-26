@@ -488,12 +488,12 @@
     "en": "Other results are recalculated using that amount."
   },
   "statusAr": {
-    "es": "Ratio {ratio} · BTC del {date} · Cotizaciones diferidas",
-    "en": "Ratio {ratio} · BTC dated {date} · Delayed quotes"
+    "es": "Ratio {ratio} · Informe iShares del {date} · Cotizaciones diferidas",
+    "en": "Ratio {ratio} · iShares report dated {date} · Delayed quotes"
   },
   "statusGlobal": {
-    "es": "BTC del {date} · Cotización de IBIT por API",
-    "en": "BTC dated {date} · IBIT quote from API"
+    "es": "Informe iShares del {date} · Cotización de IBIT por API",
+    "en": "iShares report dated {date} · IBIT quote from API"
   },
   "oldReport": {
     "es": "El informe de BTC tiene más de 7 días. Las equivalencias usan esa fecha.",
@@ -728,20 +728,20 @@
     "en": "IBIT shares in USD, quoted by the Finnhub API"
   },
   "pageTitleAr": {
-    "es": "IBIT to BTC — Conversor de CEDEAR, IBIT y Bitcoin",
-    "en": "IBIT to BTC — CEDEAR, IBIT and Bitcoin converter"
+    "es": "Calculadora CEDEAR IBIT a Bitcoin y satoshis | IBIT to BTC",
+    "en": "CEDEAR IBIT to Bitcoin and satoshis calculator | IBIT to BTC"
   },
   "pageTitleGlobal": {
-    "es": "IBIT to BTC — Conversor de IBIT, Bitcoin y USD",
-    "en": "IBIT to BTC — IBIT, Bitcoin and USD converter"
+    "es": "Calculadora IBIT a BTC — Cuotas, Bitcoin y USD",
+    "en": "IBIT to BTC Calculator — Shares, Bitcoin and USD"
   },
   "pageDescriptionAr": {
-    "es": "Convertí CEDEAR de IBIT, cuotas de IBIT, BTC, satoshis, pesos, dólares MEP y dólares CCL. Elegí un origen y calculá sus otras seis equivalencias.",
-    "en": "Convert IBIT CEDEARs, IBIT shares, BTC, satoshis, pesos, MEP dollars and CCL dollars. Choose a source and calculate its other six equivalents."
+    "es": "Calculá cuánto Bitcoin representan tus CEDEAR de IBIT y tu costo equivalente por BTC en pesos o dólares. Convertí a satoshis y consultá fuentes y fechas.",
+    "en": "Calculate the Bitcoin exposure of your IBIT CEDEARs and your equivalent cost per BTC in pesos or dollars. Convert to satoshis and check sources and dates."
   },
   "pageDescriptionGlobal": {
-    "es": "Convertí cuotas de IBIT, BTC, satoshis y USD. Consultá tu exposición a Bitcoin y tu costo equivalente por BTC con datos del fondo y cotizaciones de API.",
-    "en": "Convert IBIT shares, BTC, satoshis and USD. Check your Bitcoin exposure and equivalent cost per BTC using fund data and API quotes."
+    "es": "Convertí cuotas de IBIT a Bitcoin, satoshis y USD. Calculá tu exposición y tu costo equivalente por BTC con datos del fondo, fuentes y fechas visibles.",
+    "en": "Convert IBIT shares to Bitcoin, satoshis and USD. Calculate your exposure and equivalent cost per BTC using fund data, with visible sources and dates."
   },
   "noscriptAr": {
     "es": "Para convertir CEDEAR, IBIT, BTC y satoshis, activá JavaScript en tu navegador. Los cálculos se realizan en tu dispositivo.",
@@ -750,6 +750,102 @@
   "noscriptGlobal": {
     "es": "Para convertir IBIT, BTC, satoshis y USD, activá JavaScript en tu navegador. Los cálculos se realizan en tu dispositivo.",
     "en": "Enable JavaScript in your browser to convert IBIT, BTC, satoshis and USD. Calculations run on your device."
+  },
+  "headingAr": {
+    "es": "¿Cuánto Bitcoin representan tus CEDEAR de IBIT?",
+    "en": "How much Bitcoin do your IBIT CEDEARs represent?"
+  },
+  "headingGlobal": {
+    "es": "Convertí tus cuotas de IBIT a Bitcoin",
+    "en": "Convert your IBIT shares to Bitcoin"
+  },
+  "introAr": {
+    "es": "Convertí CEDEAR de IBIT a BTC, satoshis, pesos o dólares. También podés calcular tu costo equivalente por BTC a partir del precio promedio de compra.",
+    "en": "Convert IBIT CEDEARs to BTC, satoshis, pesos or dollars. You can also calculate your equivalent cost per BTC from your average purchase price."
+  },
+  "introGlobal": {
+    "es": "Convertí cuotas de IBIT, BTC, satoshis y USD. Consultá tu exposición a Bitcoin y calculá tu costo equivalente por BTC a partir del precio promedio de compra.",
+    "en": "Convert IBIT shares, BTC, satoshis and USD. Check your Bitcoin exposure and calculate your equivalent cost per BTC from your average purchase price."
+  },
+  "staticPrompt": {
+    "es": "Activá JavaScript para usar la calculadora. Podés consultar las preguntas frecuentes, la metodología y las fuentes sin activarlo.",
+    "en": "Enable JavaScript to use the calculator. You can read the frequently asked questions, methodology and sources without it."
+  },
+  "faqTitle": {
+    "es": "Preguntas frecuentes sobre IBIT y Bitcoin",
+    "en": "Frequently asked questions about IBIT and Bitcoin"
+  },
+  "faqAmountQuestionAr": {
+    "es": "¿Cuánto Bitcoin representa un CEDEAR de IBIT?",
+    "en": "How much Bitcoin does one IBIT CEDEAR represent?"
+  },
+  "faqAmountAnswerAr": {
+    "es": "Dividimos los BTC que tiene el fondo por las cuotas de IBIT en circulación y luego por la cantidad de CEDEAR que equivalen a una cuota, según Comafi. Ingresá 1 CEDEAR para ver el resultado con el informe disponible y su fecha. La equivalencia puede cambiar con las comisiones del fondo y el ratio del CEDEAR.",
+    "en": "We divide the fund’s BTC holdings by outstanding IBIT shares, then by the number of CEDEARs equivalent to one share according to Comafi. Enter 1 CEDEAR to see the result using the available report and its date. The equivalent can change with fund fees and the CEDEAR ratio."
+  },
+  "faqAmountQuestionGlobal": {
+    "es": "¿Cuánto Bitcoin representa una cuota de IBIT?",
+    "en": "How much Bitcoin does one IBIT share represent?"
+  },
+  "faqAmountAnswerGlobal": {
+    "es": "Dividimos los BTC que tiene el fondo por las cuotas de IBIT en circulación, usando el mismo informe de iShares. Ingresá 1 IBIT para ver la equivalencia y la fecha del informe. Los BTC por cuota no son constantes: tienden a disminuir gradualmente por las comisiones y gastos del fondo.",
+    "en": "We divide the fund’s BTC holdings by outstanding IBIT shares, using the same iShares report. Enter 1 IBIT to see the equivalent and the report date. BTC per share is not constant: it tends to decrease gradually due to the fund’s fees and expenses."
+  },
+  "faqReverseQuestionAr": {
+    "es": "¿Cuántos CEDEAR de IBIT equivalen a un Bitcoin?",
+    "en": "How many IBIT CEDEARs equal one Bitcoin?"
+  },
+  "faqReverseAnswerAr": {
+    "es": "Elegí BTC como origen e ingresá 1. El resultado divide ese BTC por los BTC que representa cada CEDEAR con el informe y ratio disponibles. La cantidad puede ser fraccionaria: es una equivalencia teórica, no una orden de compra ni una conversión a Bitcoin real.",
+    "en": "Choose BTC as the source and enter 1. The result divides that BTC by the BTC represented by each CEDEAR using the available report and ratio. The amount can be fractional: it is a theoretical equivalent, not a purchase order or a conversion into actual Bitcoin."
+  },
+  "faqReverseQuestionGlobal": {
+    "es": "¿Cuántas cuotas de IBIT equivalen a un Bitcoin?",
+    "en": "How many IBIT shares equal one Bitcoin?"
+  },
+  "faqReverseAnswerGlobal": {
+    "es": "Elegí BTC como origen e ingresá 1. Dividimos ese BTC por los BTC por cuota del informe disponible. La cantidad de cuotas puede ser fraccionaria y se muestra como equivalencia teórica; al usar IBIT como origen, la calculadora trabaja con cuotas enteras.",
+    "en": "Choose BTC as the source and enter 1. We divide that BTC by the BTC per share from the available report. The share count can be fractional and is shown as a theoretical equivalent; when IBIT is the source, the calculator uses whole shares."
+  },
+  "faqCostQuestion": {
+    "es": "¿Cómo calculo mi costo equivalente por Bitcoin?",
+    "en": "How do I calculate my equivalent cost per Bitcoin?"
+  },
+  "faqCostAnswerAr": {
+    "es": "En Costo equivalente por BTC, ingresá tu precio promedio por CEDEAR y elegí ARS, USD MEP o USD CCL. Dividimos ese precio por los BTC que representa cada CEDEAR con el informe disponible. Es el costo por BTC de tu exposición actual: no reconstruye el precio de Bitcoin de tus fechas de compra ni incluye comisiones y spread de compra y venta.",
+    "en": "In Equivalent cost per BTC, enter your average price per CEDEAR and choose ARS, USD MEP or USD CCL. We divide that price by the BTC represented by each CEDEAR using the available report. This is the cost per BTC of your current exposure: it does not reconstruct Bitcoin prices on your purchase dates or include fees and trading spreads."
+  },
+  "faqCostAnswerGlobal": {
+    "es": "En Costo equivalente por BTC, ingresá tu precio promedio en USD por cuota de IBIT. Dividimos ese precio por los BTC por cuota del informe disponible. Es el costo por BTC de tu exposición actual: no reconstruye el precio de Bitcoin de tus fechas de compra ni incluye comisiones y spread de compra y venta.",
+    "en": "In Equivalent cost per BTC, enter your average USD price per IBIT share. We divide that price by the BTC per share from the available report. This is the cost per BTC of your current exposure: it does not reconstruct Bitcoin prices on your purchase dates or include fees and trading spreads."
+  },
+  "faqWithdrawalQuestion": {
+    "es": "¿Puedo retirar esos Bitcoin a una wallet?",
+    "en": "Can I withdraw that Bitcoin to a wallet?"
+  },
+  "faqWithdrawalAnswer": {
+    "es": "No. La calculadora muestra la exposición equivalente a Bitcoin a través de IBIT. Tener cuotas de IBIT o sus CEDEAR no es tener BTC en una wallet propia. La herramienta no compra, vende ni transfiere activos y no está afiliada a BlackRock ni a iShares.",
+    "en": "No. The calculator shows equivalent Bitcoin exposure through IBIT. Holding IBIT shares or their CEDEARs is not the same as holding BTC in your own wallet. The tool does not buy, sell or transfer assets and is not affiliated with BlackRock or iShares."
+  },
+  "privacyTitle": {
+    "es": "Privacidad y medición de uso",
+    "en": "Privacy and usage measurement"
+  },
+  "privacyCalculations": {
+    "es": "Las cantidades y los precios que ingresás se calculan en tu navegador y no se envían a la analítica. Solo guardamos tu elección manual de tema en el navegador.",
+    "en": "The amounts and prices you enter are calculated in your browser and are not sent to analytics. We only save your manual theme choice in your browser."
+  },
+  "privacyAnalytics": {
+    "es": "Usamos Umami para estimar visitas, visitantes y uso de la calculadora. Recibe datos técnicos de la conexión y el navegador, la página visitada, la procedencia y eventos de uso sin tus importes. No agregamos cookies de analítica ni un identificador propio. Los conteos son aproximados; cambiar de conexión o dispositivo puede alterar la identificación. Respetamos las señales Do Not Track y Global Privacy Control cuando están disponibles.",
+    "en": "We use Umami to estimate visits, visitors and calculator usage. It receives connection and browser information, the visited page, referral information and usage events without your amounts. We add no analytics cookies or custom visitor identifier. Counts are approximate; changing connections or devices can affect identification. We respect Do Not Track and Global Privacy Control signals when available."
+  },
+  "privacyProvider": {
+    "es": "Política de privacidad de Umami",
+    "en": "Umami privacy policy"
+  },
+  "author": {
+    "es": "Por Ezequiel Villordo",
+    "en": "By Ezequiel Villordo"
   },
   "versionGlobal": {
     "es": "International · English",

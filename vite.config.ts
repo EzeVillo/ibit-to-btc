@@ -7,6 +7,7 @@ import { translator } from './src/i18n.ts';
 import { html } from './src/view.ts';
 import { appPath, normalizeBasePath, pathWithinApp } from './src/app-path.ts';
 import { resolve } from 'node:path';
+import { staticPageMarkup } from './src/content.ts';
 
 function ratesApi(basePath: string): Plugin {
   const apiMiddleware: Connect.NextHandleFunction = async (req, res, next) => {
@@ -31,7 +32,8 @@ function localizedHtml(basePath: string): Plugin {
       // Vite can supply the original URL or the path after removing its base.
       const market = marketFromPath(pathWithinApp(path, basePath) ?? path);
       const t = translator(market);
-      return source.replaceAll('__APP_LANG__', market === 'ar' ? 'es-AR' : 'en')
+      return (context.server ? source.replace('<div id="app"></div>', `<div id="app">${staticPageMarkup(market, basePath)}</div>`) : source)
+        .replaceAll('__APP_LANG__', market === 'ar' ? 'es-AR' : 'en')
         .replaceAll('__APP_TITLE__', html(t(market === 'ar' ? 'pageTitleAr' : 'pageTitleGlobal')))
         .replaceAll('__APP_DESCRIPTION__', html(t(market === 'ar' ? 'pageDescriptionAr' : 'pageDescriptionGlobal')))
         .replaceAll('__APP_NOSCRIPT__', html(t(market === 'ar' ? 'noscriptAr' : 'noscriptGlobal')));

@@ -28,7 +28,7 @@ export function averageCostMarkup(market: Market): string {
   </section>`;
 }
 
-export function createAverageCostUI(root: HTMLElement, market: Market = 'ar') {
+export function createAverageCostUI(root: HTMLElement, market: Market = 'ar', onCalculate?: (currency: CurrencyAsset) => void) {
   const t = translator(market);
   const model = new AverageCostModel(market);
   const unit = getCostUnit(market) === 'cedear' ? 'CEDEAR' : t('ibitUnit');
@@ -44,6 +44,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market = 'ar') {
     const label = currencyLabels[model.currency];
     const resultLabel = model.currency === 'ars' ? 'ARS' : 'USD';
     const view = model.view(rates);
+    if (view.equivalents) onCalculate?.(model.currency);
     if (currency) currency.value = model.currency;
     // Rates updates must not overwrite text still being composed by the keyboard.
     // Only this section's currency selector and clear action replace its draft.

@@ -4,6 +4,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadEnv } from 'vite';
 import { appPath, normalizeBasePath } from '../src/app-path.ts';
 import { ratesEndpoint } from '../src/rates-endpoint.ts';
+import { staticPageMarkup } from '../src/content.ts';
+import analytics from '../src/analytics-config.json' with { type: 'json' };
 
 const escape = text => text.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 
@@ -45,10 +47,13 @@ export async function buildPages({ distDirectory, basePath, siteUrl, context, ga
     const lang = market === 'ar' ? 'es' : 'en';
     const suffix = market === 'ar' ? 'Ar' : 'Global';
     const url = market === 'ar' ? arPath : globalPath;
+    const socialImage = market === 'ar' ? 'og-ibit-ar.png' : 'og-ibit.png';
+    const socialImageAlt = market === 'ar' ? 'CEDEAR · IBIT ↔ BTC · sats · ARS · USD' : 'IBIT ↔ BTC · sats · USD';
     let page = template.replace(/<html lang="[^"]+"/, `<html lang="${market === 'ar' ? 'es-AR' : 'en'}"`)
       .replace(/<title>[\s\S]*?<\/title>/, `<title>${escape(messages[`pageTitle${suffix}`][lang])}</title>`)
       .replace(/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${escape(messages[`pageDescription${suffix}`][lang])}" />`)
-      .replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript>${escape(messages[`noscript${suffix}`][lang])}</noscript>`);
+      .replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript>${escape(messages[`noscript${suffix}`][lang])}</noscript>`)
+      .replace('<div id="app"></div>', `<div id="app" data-market="${market}">${staticPageMarkup(market, prefix)}</div>`);
     const metadata = origin ? `<link rel="canonical" href="${origin}${url}" />
     <link rel="alternate" hreflang="en" href="${origin}${globalPath}" />
     <link rel="alternate" hreflang="es-AR" href="${origin}${arPath}" />
@@ -59,16 +64,16 @@ export async function buildPages({ distDirectory, basePath, siteUrl, context, ga
     <meta property="og:url" content="${origin}${url}" />
     <meta property="og:title" content="${escape(messages[`pageTitle${suffix}`][lang])}" />
     <meta property="og:description" content="${escape(messages[`pageDescription${suffix}`][lang])}" />
-    <meta property="og:image" content="${origin}${appPath(prefix, 'og-ibit.png')}" />
+    <meta property="og:image" content="${origin}${appPath(prefix, socialImage)}" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="IBIT ↔ BTC · sats · USD" />
+    <meta property="og:image:alt" content="${socialImageAlt}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escape(messages[`pageTitle${suffix}`][lang])}" />
     <meta name="twitter:description" content="${escape(messages[`pageDescription${suffix}`][lang])}" />
-    <meta name="twitter:image" content="${origin}${appPath(prefix, 'og-ibit.png')}" />
-    <meta name="twitter:image:alt" content="IBIT ↔ BTC · sats · USD" />` : '';
+    <meta name="twitter:image" content="${origin}${appPath(prefix, socialImage)}" />
+    <meta name="twitter:image:alt" content="${socialImageAlt}" />` : '';
     page = page.replace('</head>', `${metadata}${isPreview ? '<meta name="robots" content="noindex, nofollow" />' : ''}\n  </head>`);
     if (market === 'ar') await mkdir(join(appDirectory, 'ar'), { recursive: true });
     await writeFile(join(appDirectory, market === 'ar' ? 'ar/index.html' : 'index.html'), page);
@@ -88,7 +93,7 @@ export async function buildPages({ distDirectory, basePath, siteUrl, context, ga
     `${appPath(prefix, 'ar')} ${arPath} 301`,
   ];
   await writeFile(join(dist, '_redirects'), `${redirects.join('\n')}\n`);
-  const csp = `default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'${gatewayOrigin ? ` ${gatewayOrigin}` : ''}; frame-ancestors 'none'; base-uri 'self'; form-action 'none'`;
+  const csp = `default-src 'self'; script-src 'self' ${new URL(analytics.scriptUrl).origin}; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'${gatewayOrigin ? ` ${gatewayOrigin}` : ''} ${analytics.collectorOrigin}; frame-ancestors 'none'; base-uri 'self'; form-action 'none'`;
   await writeFile(join(dist, '_headers'), `${appPath(prefix, '*')}\n  Content-Security-Policy: ${csp}\n${appPath(prefix, 'assets/*')}\n  Cache-Control: public, max-age=31536000, immutable\n${isPreview ? '/*\n  X-Robots-Tag: noindex, nofollow\n' : ''}`);
   console.log(`Built ${globalPath} and ${arPath}; gateway ${endpoint}.`);
 }

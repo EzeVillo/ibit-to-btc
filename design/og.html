@@ -2,7 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <title>Social cover · IBIT to BTC</title>
-<!-- Export the 1200 × 630 viewport to public/og-ibit.png after document.fonts.ready. -->
+<!-- Export at 1200 × 630 after document.fonts.ready:
+     og.html → public/og-ibit.png; og.html?market=ar → public/og-ibit-ar.png. -->
 <style>
 @font-face{font-family:Sora;src:url('../node_modules/@fontsource-variable/sora/files/sora-latin-wght-normal.woff2');font-weight:100 800}
 @font-face{font-family:Mono;src:url('../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2')}
@@ -18,14 +19,29 @@ main{display:flex;align-items:center;gap:33px;margin-top:58px}
 .label{margin-top:26px;font-family:Mono,monospace;font-size:21px;color:#596781}
 .btc .label{color:#d3ddff}
 .arrows{width:84px;color:#173cd5;flex-shrink:0}
+.tagline{margin:30px 0 0;font-size:23px;line-height:1.5;letter-spacing:-.5px;color:#596781}
+[data-market="ar"] .asset:first-child .symbol{font-size:70px;letter-spacing:-4px}
 footer{position:absolute;left:64px;right:64px;bottom:45px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #dfe5ef;padding-top:25px;font-family:Mono,monospace;font-size:17px;color:#596781}
 .author{font-family:Sora,sans-serif;font-weight:600;font-size:20px;letter-spacing:-.8px;color:#12203a}.author span{color:#173cd5}
 </style>
-<header><div class="brand">IBIT <span>to</span> BTC</div><div class="units">IBIT · BTC · sats · USD</div></header>
+<header><div class="brand">IBIT <span>to</span> BTC</div><div class="units" id="units">IBIT · BTC · sats · USD</div></header>
 <main>
-  <div class="asset"><div class="symbol">IBIT</div><div class="label">iShares Bitcoin Trust</div></div>
+  <div class="asset"><div class="symbol" id="source-symbol">IBIT</div><div class="label" id="source-label">IBIT shares</div></div>
   <svg class="arrows" viewBox="0 0 84 100" fill="none" aria-label="Convert in either direction"><path d="M5 30H77M59 12L77 30 59 48M79 70H7M25 52L7 70 25 88" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div class="asset btc"><div class="symbol">BTC</div><div class="label">Bitcoin</div></div>
+  <div class="asset btc"><div class="symbol">BTC</div><div class="label" id="target-label">Bitcoin · satoshis</div></div>
 </main>
-<footer><span>ezevillo.com/ibit-to-btc</span><span class="author">ezevillo<span>.</span></span></footer>
+<p class="tagline" id="tagline">Convert IBIT shares to Bitcoin, satoshis and USD.</p>
+<footer><span id="address">ezevillo.com/ibit-to-btc/</span><span class="author">ezevillo<span>.</span></span></footer>
+<script>
+if (new URLSearchParams(location.search).get('market') === 'ar') {
+  document.documentElement.lang = 'es-AR';
+  document.documentElement.dataset.market = 'ar';
+  document.title = 'Portada social · IBIT to BTC · Argentina';
+  document.getElementById('units').textContent = 'CEDEAR · IBIT · BTC · sats · ARS · USD';
+  document.getElementById('source-symbol').textContent = 'CEDEAR';
+  document.getElementById('source-label').textContent = 'CEDEAR de IBIT';
+  document.getElementById('tagline').textContent = 'Convertí CEDEAR e IBIT a Bitcoin, satoshis, pesos y dólares.';
+  document.getElementById('address').textContent = 'ezevillo.com/ibit-to-btc/ar/';
+}
+</script>
 </html>

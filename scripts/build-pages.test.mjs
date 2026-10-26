@@ -23,7 +23,8 @@ async function fixture(basePath) {
   await writeFile(join(distDirectory, 'theme.js'), 'example theme');
   await writeFile(join(distDirectory, 'favicon.svg'), '<svg/>');
   await writeFile(join(distDirectory, 'og-ibit.png'), 'example social cover');
-  await writeFile(join(distDirectory, 'index.html'), `<html lang="en"><head><title>Original</title><meta name="description" content="Original" /><script src="${basePath}theme.js"></script><script type="module" src="${basePath}assets/app.js"></script></head><body><noscript>Original</noscript></body></html>`);
+  await writeFile(join(distDirectory, 'og-ibit-ar.png'), 'example Argentine social cover');
+  await writeFile(join(distDirectory, 'index.html'), `<html lang="en"><head><title>Original</title><meta name="description" content="Original" /><script src="${basePath}theme.js"></script><script type="module" src="${basePath}assets/app.js"></script></head><body><div id="app"></div><noscript>Original</noscript></body></html>`);
   return distDirectory;
 }
 
@@ -42,6 +43,14 @@ describe('deployment below a project path', () => {
     expect(page).not.toContain('noindex');
     for (const [html, path, locale] of [[page, basePath, 'en_US'], [ar, `${basePath}ar/`, 'es_AR']]) {
       const document = new JSDOM(html).window.document;
+      expect(document.querySelectorAll('h1')).toHaveLength(1);
+      expect(document.querySelector('h1').textContent).toContain(locale === 'es_AR' ? 'CEDEAR de IBIT' : 'IBIT shares');
+      expect(document.querySelectorAll('.faq details')).toHaveLength(4);
+      expect(document.querySelector('.methodology-content').textContent).toContain('iShares');
+      expect(document.querySelector('.privacy-details')).not.toBeNull();
+      expect([...document.querySelectorAll('.locale-links a')].map(a => a.getAttribute('href'))).toEqual([basePath, `${basePath}ar/`]);
+      expect(document.querySelectorAll('.locale-links [aria-current="page"]')).toHaveLength(1);
+      expect(document.querySelector('script[src^="https://"]')).toBeNull();
       const meta = name => document.querySelector(`meta[property="${name}"], meta[name="${name}"]`)?.content;
       expect(meta('og:url')).toBe(`https://ezevillo.com${path}`);
       expect(meta('og:locale')).toBe(locale);
@@ -49,11 +58,15 @@ describe('deployment below a project path', () => {
       expect(meta('og:description')).toBe(meta('description'));
       expect(meta('twitter:title')).toBe(document.title);
       expect(meta('twitter:description')).toBe(meta('description'));
-      expect(meta('og:image')).toBe(`https://ezevillo.com${basePath}og-ibit.png`);
+      const imageName = locale === 'es_AR' ? 'og-ibit-ar.png' : 'og-ibit.png';
+      expect(meta('og:image')).toBe(`https://ezevillo.com${basePath}${imageName}`);
       expect(meta('twitter:image')).toBe(meta('og:image'));
+      expect(meta('twitter:image:alt')).toBe(meta('og:image:alt'));
+      expect(meta('og:image:alt').includes('CEDEAR')).toBe(locale === 'es_AR');
       expect(meta('twitter:card')).toBe('summary_large_image');
     }
     expect(await readFile(join(appDirectory, 'og-ibit.png'), 'utf8')).toBe('example social cover');
+    expect(await readFile(join(appDirectory, 'og-ibit-ar.png'), 'utf8')).toBe('example Argentine social cover');
     expect(await readFile(join(appDirectory, 'assets', 'app.js'), 'utf8')).toBe('example bundle');
     expect(await readFile(join(appDirectory, 'theme.js'), 'utf8')).toBe('example theme');
     const rules = await readFile(join(distDirectory, '_redirects'), 'utf8');
@@ -71,6 +84,8 @@ describe('deployment below a project path', () => {
     expect(await readFile(join(distDirectory, 'robots.txt'), 'utf8')).toContain(`Sitemap: https://ezevillo.com${basePath}sitemap.xml`);
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain(`${basePath}assets/*`);
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain("connect-src 'self' https://rates.workers.dev");
+    expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain("script-src 'self' https://cloud.umami.is;");
+    expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain('https://gateway.umami.is;');
     expect((await readdir(distDirectory)).some(name => name.startsWith('.mount-'))).toBe(false);
     if (basePath !== '/') expect(await readdir(distDirectory)).not.toContain('index.html');
   });

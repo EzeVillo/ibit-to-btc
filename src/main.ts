@@ -16,9 +16,12 @@ import { localeFor, marketFromPath } from './market';
 import { translator } from './i18n';
 import { assetInfo, html, methodologyMarkup } from './view';
 import { appPath, normalizeBasePath } from './app-path';
+import { faqMarkup, footerMarkup, introMarkup } from './content';
+import { createUsageAnalytics } from './analytics';
 
 const basePath = normalizeBasePath(import.meta.env.BASE_URL);
 const market = marketFromPath(location.pathname, basePath);
+const analytics = createUsageAnalytics(market);
 const t = translator(market);
 const assets = assetsFor(market);
 const currencyAssets = currenciesFor(market);
@@ -57,7 +60,7 @@ app.innerHTML = `
     </div>
   </header>
   <main id="main" class="main">
-    <section class="intro" aria-labelledby="page-title"><span class="eyebrow">${t('eyebrow')}</span><h1 id="page-title">${t('title')}</h1><p>${t('intro')}</p></section>
+    ${introMarkup(market)}
     <section class="converter" aria-label="${t(market === 'ar' ? 'converterAr' : 'converterGlobal')}">
       <fieldset class="source-picker"><legend id="source-picker-label">${t('convertFrom')}</legend>
         <div class="source-select-wrap"><select id="source-select" aria-labelledby="source-picker-label">${assets.map(asset => `<option value="${asset}" ${asset === defaultSource ? 'selected' : ''}>${info[asset].label} · ${info[asset].subtitle}</option>`).join('')}</select></div>
@@ -82,8 +85,9 @@ app.innerHTML = `
     </section>
     <p id="data-warning" class="data-warning" role="status" hidden></p>
     ${averageCostMarkup(market)}
+    ${faqMarkup(market)}
     <details class="methodology"><summary><span>${t('methodTitle')}</span>${icon('chevron')}</summary>${methodologyMarkup(market)}</details>
-    <footer class="footer"><span>${icon('lock')}${t('privacy')}</span><span>IBIT to BTC</span></footer>
+    ${footerMarkup(market, basePath)}
     <div id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   </main>`;
 
@@ -110,7 +114,8 @@ let lastRefresh = 0;
 let loadError: RatesLoadError | null = null;
 let announcementTimer: ReturnType<typeof setTimeout> | undefined;
 let sourceChangeAdjustment: { asset: 'cedear' | 'ibit' | 'btc' | 'sats'; from: Decimal; to: Decimal } | null = null;
-const averageCost = createAverageCostUI(app, market);
+let userEditedAmount = false;
+const averageCost = createAverageCostUI(app, market, analytics.averageCostUsed);
 
 function dateLabel(iso: string): string {
   return new Intl.DateTimeFormat(localeFor(market), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`));
@@ -189,6 +194,7 @@ function render(): void {
     text('#announcement', assets.filter(asset => asset !== source).map(asset => amounts?.[asset] ? `${format(amounts[asset]!, asset).text} ${info[asset].label}` : t('notAvailable', { asset: info[asset].label })).join(', ') + (roundingNoticeEl.hidden ? '' : `. ${roundingNoticeEl.textContent}`));
   }, 450);
   else text('#announcement', '');
+  if (userEditedAmount && exactAmount?.gt(0) && amounts?.btc?.gt(0)) analytics.conversionUsed(source);
 }
 
 function placeSourceExplanation(): void {
@@ -208,6 +214,7 @@ function changeSource(next: Asset, focus = false): void {
   source = next; render(); if (focus) amountInput.focus();
 }
 function updateAmount(): void {
+  userEditedAmount = true;
   sourceChangeAdjustment = null; formatFeedback.hide();
   try { exactAmount = amountInput.value === getAmountInputRules(source, market).separator ? null : parseAmount(amountInput.value, source, market); validationError = ''; }
   catch (error) { exactAmount = null; validationError = (error as Error).message; }
@@ -252,6 +259,9 @@ async function loadRates(): Promise<void> {
   } finally { loading = false; refreshButton.disabled = false; statusEl.classList.remove('loading'); render(); }
 }
 refreshButton.addEventListener('click', () => { void loadRates(); });
+document.querySelector<HTMLDetailsElement>('.methodology')!.addEventListener('toggle', event => {
+  if ((event.currentTarget as HTMLDetailsElement).open) analytics.methodologyOpened();
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastRefresh > 15 * 60 * 1000) void loadRates(); });
 setInterval(() => { if (!document.hidden) void loadRates(); }, 15 * 60 * 1000);
 placeSourceExplanation(); render(); void loadRates();

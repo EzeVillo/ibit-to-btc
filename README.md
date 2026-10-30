@@ -11,6 +11,10 @@ El selector del encabezado navega entre esas URLs. Cada URL determina la versió
 
 La interfaz muestra las fuentes y fechas de los datos, los ajustes por redondeo y los avisos de antigüedad o problemas de actualización. Tiene temas claro, oscuro y de sistema, diseño responsive y navegación por teclado.
 
+## Publicación en Cloudflare
+
+La migración preparada el 29 de octubre de 2026 publica el frontend como `ezevillo-ibit-to-btc` y el refresco privado como `ibit-rates-refresh`. Conserva las dos URLs públicas, el gateway y el namespace KV existentes. Ver [la guía de migración](docs/cloudflare-migration.md) para construir, verificar y coordinar la activación del cron sin duplicarlo. Las instrucciones de Netlify que siguen describen el despliegue anterior, conservado como respaldo hasta activar Cloudflare.
+
 ## Dominio y ruta de la aplicación
 
 La configuración de publicación usa `https://ezevillo.com/ibit-to-btc/`. El dominio puede alojar una página principal y otros proyectos con rutas diferentes. El conversor usa estas variables:
@@ -31,7 +35,7 @@ El build coloca los archivos estáticos en `dist/ibit-to-btc/` (o la ruta elegid
 
 ### Varios proyectos con repositorios independientes
 
-El portfolio `ezevillo` (carpeta local `../ezevillo`) es el proyecto destinado a alojar la raíz de `ezevillo.com`. Su `netlify.toml` es la fuente de las reglas que dirigen `/ibit-to-btc/`, `/git-review-workflow/` y `/truco-a-3/` a sus sitios de Netlify. Este repositorio contiene solo la configuración del conversor y su tarea privada de actualización; no enruta otros proyectos.
+El portfolio (carpeta local `../portfolio`) es el proyecto destinado a alojar la raíz de `ezevillo.com`. Su `netlify.toml` es la fuente de las reglas que dirigen `/ibit-to-btc/`, `/git-review-workflow/` y `/truco-a-3/` a sus sitios de Netlify. Este repositorio contiene solo la configuración del conversor y su tarea privada de actualización; no enruta otros proyectos.
 
 El sitio de origen del conversor es `https://neon-macaron-a52e5c.netlify.app`. El portfolio hace un rewrite `200` de `/ibit-to-btc/*` a `https://neon-macaron-a52e5c.netlify.app/ibit-to-btc/:splat`, conservando la ruta y el dominio del navegador. Una Edge Function del portfolio agrega la barra final a las rutas de entrada antes del proxy, sin bucles. Si se cambia el nombre del sitio o la ruta, actualizar las reglas del portfolio y `APP_BASE_PATH` del frontend y del gateway. Eliminar cualquier regla anterior que apunte a `/.netlify/functions/rates`; tampoco agregar un proxy hacia el gateway: las consultas deben ir directamente a Cloudflare.
 
@@ -48,7 +52,7 @@ El precio estadounidense de IBIT se consulta en la API documentada de Finnhub: `
 3. Configurar `SITE_URL=https://ezevillo.com` y `APP_BASE_PATH=/ibit-to-btc/`. En un despliegue independiente sin dominio principal se puede omitir `SITE_URL` para usar la variable automática `URL` de Netlify. Si se sirve bajo el sitio principal, configurar explícitamente el origen público para que el SEO apunte a `ezevillo.com`.
 4. Configurar y desplegar el gateway, cargar el primer snapshot y configurar la tarea privada siguiendo [la guía de despliegue](docs/gateway-deployment.md). `npm run refresh:cloudflare` es una carga manual explícita, no un endpoint público.
 5. Ejecutar `npm run check:production` para verificar ambos mercados a través del gateway. El comando no consulta proveedores ni necesita sus credenciales: valida el snapshot, las cotizaciones, sus horas de actualización y la antigüedad del informe/cotización estadounidense.
-6. Ejecutar `npm run verify` y publicar el frontend junto con `netlify/functions/refresh-rates.ts`. El build de producción valida que la URL del gateway sea HTTPS y no sea un proxy de Netlify; no consume Finnhub ni depende de la disponibilidad de los proveedores.
+6. Para Cloudflare, ejecutar `npm test`, `npm run build:cloudflare`, `npm run gateway:test` y `npm run cloudflare:check`. Publicar el frontend y coordinar por separado `refresh/worker.ts` según la guía de migración. Netlify conserva `netlify/functions/refresh-rates.ts` como respaldo. El build de producción valida que la URL del gateway sea HTTPS y no sea un proxy de Netlify; no consume Finnhub ni depende de la disponibilidad de los proveedores.
 
 `npm run build` genera HTML propio para la raíz de la aplicación y su subruta `ar/`, incluyendo idioma, título, descripción, introducción, preguntas frecuentes, metodología, fuentes y enlaces entre versiones. Ese contenido se puede leer sin JavaScript; los controles interactivos requieren activarlo. El contenido estático y la aplicación comparten sus funciones de presentación y catálogo de traducciones. Con un dominio configurado genera canonical por página, alternates `en`, `es-AR` y `x-default`, sitemap y robots. Los Deploy Previews de Netlify llevan `noindex`.
 
@@ -158,7 +162,7 @@ Se usa el precio del CEDEAR en cada especie, sin consultar un tipo de cambio gen
 
 - Frontend: Vite + TypeScript, HTML semántico y CSS. Tipografías alojadas con la aplicación.
 - Cálculos: Decimal.js con 50 dígitos de precisión. Desde monedas, el redondeo a IBIT enteros en la internacional o CEDEAR enteros en Argentina afecta todos los resultados. El redondeo visual restante solo afecta su presentación.
-- Actualización privada: `netlify/functions/refresh-rates.ts`, cada 15 minutos, sin URL pública. Consulta Finnhub, iShares, Comafi y Data912 una vez cada uno, sin reintentos automáticos. El CSV de iShares se comparte entre mercados.
+- Actualización privada preparada para Cloudflare: `refresh/worker.ts`; Netlify conserva `netlify/functions/refresh-rates.ts` como respaldo. Sólo un programador activo, cada 15 minutos, sin URL pública. Consulta Finnhub, iShares, Comafi y Data912 una vez cada uno, sin reintentos automáticos. El CSV de iShares se comparte entre mercados.
 - Datos: un snapshot validado de ambos mercados en Cloudflare KV, conservando los últimos valores válidos y sus fechas.
 - API pública: Worker de Cloudflare, caché de respuestas de 30 segundos, parámetros normalizados y límite de 60 solicitudes por minuto por IP y ubicación de Cloudflare. CORS restringe navegadores al origen configurado, pero no autentica bots o clientes sin `Origin`.
 - Coordinación: un Durable Object con SQLite, compatible con Workers Free, une las lecturas simultáneas de KV entre todas las instancias y regiones. Su caché persiste entre reinicios; ante fallos de KV se espera un minuto antes de intentar otra lectura y se conserva el snapshot válido anterior.
@@ -204,6 +208,8 @@ Para un costo ingresado por CEDEAR o IBIT, el resultado expresa el costo por BTC
 Todos los importes fiat se ingresan y muestran con un máximo de dos decimales, incluido el precio promedio. El promedio acepta punto decimal en la internacional y coma en Argentina. Cada borrador conserva el texto ingresado; cambiar de origen o actualizar el informe no lo modifica ni acumula redondeos. La presentación del costo por BTC avisa cuando redondea a dos decimales. Las comisiones solo se incluyen si forman parte del precio ingresado. Cada sección tiene su propio botón de limpieza: el del conversor elimina solo la cantidad; el del precio promedio elimina todos sus borradores de moneda, sin alterar el conversor. Los costos permanecen en memoria del navegador y no se envían a la API ni se guardan en almacenamiento persistente.
 
 ## Despliegue
+
+Para Cloudflare, seguir [cloudflare-migration.md](docs/cloudflare-migration.md). La sección siguiente conserva el procedimiento anterior de Netlify para recuperación.
 
 El despliegue usa Netlify para el frontend y la tarea privada de actualización, y Cloudflare para el gateway, KV y el Durable Object. [La guía de despliegue](docs/gateway-deployment.md) detalla la configuración de cuentas, credenciales, almacenamiento, gateway y actualización programada.
 

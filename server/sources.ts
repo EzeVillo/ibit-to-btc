@@ -53,7 +53,8 @@ async function getSource(url: string, extraHeaders: Record<string, string> = {})
   const response = await fetch(url, {
     headers: { Accept: 'text/csv, text/html;q=0.9, */*;q=0.5', ...extraHeaders },
     signal: AbortSignal.timeout(10_000),
-    redirect: 'error',
+    // Workers supports manual/follow; reject 3xx via response.ok without following it.
+    redirect: 'manual',
   });
   if (!response.ok) throw new Error(`La fuente no respondió correctamente (${response.status}).`);
   const content = await response.text();
@@ -72,8 +73,7 @@ export function parseIbitQuote(value: unknown, fetchedAt: string): NonNullable<G
   return { price: new Decimal(quote.c).toFixed(), fetchedAt, quotedAt };
 }
 
-export async function fetchGlobalRates(holdingsRequest = getSource(GLOBAL_SOURCES.holdings)): Promise<GlobalRates> {
-  const apiKey = process.env.FINNHUB_API_KEY?.trim();
+export async function fetchGlobalRates(holdingsRequest = getSource(GLOBAL_SOURCES.holdings), apiKey = process.env.FINNHUB_API_KEY?.trim()): Promise<GlobalRates> {
   // Only fixed sources and symbol. Secrets are sent in a server-side header, never in public URLs.
   const quoteRequest = apiKey
     ? getSource('https://finnhub.io/api/v1/quote?symbol=IBIT', { Accept: 'application/json', 'X-Finnhub-Token': apiKey })
@@ -112,8 +112,8 @@ export async function fetchRates(holdingsRequest = getSource(SOURCES.holdings)):
 }
 
 /** A scheduled cycle queries each of the four providers once; failures stay isolated by market. */
-export async function collectRates() {
+export async function collectRates(apiKey = process.env.FINNHUB_API_KEY?.trim()) {
   const holdings = getSource(SOURCES.holdings);
-  const [ar, global] = await Promise.allSettled([fetchRates(holdings), fetchGlobalRates(holdings)]);
+  const [ar, global] = await Promise.allSettled([fetchRates(holdings), fetchGlobalRates(holdings, apiKey)]);
   return { ar, global };
 }

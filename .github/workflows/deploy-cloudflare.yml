@@ -1,0 +1,46 @@
+name: Publicar IBIT en Cloudflare
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_refresh:
+        description: Activar cron después de configurar Finnhub y detener el cron de Netlify
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ibit-cloudflare
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:cloudflare
+      - run: npm run gateway:test
+      - run: npm run cloudflare:check
+      - run: npm run refresh:test
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.148.0'
+          command: deploy
+      - uses: cloudflare/wrangler-action@v3
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_refresh }}
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.148.0'
+          command: deploy --config refresh/wrangler.jsonc --env production

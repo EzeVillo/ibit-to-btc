@@ -1,0 +1,22 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "ibit-rates-refresh",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": [] },
+  "kv_namespaces": [
+    { "binding": "RATES_KV", "id": "9f3a4355968f46f8bc2a49962c11a498" }
+  ],
+  "env": {
+    "production": {
+      "name": "ibit-rates-refresh",
+      "triggers": { "crons": ["*/15 * * * *"] },
+      "kv_namespaces": [
+        { "binding": "RATES_KV", "id": "9f3a4355968f46f8bc2a49962c11a498" }
+      ]
+    }
+  }
+}

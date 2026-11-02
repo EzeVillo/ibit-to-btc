@@ -3,9 +3,9 @@ import { appPath, normalizeBasePath, pathWithinApp } from './app-path';
 import { marketFromPath } from './market';
 
 describe('configurable application paths', () => {
-  it('defaults to the selected project name and accepts root deployments', () => {
-    expect(normalizeBasePath()).toBe('/ibit-to-btc/');
-    expect(normalizeBasePath('')).toBe('/ibit-to-btc/');
+  it('defaults to the root and accepts explicit application prefixes', () => {
+    expect(normalizeBasePath()).toBe('/');
+    expect(normalizeBasePath('')).toBe('/');
     expect(normalizeBasePath('/')).toBe('/');
     expect(normalizeBasePath('tools/converter')).toBe('/tools/converter/');
   });

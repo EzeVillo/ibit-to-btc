@@ -1,4 +1,4 @@
-export const DEFAULT_BASE_PATH = '/ibit-to-btc/';
+export const DEFAULT_BASE_PATH = '/';
 
 /** A local directory prefix, never a URL or a filesystem traversal. */
 export function normalizeBasePath(value: string = DEFAULT_BASE_PATH): string {
@@ -6,7 +6,7 @@ export function normalizeBasePath(value: string = DEFAULT_BASE_PATH): string {
   if (!path.startsWith('/')) path = `/${path}`;
   if (!path.endsWith('/')) path += '/';
   if (!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(path)) {
-    throw new Error('APP_BASE_PATH must be / or a local path such as /ibit-to-btc/.');
+    throw new Error('APP_BASE_PATH must be / or a local path such as /tools/converter/.');
   }
   return path;
 }

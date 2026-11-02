@@ -23,7 +23,7 @@ Comprobación pública del 26/10/2026 mediante solicitudes HTTP:
 - Las URLs internacional y argentina responden 200 y contienen título, descripción, canonical propio y alternates en/es-AR/x-default.
 - No se observó `noindex` en el HTML ni en la cabecera X-Robots-Tag de esas respuestas.
 - `https://ezevillo.com/robots.txt` permite el rastreo e incluye el sitemap del proyecto.
-- `https://ezevillo.com/ibit-to-btc/sitemap.xml` responde 200 y enumera las dos URLs.
+- La comprobación original del 26/10 encontró el sitemap de la publicación anterior disponible. La URL preparada desde el 02/11 es `https://ibit.ezevillo.com/sitemap.xml`; falta publicarla y verificarla.
 - El HTML inicial contiene `<div id="app"></div>` vacío y un mensaje para activar JavaScript. La explicación y los controles se generan en el cliente. Esto no prueba un fallo de indexación: Google puede ejecutar JavaScript; entregar el contenido descriptivo en HTML reduce esa dependencia.
 - No se observaron metadatos Open Graph/Twitter en el HTML público. El árbol local sí contiene trabajo previo para generarlos; revisar ese trabajo antes de preparar cambios adicionales. No se verificaron aquí las vistas previas de cada red.
 - No se encontró integración de Umami en el código de IBIT revisado. La memoria de Git Review registra un sitio de Umami común para ezevillo.com; reutilizarlo con una etiqueta de proyecto al implementar la medición.
@@ -98,7 +98,7 @@ Texto:
 >
 > Muestra fuentes y fechas. Calcula una equivalencia; no entrega Bitcoin ni permite retirarlo a una wallet.
 >
-> https://ezevillo.com/ibit-to-btc/ar/
+> https://ibit.ezevillo.com/ar/
 >
 > Soy el autor. Si la probás, me sirve saber qué resultado buscabas y si pudiste entenderlo.
 
@@ -106,7 +106,7 @@ Ajustar el formato al canal y comprobar sus reglas antes de publicar. El enlace 
 
 ### Mensaje a un autor o educador
 
-> Hola, [nombre]. Vi tu [nota/video concreto] sobre el CEDEAR de IBIT. Hice una calculadora gratuita para pasar CEDEAR a BTC/satoshis y calcular el costo equivalente por BTC a partir del precio promedio de compra. Incluye metodología, fuentes y fechas: https://ezevillo.com/ibit-to-btc/ar/
+> Hola, [nombre]. Vi tu [nota/video concreto] sobre el CEDEAR de IBIT. Hice una calculadora gratuita para pasar CEDEAR a BTC/satoshis y calcular el costo equivalente por BTC a partir del precio promedio de compra. Incluye metodología, fuentes y fechas: https://ibit.ezevillo.com/ar/
 >
 > Creo que podría servir como complemento de [sección concreta]. Si la revisás, me interesa saber si resuelve esa duda para tu audiencia. Soy el autor y puedo aclararte cómo se calcula.
 

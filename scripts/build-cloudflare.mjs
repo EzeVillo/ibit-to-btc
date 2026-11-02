@@ -6,9 +6,9 @@ const result = spawnSync(process.execPath, [process.env.npm_execpath, 'run', 'bu
   env: {
     ...process.env,
     CONTEXT: 'production',
-    SITE_URL: 'https://ezevillo.com',
-    APP_BASE_PATH: '/ibit-to-btc/',
-    VITE_RATES_API_URL: process.env.VITE_RATES_API_URL || 'https://ibit-rates-gateway.ezevillodev.workers.dev/ibit-to-btc/api/rates',
+    SITE_URL: 'https://ibit.ezevillo.com',
+    APP_BASE_PATH: '/',
+    VITE_RATES_API_URL: process.env.VITE_RATES_API_URL || 'https://ibit-rates-gateway.ezevillodev.workers.dev/api/rates',
   },
 });
 process.exitCode = result.status ?? 1;

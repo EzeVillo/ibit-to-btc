@@ -43,8 +43,8 @@ function selectSource(asset: Asset, mobile: boolean) {
 
 async function boot(market: Market, mobile = false, analytics = false) {
   vi.resetModules();
-  vi.stubEnv('BASE_URL', '/ibit-to-btc/');
-  vi.stubGlobal('location', { hostname: analytics ? 'ezevillo.com' : 'localhost', pathname: `/ibit-to-btc/${market === 'ar' ? 'ar/' : ''}`, assign: vi.fn() });
+  vi.stubEnv('BASE_URL', '/');
+  vi.stubGlobal('location', { hostname: analytics ? 'ibit.ezevillo.com' : 'localhost', pathname: `/${market === 'ar' ? 'ar/' : ''}`, assign: vi.fn() });
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: mobile, addEventListener: vi.fn() })));
   document.head.innerHTML = '<meta name="description" content="">';
   document.body.innerHTML = '<div id="app"></div>';
@@ -255,7 +255,7 @@ for (const market of ['ar', 'global'] as const) {
         const select = field<HTMLSelectElement>('version-select');
         select.value = market === 'ar' ? 'global' : 'ar';
         select.dispatchEvent(new Event('change', { bubbles: true }));
-        expect(location.assign).toHaveBeenCalledWith(`/ibit-to-btc/${market === 'ar' ? '' : 'ar/'}`);
+        expect(location.assign).toHaveBeenCalledWith(`/${market === 'ar' ? '' : 'ar/'}`);
         expect(select.value).toBe(market);
       });
     });

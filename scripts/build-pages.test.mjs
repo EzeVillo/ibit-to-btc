@@ -69,16 +69,7 @@ describe('deployment below a project path', () => {
     expect(await readFile(join(appDirectory, 'og-ibit-ar.png'), 'utf8')).toBe('example Argentine social cover');
     expect(await readFile(join(appDirectory, 'assets', 'app.js'), 'utf8')).toBe('example bundle');
     expect(await readFile(join(appDirectory, 'theme.js'), 'utf8')).toBe('example theme');
-    const rules = await readFile(join(distDirectory, '_redirects'), 'utf8');
-    expect(rules).not.toContain('/.netlify/functions/rates');
-    expect(rules).not.toContain('api/rates');
-    expect(rules).toContain(`${basePath}ar ${basePath}ar/ 301`);
-    if (basePath !== '/') {
-      expect(rules.split('\n')).toContain(`/ https://ezevillo.com${basePath} 301`);
-      expect(rules).toContain(`${basePath.slice(0, -1)} ${basePath} 301`);
-    } else {
-      expect(rules.split('\n').some(rule => rule.startsWith('/ '))).toBe(false);
-    }
+    expect(await readdir(distDirectory)).not.toContain('_redirects');
     const sitemap = await readFile(join(appDirectory, 'sitemap.xml'), 'utf8');
     expect(sitemap).toContain(`<loc>https://ezevillo.com${basePath}ar/</loc>`);
     expect(await readFile(join(distDirectory, 'robots.txt'), 'utf8')).toContain(`Sitemap: https://ezevillo.com${basePath}sitemap.xml`);
@@ -86,6 +77,7 @@ describe('deployment below a project path', () => {
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain("connect-src 'self' https://rates.workers.dev");
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain("script-src 'self' https://cloud.umami.is;");
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain('https://gateway.umami.is;');
+    expect((await readFile(join(distDirectory, '_headers'), 'utf8')).match(/^\/\*$/gm)).toHaveLength(1);
     expect((await readdir(distDirectory)).some(name => name.startsWith('.mount-'))).toBe(false);
     if (basePath !== '/') expect(await readdir(distDirectory)).not.toContain('index.html');
   });
@@ -95,10 +87,10 @@ describe('deployment below a project path', () => {
     expect(await readFile(join(distDirectory, 'ibit-to-btc', 'index.html'), 'utf8')).toContain('noindex, nofollow');
     expect(await readFile(join(distDirectory, 'robots.txt'), 'utf8')).toContain('Disallow: /');
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain('X-Robots-Tag: noindex, nofollow');
-    expect((await readFile(join(distDirectory, '_redirects'), 'utf8')).split('\n')).toContain('/ /ibit-to-btc/ 301');
+    expect(await readdir(distDirectory)).not.toContain('_redirects');
     expect(await readdir(join(distDirectory, 'ibit-to-btc'))).not.toContain('sitemap.xml');
   });
-  it.each(['https://ezevillo.com/ibit-to-btc/', 'http://ezevillo.com', 'https://user:password@ezevillo.com', 'https://ezevillo.com?x=1'])('rejects invalid SITE_URL %s before moving files', async siteUrl => {
+  it.each(['https://ibit.ezevillo.com/path/', 'http://ezevillo.com', 'https://user:password@ezevillo.com', 'https://ezevillo.com?x=1'])('rejects invalid SITE_URL %s before moving files', async siteUrl => {
     const distDirectory = await fixture('/ibit-to-btc/');
     await expect(buildPages({ distDirectory, siteUrl, context: 'production' })).rejects.toThrow('SITE_URL');
     expect(await readdir(distDirectory)).toContain('index.html');

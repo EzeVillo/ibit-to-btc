@@ -9,7 +9,7 @@ import analytics from '../src/analytics-config.json' with { type: 'json' };
 
 const escape = text => text.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 
-/** Mount a fresh Vite build and generate pages and Netlify routing for its prefix. */
+/** Mount a fresh Vite build and generate pages and Cloudflare headers for its prefix. */
 export async function buildPages({ distDirectory, basePath, siteUrl, context, gatewayUrl }) {
   const prefix = normalizeBasePath(basePath);
   const dist = resolve(distDirectory);
@@ -85,16 +85,13 @@ export async function buildPages({ distDirectory, basePath, siteUrl, context, ga
   }
   await writeFile(join(dist, 'robots.txt'), isPreview ? 'User-agent: *\nDisallow: /\n'
     : `User-agent: *\nAllow: /\n${sitemapUrl ? `Sitemap: ${sitemapUrl}\n` : ''}`);
-  const redirects = [
-    ...(prefix === '/' ? [] : [
-      `/ ${origin && !isPreview ? `${origin}${globalPath}` : globalPath} 301`,
-      `${prefix.slice(0, -1)} ${prefix} 301`,
-    ]),
-    `${appPath(prefix, 'ar')} ${arPath} 301`,
-  ];
-  await writeFile(join(dist, '_redirects'), `${redirects.join('\n')}\n`);
   const csp = `default-src 'self'; script-src 'self' ${new URL(analytics.scriptUrl).origin}; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'${gatewayOrigin ? ` ${gatewayOrigin}` : ''} ${analytics.collectorOrigin}; frame-ancestors 'none'; base-uri 'self'; form-action 'none'`;
-  await writeFile(join(dist, '_headers'), `${appPath(prefix, '*')}\n  Content-Security-Policy: ${csp}\n${appPath(prefix, 'assets/*')}\n  Cache-Control: public, max-age=31536000, immutable\n${isPreview ? '/*\n  X-Robots-Tag: noindex, nofollow\n' : ''}`);
+  const headers = [
+    `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()${isPreview ? '\n  X-Robots-Tag: noindex, nofollow' : ''}${prefix === '/' ? `\n  Content-Security-Policy: ${csp}` : ''}`,
+    ...(prefix === '/' ? [] : [`${appPath(prefix, '*')}\n  Content-Security-Policy: ${csp}`]),
+    `${appPath(prefix, 'assets/*')}\n  Cache-Control: public, max-age=31536000, immutable`,
+  ].join('\n') + '\n';
+  await writeFile(join(dist, '_headers'), headers);
   console.log(`Built ${globalPath} and ${arPath}; gateway ${endpoint}.`);
 }
 
@@ -103,7 +100,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   await buildPages({
     distDirectory: fileURLToPath(new URL('../dist/', import.meta.url)),
     basePath: env.APP_BASE_PATH,
-    siteUrl: env.SITE_URL || env.URL,
+    siteUrl: env.SITE_URL,
     context: process.env.CONTEXT,
     gatewayUrl: env.VITE_RATES_API_URL,
   });

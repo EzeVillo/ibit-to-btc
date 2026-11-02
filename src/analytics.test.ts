@@ -5,7 +5,7 @@ import config from './analytics-config.json';
 
 beforeEach(() => {
   document.head.innerHTML = '';
-  vi.stubGlobal('location', { hostname: 'ezevillo.com' });
+  vi.stubGlobal('location', { hostname: 'ibit.ezevillo.com' });
 });
 afterEach(() => {
   delete window.ibitBeforeSend;
@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe('project usage analytics', () => {
-  it.each(['localhost', '127.0.0.1', 'deploy-preview-1--ibit.netlify.app', 'ezevillo.com.example.org'])('does not load or send analytics on %s', hostname => {
+  it.each(['localhost', '127.0.0.1', 'ezevillo-ibit-preview.ezevillodev.workers.dev', 'ezevillo.com.example.org'])('does not load or send analytics on %s', hostname => {
     vi.stubGlobal('location', { hostname });
     const track = vi.fn();
     vi.stubGlobal('umami', { track });
@@ -38,7 +38,7 @@ describe('project usage analytics', () => {
     expect(script.src).toBe(config.scriptUrl);
     expect(script.dataset.websiteId).toBe('3a2b42f0-b1a7-4a50-be31-208570e49c88');
     expect(script.dataset.tag).toBe('ibit-to-btc');
-    expect(script.dataset.domains).toBe('ezevillo.com');
+    expect(script.dataset.domains).toBe('ibit.ezevillo.com');
     usage.conversionUsed('cedear'); usage.conversionUsed('btc');
     usage.averageCostUsed('usd'); usage.averageCostUsed('ars');
     expect(track).not.toHaveBeenCalled();
@@ -55,15 +55,15 @@ describe('project usage analytics', () => {
   it('keeps campaign attribution while dropping arbitrary parameters, fragments and referrer queries', () => {
     createUsageAnalytics('ar');
     const payload = window.ibitBeforeSend!('event', {
-      url: '/ibit-to-btc/ar/?amount=987654&cost=4321&utm_source=reddit&utm_campaign=launch#987654',
+      url: '/ar/?amount=987654&cost=4321&utm_source=reddit&utm_campaign=launch#987654',
       referrer: 'https://example.org/article?email=private@example.org#secret',
       name: 'calculator_used',
     });
     expect(payload).toEqual({
-      url: '/ibit-to-btc/ar/?utm_source=reddit&utm_campaign=launch',
+      url: '/ar/?utm_source=reddit&utm_campaign=launch',
       referrer: 'https://example.org/article', name: 'calculator_used',
     });
-    vi.stubGlobal('location', { hostname: 'preview.netlify.app' });
+    vi.stubGlobal('location', { hostname: 'preview.workers.dev' });
     expect(window.ibitBeforeSend!('event', {})).toBe(false);
   });
 

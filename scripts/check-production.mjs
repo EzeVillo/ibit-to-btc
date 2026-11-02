@@ -10,7 +10,6 @@ if (deployment && process.env.CONTEXT !== 'production') {
   try {
     const endpoint = ratesEndpoint(process.env.VITE_RATES_API_URL, normalizeBasePath(process.env.APP_BASE_PATH));
     if (!endpoint.startsWith('https://')) throw new Error('Configure VITE_RATES_API_URL with the public HTTPS Cloudflare gateway.');
-    if (new URL(endpoint).hostname.endsWith('.netlify.app')) throw new Error('Rates must be served directly by Cloudflare, without a Netlify proxy.');
     if (!deployment) {
       const responses = await Promise.all(['global', 'ar'].map(async market => {
         const response = await fetch(`${endpoint}?market=${market}`, { signal: AbortSignal.timeout(15_000), redirect: 'error' });

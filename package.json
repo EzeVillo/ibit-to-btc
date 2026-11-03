@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
-    "build": "npm run i18n:check && node --env-file-if-exists=.env scripts/check-production.mjs --deployment && tsc --noEmit && tsc --noEmit -p gateway/tsconfig.json && vite build && node --env-file-if-exists=.env scripts/build-pages.mjs",
+    "build": "npm run i18n:check && tsc --noEmit && tsc --noEmit -p gateway/tsconfig.json && vite build && node --env-file-if-exists=.env scripts/build-pages.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "test": "vitest run",
     "i18n:check": "node scripts/i18n-check.mjs",

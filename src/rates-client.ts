@@ -23,11 +23,11 @@ function transportFailure(error: unknown): RatesLoadError | null {
   return null;
 }
 
-export async function requestRates(market: Market, basePath = import.meta.env.BASE_URL, gatewayUrl = import.meta.env.VITE_RATES_API_URL): Promise<AnyRates> {
+export async function requestRates(market: Market): Promise<AnyRates> {
   if (offline()) throw new RatesLoadError('offline');
   let response: Response;
   try {
-    response = await fetch(`${ratesEndpoint(gatewayUrl, basePath)}?market=${market}`, {
+    response = await fetch(`${ratesEndpoint(import.meta.env.VITE_RATES_API_URL)}?market=${market}`, {
       // Always contact the gateway; its shared cache already limits storage reads.
       cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15_000),
     });

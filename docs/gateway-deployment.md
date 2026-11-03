@@ -29,7 +29,7 @@ no necesita ese token REST. Nunca usar variables `VITE_` para claves privadas.
 
 ## Gateway público
 
-`gateway/wrangler.jsonc` usa `APP_BASE_PATH=/` y
+El gateway atiende exclusivamente `/api/rates`. `gateway/wrangler.jsonc` declara
 `ALLOWED_ORIGIN=https://ibit.ezevillo.com`, sin path ni barra final.
 No se autoriza el portfolio ni otros subdominios.
 
@@ -43,6 +43,9 @@ La API queda en
 El frontend incorpora esa URL y su origen exacto en la CSP durante el build.
 El gateway sigue disponible en workers.dev; las páginas tienen su Custom Domain.
 
+Comprobado el 2026-11-03: el gateway publicado respondió para ambos mercados y
+pasó la validación de esquema y vigencia mediante `check:production`.
+
 ## Snapshot inicial y cron
 
 Para cargar datos reales manualmente con las credenciales locales configuradas:
@@ -54,6 +57,8 @@ npm run refresh:cloudflare
 La activación de Finnhub y el cron privado se describe en
 [cloudflare-migration.md](cloudflare-migration.md). Desactivar la tarea antigua
 antes de activar la nueva para consultar a cada proveedor una sola vez por ciclo.
+Al 2026-11-03, ese traslado del programador sigue pendiente; detener los builds
+de Netlify no acredita que su función programada haya quedado desactivada.
 Las pruebas locales no acreditan acceso a proveedores ni CPU en Cloudflare Free.
 
 ## Caché y límites

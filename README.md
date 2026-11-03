@@ -13,7 +13,7 @@ La interfaz muestra las fuentes y fechas de los datos, los ajustes por redondeo 
 
 ## Publicación en Cloudflare
 
-Cada versión vive en su propio sitio de aplicación:
+Las dos versiones comparten el subdominio de la aplicación:
 `https://ibit.ezevillo.com/` y `https://ibit.ezevillo.com/ar/`.
 El portfolio sólo las enlaza. No se sirven las URLs viejas ni existe un proxy
 central. El frontend se publica directamente desde `dist/` mediante Cloudflare
@@ -21,7 +21,6 @@ Workers Static Assets. Ver [Publicación y pendientes](docs/cloudflare-migration
 
 ```dotenv
 SITE_URL=https://ibit.ezevillo.com
-APP_BASE_PATH=/
 VITE_RATES_API_URL=https://ibit-rates-gateway.ezevillodev.workers.dev/api/rates
 ```
 
@@ -41,23 +40,23 @@ El precio estadounidense de IBIT se consulta en la API documentada de Finnhub: `
 
 1. Crear una clave en [Finnhub](https://finnhub.io/dashboard) con acceso a la cotización de IBIT y un plan adecuado para publicar los datos en una web pública.
 2. Para desarrollo, copiar `.env.example` a `.env`, configurar `FINNHUB_API_KEY` y ejecutar `npm run refresh:local` una vez. El servidor de desarrollo solo lee `work/rates-snapshot.json`; abrir la página o reintentar nunca consulta fuentes. **Nunca usar `VITE_FINNHUB_API_KEY` ni poner una clave en el código, HTML, navegador o URL pública.** La autenticación viaja en el header privado `X-Finnhub-Token`.
-3. Usar `SITE_URL=https://ibit.ezevillo.com` y `APP_BASE_PATH=/`; `npm run build:cloudflare` los configura para producción.
+3. Usar `SITE_URL=https://ibit.ezevillo.com`; `npm run build:cloudflare` configura el dominio y el gateway para producción. Las páginas se sirven siempre desde `/` y `/ar/`.
 4. Configurar y desplegar el gateway, cargar el primer snapshot y configurar la tarea privada siguiendo [la guía de despliegue](docs/gateway-deployment.md). `npm run refresh:cloudflare` es una carga manual explícita, no un endpoint público.
 5. Ejecutar `npm run check:production` para verificar ambos mercados a través del gateway. El comando no consulta proveedores ni necesita sus credenciales: valida el snapshot, las cotizaciones, sus horas de actualización y la antigüedad del informe/cotización estadounidense.
 6. Para Cloudflare, ejecutar `npm test`, `npm run build:cloudflare`, `npm run gateway:test` y `npm run cloudflare:check`. Publicar el frontend y coordinar por separado `refresh/worker.ts` según la guía de migración. El build de producción valida que la URL del gateway sea HTTPS y apunte directamente al gateway; no consume Finnhub ni depende de la disponibilidad de los proveedores.
 
-`npm run build` genera HTML propio para la raíz de la aplicación y su subruta `ar/`, incluyendo idioma, título, descripción, introducción, preguntas frecuentes, metodología, fuentes y enlaces entre versiones. Ese contenido se puede leer sin JavaScript; los controles interactivos requieren activarlo. El contenido estático y la aplicación comparten sus funciones de presentación y catálogo de traducciones. Con un dominio configurado genera canonical por página, alternates `en`, `es-AR` y `x-default`, sitemap y robots. Los builds de preview llevan `noindex`.
+`npm run build` genera HTML propio para `/` y `/ar/`, incluyendo idioma, título, descripción, introducción, preguntas frecuentes, metodología, fuentes y enlaces entre versiones. Ese contenido se puede leer sin JavaScript; los controles interactivos requieren activarlo. El contenido estático y la aplicación comparten sus funciones de presentación y catálogo de traducciones. El build local lleva `noindex`; `npm run build:cloudflare` activa explícitamente el modo de producción, exige el dominio y un gateway HTTPS y genera canonical por página, alternates `en`, `es-AR` y `x-default`, sitemap y robots.
 
 Cada versión tiene su portada social PNG de 1200 × 630:
 `public/og-ibit.png` para la internacional y `public/og-ibit-ar.png` para Argentina.
 El build genera Open Graph y Twitter con títulos y descripciones por idioma,
-la URL de cada página y su imagen bajo `SITE_URL` y `APP_BASE_PATH`.
+la URL de cada página y su imagen bajo `SITE_URL`, desde la raíz del subdominio.
 La fuente editable está en `design/og.html`; para regenerar el PNG, ejecutar
 `npm ci` y capturar ese HTML a 1200 × 630 después de cargar las fuentes.
 Usar `?market=ar` para exportar la portada argentina. Las portadas no incluyen
 cotizaciones ni cantidades que puedan quedar desactualizadas.
 
-El gateway admite `GET /ibit-to-btc/api/rates?market=global` y `?market=ar`, con el prefijo configurable. Omitir `market` equivale a `ar`; otros parámetros, mercados duplicados y métodos de actualización se rechazan. Las respuestas se cachean por mercado, pero un único Durable Object privado coordina la lectura del snapshot de ambos mercados: 100 solicitudes simultáneas sin caché comparten una sola lectura de KV. La consulta internacional no depende del éxito de Comafi o Data912. Si nunca hubo una cotización USD válida se deshabilita esa conversión; si hubo una y su actualización falla se conserva con su timestamp original y un aviso de antigüedad. No se inventan precios ni se actualizan sus fechas al reutilizarlos.
+El gateway admite `GET /api/rates?market=global` y `?market=ar`. Omitir `market` equivale a `ar`; otros parámetros, mercados duplicados y métodos de actualización se rechazan. Las respuestas se cachean por mercado, pero un único Durable Object privado coordina la lectura del snapshot de ambos mercados: 100 solicitudes simultáneas sin caché comparten una sola lectura de KV. La consulta internacional no depende del éxito de Comafi o Data912. Si nunca hubo una cotización USD válida se deshabilita esa conversión; si hubo una y su actualización falla se conserva con su timestamp original y un aviso de antigüedad. No se inventan precios ni se actualizan sus fechas al reutilizarlos.
 
 ```text
 BTC_por_IBIT = BTC_del_fondo / cuotas_en_circulación
@@ -104,7 +103,7 @@ npm run refresh:local
 npm run dev
 ```
 
-Abrir `http://127.0.0.1:5173/` (o la ruta configurada en `APP_BASE_PATH`). Con `VITE_RATES_API_URL` vacío se usa el snapshot local. Volver a ejecutar `npm run refresh:local` cuando se quieran actualizar sus datos. Sin un snapshot inicial, la API local responde `503`; no se utilizan fixtures ni se consultan proveedores como fallback.
+Abrir `http://127.0.0.1:5173/` o `/ar/`. Con `VITE_RATES_API_URL` vacío se usa el snapshot local. Volver a ejecutar `npm run refresh:local` cuando se quieran actualizar sus datos. Sin un snapshot inicial, la API local responde `503`; no se utilizan fixtures ni se consultan proveedores como fallback.
 
 ```sh
 npm run verify

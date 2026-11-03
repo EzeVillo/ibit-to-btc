@@ -6,7 +6,6 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "APP_BASE_PATH": "/",
     "ALLOWED_ORIGIN": "https://ibit.ezevillo.com"
   },
   "kv_namespaces": [

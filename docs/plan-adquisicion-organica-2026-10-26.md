@@ -4,6 +4,8 @@ Fecha: 2026-10-26. Documento de trabajo; las propuestas y publicaciones siguient
 
 Actualización del mismo día: Ezequiel confirmó que la prioridad es **uso recurrente**, que activó Search Console el día anterior y que no puede desplegar en Netlify. Autorizó avanzar a nivel código e indicó reutilizar el Umami de Git Review. Se prepararon localmente la integración compartida, los eventos de activación y contenido HTML inicial en ambos idiomas. Ver `docs/medicion-uso.md`; su recepción pública queda pendiente de publicación.
 
+Estado al 2026-11-03: frontend y gateway publicados en Cloudflare, en `https://ibit.ezevillo.com/` y `/ar/`. Se comprobaron páginas, assets, robots, sitemap y cotizaciones. La recepción de eventos en Umami y la indexación de las URLs nuevas siguen por verificar. El traslado del cron se describe en `docs/cloudflare-migration.md`. La evidencia del 26/10 siguiente describe la publicación anterior; no representa el HTML actual.
+
 ## Objetivo y posición propuesta
 
 Ezequiel encargó trabajar para conseguir usuarios y pidió indicaciones concretas sobre su participación. Confirmó que prioriza usuarios recurrentes. El objetivo inicial es que calculen su exposición y vuelvan cuando necesiten consultar o después de otra compra.
@@ -16,14 +18,14 @@ La herramienta calcula equivalencias; no cambia CEDEAR por Bitcoin, no entrega B
 
 Argentina es una hipótesis de entrada por la especificidad del problema y la cobertura local del producto. No se midieron volúmenes de búsqueda ni dificultad SEO. En inglés se encontró competencia directa, como BTCETFCalc; la mera existencia de competencia no demuestra que no haya oportunidad.
 
-## Evidencia comprobada
+## Evidencia histórica comprobada el 26/10/2026
 
 Comprobación pública del 26/10/2026 mediante solicitudes HTTP:
 
 - Las URLs internacional y argentina responden 200 y contienen título, descripción, canonical propio y alternates en/es-AR/x-default.
 - No se observó `noindex` en el HTML ni en la cabecera X-Robots-Tag de esas respuestas.
 - `https://ezevillo.com/robots.txt` permite el rastreo e incluye el sitemap del proyecto.
-- La comprobación original del 26/10 encontró el sitemap de la publicación anterior disponible. La URL preparada desde el 02/11 es `https://ibit.ezevillo.com/sitemap.xml`; falta publicarla y verificarla.
+- La comprobación original del 26/10 encontró el sitemap de la publicación anterior disponible.
 - El HTML inicial contiene `<div id="app"></div>` vacío y un mensaje para activar JavaScript. La explicación y los controles se generan en el cliente. Esto no prueba un fallo de indexación: Google puede ejecutar JavaScript; entregar el contenido descriptivo en HTML reduce esa dependencia.
 - No se observaron metadatos Open Graph/Twitter en el HTML público. El árbol local sí contiene trabajo previo para generarlos; revisar ese trabajo antes de preparar cambios adicionales. No se verificaron aquí las vistas previas de cada red.
 - No se encontró integración de Umami en el código de IBIT revisado. La memoria de Git Review registra un sitio de Umami común para ezevillo.com; reutilizarlo con una etiqueta de proyecto al implementar la medición.
@@ -143,10 +145,10 @@ Los datos orgánicos pueden tardar más que el experimento de 30 días. No inter
 
 ## Participación necesaria de Ezequiel
 
-1. Compartir el export de **Rendimiento** de Search Console de los últimos tres meses, filtrando Página que contenga `/ibit-to-btc/`, con consultas, páginas, países y dispositivos. Si no hay datos todavía, indicarlo.
+1. Compartir el export de **Rendimiento** de Search Console, filtrando Página que comience con `https://ibit.ezevillo.com/`, con consultas, páginas, países y dispositivos. Si todavía no hay datos del subdominio, indicarlo.
 2. Compartir el estado de inspección de ambas URLs: indexación, último rastreo y canonical elegido por Google. Comprobar el estado de envío del sitemap del proyecto.
 3. Objetivo confirmado: usuarios recurrentes; no hay una oferta de pago definida.
-4. Publicación pendiente: Ezequiel confirmó que actualmente no puede desplegar en Netlify; se avanza en código mientras tanto.
+4. La web ya está publicada en Cloudflare. Quedan la comprobación de métricas y el traslado coordinado del cron; ver `docs/cloudflare-migration.md`.
 5. Revisar/publicar los textos y mensajes concretos. El asistente puede investigar contactos, preparar material y cambios; no se envió difusión en esta tarea.
 
 No hace falta compartir contraseñas ni contratar una herramienta SEO para comenzar. Umami y Search Console ya existen; falta aprovecharlos para este proyecto.

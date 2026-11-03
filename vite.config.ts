@@ -5,13 +5,11 @@ import { ratesEndpoint } from './src/rates-endpoint.ts';
 import { marketFromPath } from './src/market.ts';
 import { translator } from './src/i18n.ts';
 import { html } from './src/view.ts';
-import { appPath, normalizeBasePath, pathWithinApp } from './src/app-path.ts';
-import { resolve } from 'node:path';
 import { staticPageMarkup } from './src/content.ts';
 
-function ratesApi(basePath: string): Plugin {
+function ratesApi(): Plugin {
   const apiMiddleware: Connect.NextHandleFunction = async (req, res, next) => {
-    if (req.url?.split('?')[0] !== appPath(basePath, 'api/rates')) return next();
+    if (req.url?.split('?')[0] !== '/api/rates') return next();
     const response = await handleLocalRates(new Request(`http://localhost${req.url}`, { method: req.method }));
     res.statusCode = response.status;
     response.headers.forEach((value, name) => res.setHeader(name, value));
@@ -24,15 +22,14 @@ function ratesApi(basePath: string): Plugin {
   };
 }
 
-function localizedHtml(basePath: string): Plugin {
+function localizedHtml(): Plugin {
   return {
     name: 'localized-html',
     transformIndexHtml(source, context) {
       const path = context.originalUrl?.split('?')[0] ?? context.path;
-      // Vite can supply the original URL or the path after removing its base.
-      const market = marketFromPath(pathWithinApp(path, basePath) ?? path);
+      const market = marketFromPath(path);
       const t = translator(market);
-      return (context.server ? source.replace('<div id="app"></div>', `<div id="app">${staticPageMarkup(market, basePath)}</div>`) : source)
+      return (context.server ? source.replace('<div id="app"></div>', `<div id="app">${staticPageMarkup(market)}</div>`) : source)
         .replaceAll('__APP_LANG__', market === 'ar' ? 'es-AR' : 'en')
         .replaceAll('__APP_TITLE__', html(t(market === 'ar' ? 'pageTitleAr' : 'pageTitleGlobal')))
         .replaceAll('__APP_DESCRIPTION__', html(t(market === 'ar' ? 'pageDescriptionAr' : 'pageDescriptionGlobal')))
@@ -41,14 +38,12 @@ function localizedHtml(basePath: string): Plugin {
   };
 }
 
-export default defineConfig(({ mode, isPreview }) => {
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const base = normalizeBasePath(env.APP_BASE_PATH);
-  ratesEndpoint(env.VITE_RATES_API_URL, base);
+  ratesEndpoint(env.VITE_RATES_API_URL);
   return {
-    base,
-    plugins: [ratesApi(base), localizedHtml(base)],
-    // build-pages mounts the generated files below base; preview serves that directory.
-    build: { target: 'es2022', outDir: isPreview ? resolve('dist', `.${base}`) : 'dist' },
+    base: '/',
+    plugins: [ratesApi(), localizedHtml()],
+    build: { target: 'es2022', outDir: 'dist' },
   };
 });

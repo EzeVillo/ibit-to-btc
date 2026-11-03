@@ -1,12 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
-import { appPath } from '../src/app-path.ts';
 import { SnapshotCache } from '../shared/snapshot-cache.ts';
 import type { CacheRecord } from '../shared/snapshot-cache.ts';
 import { SNAPSHOT_KEY } from '../shared/snapshot.ts';
 import { handleGateway } from './handler.ts';
 
 interface Env {
-  APP_BASE_PATH: string;
   ALLOWED_ORIGIN: string;
   RATES_KV: KVNamespace;
   RATES_COORDINATOR: DurableObjectNamespace<RatesCoordinator>;
@@ -33,7 +31,7 @@ export class RatesCoordinator extends DurableObject<Env> {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     return handleGateway(request, {
-      apiPath: appPath(env.APP_BASE_PATH, 'api/rates'), allowedOrigin: env.ALLOWED_ORIGIN,
+      apiPath: '/api/rates', allowedOrigin: env.ALLOWED_ORIGIN,
       limit: ip => env.IP_LIMITER.limit({ key: ip }),
       readSnapshot: () => env.RATES_COORDINATOR.getByName('public-rates-v1').getSnapshot(),
       cache: caches.default, waitUntil: promise => ctx.waitUntil(promise),

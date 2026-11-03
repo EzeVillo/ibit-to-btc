@@ -15,7 +15,7 @@ afterEach(async () => {
     await rm(target, { recursive: true, force: true });
   }
 });
-async function fixture(basePath) {
+async function fixture() {
   const distDirectory = await mkdtemp(join(tmpdir(), 'ibit-pages-'));
   directories.push(distDirectory);
   await mkdir(join(distDirectory, 'assets'));
@@ -24,42 +24,42 @@ async function fixture(basePath) {
   await writeFile(join(distDirectory, 'favicon.svg'), '<svg/>');
   await writeFile(join(distDirectory, 'og-ibit.png'), 'example social cover');
   await writeFile(join(distDirectory, 'og-ibit-ar.png'), 'example Argentine social cover');
-  await writeFile(join(distDirectory, 'index.html'), `<html lang="en"><head><title>Original</title><meta name="description" content="Original" /><script src="${basePath}theme.js"></script><script type="module" src="${basePath}assets/app.js"></script></head><body><div id="app"></div><noscript>Original</noscript></body></html>`);
+  await writeFile(join(distDirectory, 'index.html'), '<html lang="en"><head><title>Original</title><meta name="description" content="Original" /><script src="/theme.js"></script><script type="module" src="/assets/app.js"></script></head><body><div id="app"></div><noscript>Original</noscript></body></html>');
   return distDirectory;
 }
 
-describe('deployment below a project path', () => {
-  it.each(['/', '/ibit-to-btc/', '/tools/converter/', '/assets/'])('mounts files and generates matching pages, API routing and SEO at %s', async basePath => {
-    const distDirectory = await fixture(basePath);
-    await buildPages({ distDirectory, basePath, siteUrl: 'https://ezevillo.com', context: 'production', gatewayUrl: 'https://rates.workers.dev/ibit-to-btc/api/rates' });
-    const appDirectory = join(distDirectory, basePath.slice(1));
+describe('deployment at the application root', () => {
+  it('generates both markets, root assets, matching SEO and a single CSP', async () => {
+    const distDirectory = await fixture();
+    await buildPages({ distDirectory, siteUrl: 'https://ibit.ezevillo.com', production: true, gatewayUrl: 'https://rates.workers.dev/api/rates' });
+    const appDirectory = distDirectory;
     const page = await readFile(join(appDirectory, 'index.html'), 'utf8');
     const ar = await readFile(join(appDirectory, 'ar', 'index.html'), 'utf8');
-    expect(page).toContain(`<link rel="canonical" href="https://ezevillo.com${basePath}"`);
+    expect(page).toContain('<link rel="canonical" href="https://ibit.ezevillo.com/"');
     expect(ar).toContain('lang="es-AR"');
-    expect(ar).toContain(`<link rel="canonical" href="https://ezevillo.com${basePath}ar/"`);
-    expect(ar).toContain(`hreflang="en" href="https://ezevillo.com${basePath}"`);
-    expect(ar).toContain(`src="${basePath}assets/app.js"`);
+    expect(ar).toContain('<link rel="canonical" href="https://ibit.ezevillo.com/ar/"');
+    expect(ar).toContain('hreflang="en" href="https://ibit.ezevillo.com/"');
+    expect(ar).toContain('src="/assets/app.js"');
     expect(page).not.toContain('noindex');
-    for (const [html, path, locale] of [[page, basePath, 'en_US'], [ar, `${basePath}ar/`, 'es_AR']]) {
+    for (const [html, path, locale] of [[page, '/', 'en_US'], [ar, '/ar/', 'es_AR']]) {
       const document = new JSDOM(html).window.document;
       expect(document.querySelectorAll('h1')).toHaveLength(1);
       expect(document.querySelector('h1').textContent).toContain(locale === 'es_AR' ? 'CEDEAR de IBIT' : 'IBIT shares');
       expect(document.querySelectorAll('.faq details')).toHaveLength(4);
       expect(document.querySelector('.methodology-content').textContent).toContain('iShares');
       expect(document.querySelector('.privacy-details')).not.toBeNull();
-      expect([...document.querySelectorAll('.locale-links a')].map(a => a.getAttribute('href'))).toEqual([basePath, `${basePath}ar/`]);
+      expect([...document.querySelectorAll('.locale-links a')].map(a => a.getAttribute('href'))).toEqual(['/', '/ar/']);
       expect(document.querySelectorAll('.locale-links [aria-current="page"]')).toHaveLength(1);
       expect(document.querySelector('script[src^="https://"]')).toBeNull();
       const meta = name => document.querySelector(`meta[property="${name}"], meta[name="${name}"]`)?.content;
-      expect(meta('og:url')).toBe(`https://ezevillo.com${path}`);
+      expect(meta('og:url')).toBe(`https://ibit.ezevillo.com${path}`);
       expect(meta('og:locale')).toBe(locale);
       expect(meta('og:title')).toBe(document.title);
       expect(meta('og:description')).toBe(meta('description'));
       expect(meta('twitter:title')).toBe(document.title);
       expect(meta('twitter:description')).toBe(meta('description'));
       const imageName = locale === 'es_AR' ? 'og-ibit-ar.png' : 'og-ibit.png';
-      expect(meta('og:image')).toBe(`https://ezevillo.com${basePath}${imageName}`);
+      expect(meta('og:image')).toBe(`https://ibit.ezevillo.com/${imageName}`);
       expect(meta('twitter:image')).toBe(meta('og:image'));
       expect(meta('twitter:image:alt')).toBe(meta('og:image:alt'));
       expect(meta('og:image:alt').includes('CEDEAR')).toBe(locale === 'es_AR');
@@ -71,34 +71,33 @@ describe('deployment below a project path', () => {
     expect(await readFile(join(appDirectory, 'theme.js'), 'utf8')).toBe('example theme');
     expect(await readdir(distDirectory)).not.toContain('_redirects');
     const sitemap = await readFile(join(appDirectory, 'sitemap.xml'), 'utf8');
-    expect(sitemap).toContain(`<loc>https://ezevillo.com${basePath}ar/</loc>`);
-    expect(await readFile(join(distDirectory, 'robots.txt'), 'utf8')).toContain(`Sitemap: https://ezevillo.com${basePath}sitemap.xml`);
-    expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain(`${basePath}assets/*`);
+    expect(sitemap).toContain('<loc>https://ibit.ezevillo.com/ar/</loc>');
+    expect(await readFile(join(distDirectory, 'robots.txt'), 'utf8')).toContain('Sitemap: https://ibit.ezevillo.com/sitemap.xml');
+    expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain('/assets/*');
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain("connect-src 'self' https://rates.workers.dev");
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain("script-src 'self' https://cloud.umami.is;");
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain('https://gateway.umami.is;');
     expect((await readFile(join(distDirectory, '_headers'), 'utf8')).match(/^\/\*$/gm)).toHaveLength(1);
-    expect((await readdir(distDirectory)).some(name => name.startsWith('.mount-'))).toBe(false);
-    if (basePath !== '/') expect(await readdir(distDirectory)).not.toContain('index.html');
   });
   it('prevents previews from being indexed, including static assets', async () => {
-    const distDirectory = await fixture('/ibit-to-btc/');
-    await buildPages({ distDirectory, basePath: '/ibit-to-btc/', siteUrl: 'https://ezevillo.com', context: 'deploy-preview' });
-    expect(await readFile(join(distDirectory, 'ibit-to-btc', 'index.html'), 'utf8')).toContain('noindex, nofollow');
+    const distDirectory = await fixture();
+    await buildPages({ distDirectory, siteUrl: 'https://ibit.ezevillo.com', production: false });
+    expect(await readFile(join(distDirectory, 'index.html'), 'utf8')).toContain('noindex, nofollow');
     expect(await readFile(join(distDirectory, 'robots.txt'), 'utf8')).toContain('Disallow: /');
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain('X-Robots-Tag: noindex, nofollow');
     expect(await readdir(distDirectory)).not.toContain('_redirects');
-    expect(await readdir(join(distDirectory, 'ibit-to-btc'))).not.toContain('sitemap.xml');
+    expect(await readdir(distDirectory)).not.toContain('sitemap.xml');
   });
-  it.each(['https://ibit.ezevillo.com/path/', 'http://ezevillo.com', 'https://user:password@ezevillo.com', 'https://ezevillo.com?x=1'])('rejects invalid SITE_URL %s before moving files', async siteUrl => {
-    const distDirectory = await fixture('/ibit-to-btc/');
-    await expect(buildPages({ distDirectory, siteUrl, context: 'production' })).rejects.toThrow('SITE_URL');
+  it.each(['https://ibit.ezevillo.com/path/', 'http://ibit.ezevillo.com', 'https://user:password@ibit.ezevillo.com', 'https://ibit.ezevillo.com?x=1'])('rejects invalid SITE_URL %s before writing pages', async siteUrl => {
+    const distDirectory = await fixture();
+    await expect(buildPages({ distDirectory, siteUrl, production: true })).rejects.toThrow('SITE_URL');
     expect(await readdir(distDirectory)).toContain('index.html');
   });
-  it('requires an origin for production and validates paths before moving files', async () => {
-    const distDirectory = await fixture('/ibit-to-btc/');
-    await expect(buildPages({ distDirectory, context: 'production' })).rejects.toThrow('SITE_URL');
-    await expect(buildPages({ distDirectory, basePath: '/../', siteUrl: 'https://ezevillo.com' })).rejects.toThrow('APP_BASE_PATH');
+  it('requires an origin and an HTTPS gateway for production before writing pages', async () => {
+    const distDirectory = await fixture();
+    await expect(buildPages({ distDirectory, production: true })).rejects.toThrow('SITE_URL');
+    await expect(buildPages({ distDirectory, siteUrl: 'https://ibit.ezevillo.com', production: true })).rejects.toThrow('VITE_RATES_API_URL');
+    await expect(buildPages({ distDirectory, siteUrl: 'https://ibit.ezevillo.com', production: true, gatewayUrl: 'http://127.0.0.1:8787/api/rates' })).rejects.toThrow('VITE_RATES_API_URL');
     expect(await readdir(distDirectory)).toContain('index.html');
   });
 });

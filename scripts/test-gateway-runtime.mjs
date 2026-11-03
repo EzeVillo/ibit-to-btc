@@ -7,7 +7,7 @@ import { SNAPSHOT_KEY } from '../shared/snapshot.ts';
 const runtime = new Miniflare(convertV4MiniflareOptions({
   name: 'ibit-rates-gateway', modules: true, scriptPath: resolve('work/gateway-build/worker.js'),
   compatibilityDate: '2026-10-08',
-  bindings: { APP_BASE_PATH: '/', ALLOWED_ORIGIN: 'https://ibit.ezevillo.com' },
+  bindings: { ALLOWED_ORIGIN: 'https://ibit.ezevillo.com' },
   kvNamespaces: ['RATES_KV'],
   durableObjects: { RATES_COORDINATOR: { className: 'RatesCoordinator', useSQLite: true } },
   ratelimits: { IP_LIMITER: { namespace_id: '781013', simple: { limit: 60, period: 60 } } },

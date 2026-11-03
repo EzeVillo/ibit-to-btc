@@ -7,29 +7,22 @@ const ar = { ...fund, cedearsPerShare: '10', cedearRatio: '10:1', cedearArs: nul
 const global = { ...fund, market: 'global', ibitUsd: null, quoteStatus: 'unavailable', sources: GLOBAL_SOURCES };
 
 beforeEach(() => {
-  vi.stubEnv('BASE_URL', '/');
   vi.stubEnv('VITE_RATES_API_URL', '');
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('loading rates in the browser', () => {
-  it('requests quotes below the project prefix without using a shared root API', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json(global));
-    vi.stubGlobal('fetch', fetchMock);
-    expect(await requestRates('global', '/ibit-to-btc/')).toEqual(global);
-    expect(fetchMock).toHaveBeenCalledWith('/ibit-to-btc/api/rates?market=global', expect.any(Object));
-  });
   it.each([['ar', ar], ['global', global]] as const)('accepts validated partial data for %s', async (market, data) => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json(data));
     vi.stubGlobal('fetch', fetchMock);
     expect(await requestRates(market)).toEqual(data);
     expect(fetchMock).toHaveBeenCalledWith(`/api/rates?market=${market}`, expect.objectContaining({ credentials: 'omit', signal: expect.any(AbortSignal) }));
   });
-  it('calls Cloudflare directly without browser credentials or a Netlify proxy', async () => {
-    vi.stubEnv('VITE_RATES_API_URL', 'https://gateway.workers.dev/ibit-to-btc/api/rates');
+  it('calls Cloudflare directly without browser credentials', async () => {
+    vi.stubEnv('VITE_RATES_API_URL', 'https://gateway.workers.dev/api/rates');
     const fetchMock = vi.fn().mockResolvedValue(Response.json(global)); vi.stubGlobal('fetch', fetchMock);
-    await requestRates('global', '/ibit-to-btc/');
-    expect(fetchMock).toHaveBeenCalledWith('https://gateway.workers.dev/ibit-to-btc/api/rates?market=global', expect.objectContaining({ credentials: 'omit' }));
+    await requestRates('global');
+    expect(fetchMock).toHaveBeenCalledWith('https://gateway.workers.dev/api/rates?market=global', expect.objectContaining({ credentials: 'omit' }));
   });
   it('reports a lost connection without claiming the server is down', async () => {
     vi.stubGlobal('navigator', { onLine: true });

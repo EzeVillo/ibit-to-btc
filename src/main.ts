@@ -15,12 +15,10 @@ import { createTransientFeedback } from './transient-feedback';
 import { localeFor, marketFromPath } from './market';
 import { translator } from './i18n';
 import { assetInfo, html, methodologyMarkup } from './view';
-import { appPath, normalizeBasePath } from './app-path';
 import { faqMarkup, footerMarkup, introMarkup } from './content';
 import { createUsageAnalytics } from './analytics';
 
-const basePath = normalizeBasePath(import.meta.env.BASE_URL);
-const market = marketFromPath(location.pathname, basePath);
+const market = marketFromPath(location.pathname);
 const analytics = createUsageAnalytics(market);
 const t = translator(market);
 const assets = assetsFor(market);
@@ -53,7 +51,7 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 app.dataset.market = market;
 app.innerHTML = `
   <header class="site-header">
-    <a class="brand" href="${appPath(basePath, market === 'ar' ? 'ar/' : '')}" aria-label="${t('home')}"><span class="brand-mark">${icon('exchange')}</span><span>IBIT<span class="brand-to"> to </span>BTC</span></a>
+    <a class="brand" href="${market === 'ar' ? '/ar/' : '/'}" aria-label="${t('home')}"><span class="brand-mark">${icon('exchange')}</span><span>IBIT<span class="brand-to"> to </span>BTC</span></a>
     <div class="header-actions">
       <label class="version-picker" for="version-select"><span class="sr-only">${t('version')}</span><select id="version-select"><option value="global" ${market === 'global' ? 'selected' : ''}>${t('versionGlobal')}</option><option value="ar" ${market === 'ar' ? 'selected' : ''}>${t('versionAr')}</option></select></label>
       <label class="theme-picker" for="theme-select"><span class="theme-label">${t('theme')}</span><select id="theme-select" aria-label="${t('themeLabel')}"><option value="system">${t('system')}</option><option value="light">${t('light')}</option><option value="dark">${t('dark')}</option></select></label>
@@ -87,7 +85,7 @@ app.innerHTML = `
     ${averageCostMarkup(market)}
     ${faqMarkup(market)}
     <details class="methodology"><summary><span>${t('methodTitle')}</span>${icon('chevron')}</summary>${methodologyMarkup(market)}</details>
-    ${footerMarkup(market, basePath)}
+    ${footerMarkup(market)}
     <div id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   </main>`;
 
@@ -232,7 +230,7 @@ document.querySelector<HTMLSelectElement>('#version-select')!.addEventListener('
   const version = select.value;
   // A history return can restore this document, including the select's current value.
   select.value = market;
-  location.assign(appPath(basePath, version === 'ar' ? 'ar/' : ''));
+  location.assign(version === 'ar' ? '/ar/' : '/');
 });
 
 async function loadRates(): Promise<void> {

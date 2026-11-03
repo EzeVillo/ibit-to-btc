@@ -1,6 +1,6 @@
 # Medición de IBIT to BTC
 
-Objetivo acordado el 26/10/2026: conseguir usuarios recurrentes. Se prepara la integración en código porque Ezequiel confirmó que por ahora no puede desplegar en Netlify.
+Objetivo acordado el 26/10/2026: conseguir usuarios recurrentes. El frontend con la integración se publicó en Cloudflare el 2026-11-03, en `ibit.ezevillo.com`. La recepción de eventos debe comprobarse en Umami.
 
 ## Dos herramientas complementarias
 
@@ -9,13 +9,13 @@ Objetivo acordado el 26/10/2026: conseguir usuarios recurrentes. Se prepara la i
 | Google Search Console | Con qué consultas aparece la web, impresiones y clics desde Google | Cuántas personas entraron desde todas las fuentes o usaron la calculadora |
 | Umami | Visitas, visitantes estimados, procedencia, eventos y retornos observables | Identidad real o conteo exacto de personas |
 
-Search Console se activó el 25/10/2026, según Ezequiel. Una muestra inicial pequeña no permite concluir que no haya demanda. La integración de Umami comenzará a recibir datos cuando se despliegue; no reconstruye usos anteriores.
+Search Console se activó el 25/10/2026, según Ezequiel. Una muestra inicial pequeña no permite concluir que no haya demanda. La integración de Umami no reconstruye usos anteriores a su publicación.
 
 ## Configuración compartida con Git Review
 
 `src/analytics-config.json` conserva el website ID público `3a2b42f0-b1a7-4a50-be31-208570e49c88` del sitio `ezevillo.com`, tomado del snippet de Git Review por instrucción de Ezequiel. La etiqueta es `ibit-to-btc`; Git Review conserva su propia etiqueta en su repositorio. Se instala una sola instancia del tracker por página de IBIT.
 
-La carga está restringida al hostname público exacto. Localhost, previews y el subdominio de Netlify no cargan el script. La política CSP permite el origen del script y el colector constatado en el script público el 26/10/2026. No se agrega un proxy de analítica que consuma funciones o créditos de Netlify.
+La carga está restringida a `ibit.ezevillo.com`; localhost y otros hostnames no cargan el script. La política CSP permite el origen del script y el colector constatado en el script público el 26/10/2026. El tracker contacta al proveedor directamente.
 
 ## Definiciones y eventos
 
@@ -34,10 +34,10 @@ Todos los eventos incluyen `project` y `market`. El evento del conversor incluye
 
 ## Lectura inicial del panel
 
-1. Elegir el sitio `ezevillo.com` y filtrar por Tag `ibit-to-btc`, o por las rutas `/ibit-to-btc/` y `/ibit-to-btc/ar/` cuando la vista no disponga de Tag.
+1. Elegir el sitio compartido `ezevillo.com` y filtrar por Tag `ibit-to-btc`. Las rutas `/` y `/ar/` por sí solas no separan proyectos que comparten el website ID; no atribuir el total de la propiedad a IBIT.
 2. Comparar Visitors y Visits con los usuarios de `calculator_used` y `average_cost_used`. Registrar el período y los filtros usados.
 3. Separar mercados mediante la ruta y, en eventos, `market=ar` o `market=global`.
-4. Comparar fuentes y campañas por uso, además de por visitas. Ejemplo: `/ibit-to-btc/ar/?utm_source=reddit&utm_medium=community&utm_campaign=primeras_pruebas`.
+4. Comparar fuentes y campañas por uso, además de por visitas. Ejemplo: `https://ibit.ezevillo.com/ar/?utm_source=reddit&utm_medium=community&utm_campaign=primeras_pruebas`.
 5. Usar Retention para observar retorno por cohortes dentro de un mes si el plan de la cuenta lo incluye. Verificar que la vista respete el filtro de IBIT antes de atribuirle las cifras; el sitio de Umami es compartido con otros proyectos. No presentar el retorno global de ezevillo.com como retorno de IBIT.
 
 Según la documentación actual de Umami, la identificación predeterminada deriva de website ID, IP, navegador y un salt que rota mensualmente. Los identificadores no se enlazan automáticamente entre rotaciones. Cambiar de IP/dispositivo puede separar a la misma persona, compartir red/navegador puede agrupar personas, y los bloqueadores o señales de privacidad pueden excluir visitas. No se agrega identificación persistente para corregir esos límites. La retención y los visitantes se informan como estimaciones, especialmente al cruzar meses.

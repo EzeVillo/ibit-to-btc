@@ -4,13 +4,13 @@ import { fixture } from '../shared/test-fixtures';
 import { SnapshotCache } from '../shared/snapshot-cache';
 
 function services() {
-  return { apiPath: '/ibit-to-btc/api/rates', allowedOrigin: 'https://ezevillo.com',
+  return { apiPath: '/api/rates', allowedOrigin: 'https://ibit.ezevillo.com',
     limit: vi.fn().mockResolvedValue({ success: true }), readSnapshot: vi.fn().mockResolvedValue(fixture()),
     cache: { match: vi.fn().mockResolvedValue(undefined), put: vi.fn().mockResolvedValue(undefined) },
     waitUntil: vi.fn(),
   };
 }
-const request = (query = '', headers: Record<string, string> = {}, method = 'GET') => new Request(`https://gateway.test/ibit-to-btc/api/rates${query}`,
+const request = (query = '', headers: Record<string, string> = {}, method = 'GET') => new Request(`https://gateway.test/api/rates${query}`,
   { method, headers: { 'CF-Connecting-IP': '192.0.2.1', ...headers } });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -33,13 +33,13 @@ describe('public read-only gateway', () => {
     const options = services();
     await handleGateway(request('', { 'Cache-Control': 'no-cache', Cookie: 'anything' }), options);
     const key = options.cache.match.mock.calls[0][0] as Request;
-    expect(key.url).toBe('https://gateway.test/ibit-to-btc/api/rates?market=ar');
+    expect(key.url).toBe('https://gateway.test/api/rates?market=ar');
     expect([...key.headers]).toEqual([]);
   });
   it('returns an edge-cached response without invoking the coordinator', async () => {
     const options = services(); options.cache.match.mockResolvedValue(Response.json(fixture().global));
-    const response = await handleGateway(request('?market=global', { Origin: 'https://ezevillo.com' }), options);
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://ezevillo.com');
+    const response = await handleGateway(request('?market=global', { Origin: 'https://ibit.ezevillo.com' }), options);
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://ibit.ezevillo.com');
     expect(options.readSnapshot).not.toHaveBeenCalled();
   });
   it.each(['?market=other', '?market=ar&market=global', '?market=global&bust=1', '?url=https://attacker.test'])('rejects %s before storage access', async query => {
@@ -63,7 +63,7 @@ describe('public read-only gateway', () => {
   });
   it('allows preflight without exposing data and rejects other origins', async () => {
     const options = services();
-    const response = await handleGateway(request('', { Origin: 'https://ezevillo.com' }, 'OPTIONS'), options);
+    const response = await handleGateway(request('', { Origin: 'https://ibit.ezevillo.com' }, 'OPTIONS'), options);
     expect(response.status).toBe(204); expect(response.headers.get('Access-Control-Allow-Methods')).toBe('GET');
     expect((await handleGateway(request('', { Origin: 'https://attacker.test' }), options)).status).toBe(403);
     expect(options.readSnapshot).not.toHaveBeenCalled();

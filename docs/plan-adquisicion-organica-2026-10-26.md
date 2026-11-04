@@ -4,7 +4,7 @@ Fecha: 2026-10-26. Documento de trabajo; las propuestas y publicaciones siguient
 
 Actualización del mismo día: Ezequiel confirmó que la prioridad es **uso recurrente**, que activó Search Console el día anterior y que no puede desplegar en Netlify. Autorizó avanzar a nivel código e indicó reutilizar el Umami de Git Review. Se prepararon localmente la integración compartida, los eventos de activación y contenido HTML inicial en ambos idiomas. Ver `docs/medicion-uso.md`; su recepción pública queda pendiente de publicación.
 
-Estado al 2026-11-03: frontend y gateway publicados en Cloudflare, en `https://ibit.ezevillo.com/` y `/ar/`. Se comprobaron páginas, assets, robots, sitemap y cotizaciones. La recepción de eventos en Umami y la indexación de las URLs nuevas siguen por verificar. El traslado del cron se describe en `docs/cloudflare-migration.md`. La evidencia del 26/10 siguiente describe la publicación anterior; no representa el HTML actual.
+Estado al 2026-11-03: frontend y gateway publicados en Cloudflare, en `https://ibit.ezevillo.com/` y `/ar/`. Se comprobaron páginas, assets, robots, sitemap y cotizaciones. La recepción de eventos en Umami y la indexación de las URLs nuevas siguen por verificar. El cron privado de Cloudflare está activado; su estado y comprobaciones están en `docs/cloudflare-migration.md`. La evidencia del 26/10 siguiente describe la publicación anterior; no representa el HTML actual.
 
 ## Objetivo y posición propuesta
 
@@ -148,7 +148,7 @@ Los datos orgánicos pueden tardar más que el experimento de 30 días. No inter
 1. Compartir el export de **Rendimiento** de Search Console, filtrando Página que comience con `https://ibit.ezevillo.com/`, con consultas, páginas, países y dispositivos. Si todavía no hay datos del subdominio, indicarlo.
 2. Compartir el estado de inspección de ambas URLs: indexación, último rastreo y canonical elegido por Google. Comprobar el estado de envío del sitemap del proyecto.
 3. Objetivo confirmado: usuarios recurrentes; no hay una oferta de pago definida.
-4. La web ya está publicada en Cloudflare. Quedan la comprobación de métricas y el traslado coordinado del cron; ver `docs/cloudflare-migration.md`.
+4. La web y el cron privado están publicados en Cloudflare. Queda la comprobación de métricas; ver `docs/medicion-uso.md` y el estado operativo en `docs/cloudflare-migration.md`.
 5. Revisar/publicar los textos y mensajes concretos. El asistente puede investigar contactos, preparar material y cambios; no se envió difusión en esta tarea.
 
 No hace falta compartir contraseñas ni contratar una herramienta SEO para comenzar. Umami y Search Console ya existen; falta aprovecharlos para este proyecto.

@@ -26,24 +26,45 @@ El gateway se verifica con `npm run gateway:test` y se publica por separado con
 `npm run gateway:deploy`. Ambos despliegues reutilizan la cuenta existente.
 La guía común está en `../portfolio/docs/cloudflare-migration.md`.
 
-## Traslado pendiente del refresco
+## Refresco programado
 
-Los builds antiguos de Netlify están detenidos, pero eso no desactiva por sí solo
-el programador. El cron nuevo permanece sin activar y requiere coordinación:
+El 2026-11-03 se creó `ibit-rates-refresh` sin cron, conectado al KV existente.
+El usuario cargó personalmente `FINNHUB_API_KEY` como secreto de Production.
+Se comprobó sólo su nombre y tipo cifrado, sin consultar el valor.
 
-1. Publicar inicialmente sin cron con
-   `npx wrangler deploy --config refresh/wrangler.jsonc` y cargar la clave
-   por entrada interactiva con
-   `npx wrangler secret put FINNHUB_API_KEY --config refresh/wrangler.jsonc --env production`.
-2. Desactivar la tarea antigua de Netlify. Activar luego el entorno `production`
-   con `npx wrangler deploy --config refresh/wrangler.jsonc --env production`, o
-   despachar el workflow con `deploy_refresh=true`. No dejar dos programadores.
-   Los pushes comunes sólo publican el frontend; no activan ni actualizan el cron.
-3. Revisar la primera ejecución, ambos mercados y los timestamps con
-   `VITE_RATES_API_URL` configurada y `npm run check:production`. Verificar acceso
-   a proveedores y CPU real: Free permite 10 ms de CPU por ejecución, sin contar
-   la espera de red. Los tests locales usan fuentes simuladas.
-4. Retirar el sitio antiguo de Netlify después de comprobar el nuevo programador.
+Antes de activar Cloudflare, se desactivó el proyecto anterior de Netlify
+`neon-macaron-a52e5c`, que todavía ejecutaba `refresh-rates`. El panel confirmó
+`Your project is currently disabled`; esta operación detiene sus funciones y es
+reversible. Detener únicamente los builds no había detenido el programador.
+
+Se publicó el entorno `production` con `*/15 * * * *`, cada 15 minutos, versión
+`83127555-c258-4bdc-968f-22adcd2d6847`. El Worker no expone HTTP ni workers.dev.
+
+La primera ejecución observada fue la de las 22:45 del 2026-11-03 (Argentina),
+01:45 UTC del día siguiente. El tail de producción informó `Ok`, con
+`arUpdated`, `globalUpdated` y ambas entradas de `quotesUpdated` en `true`.
+La API pública confirmó fechas nuevas del mismo ciclo: internacional
+`2026-11-04T01:45:37.778Z` y Argentina `2026-11-04T01:45:39.409Z`.
+También avanzaron los timestamps de Finnhub y de las tres cotizaciones CEDEAR;
+`npm run check:production` pasó para ambos mercados. Esto comprueba la cadena
+programador → proveedores → KV → gateway sin depender del cron antiguo.
+
+Para actualizar el código del refresco, usar
+`npx wrangler deploy --config refresh/wrangler.jsonc --env production`, o
+despachar el workflow con `deploy_refresh=true`. Conservar el secreto existente.
+Los pushes comunes sólo publican el frontend; no actualizan el cron. El entorno
+de nivel superior tiene `crons: []`: desplegarlo después de la activación
+desprogramaría el mismo Worker y no es un entorno de preview independiente.
+
+Los cambios del disparador pueden tardar hasta 15 minutos en propagarse por
+Cloudflare. Observar el resultado real con el tail de producción y las fechas
+públicas; la configuración guardada por sí sola no demuestra una ejecución.
+Ver [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/).
+
+Comprobar ambos mercados y sus timestamps con `VITE_RATES_API_URL` configurada
+y `npm run check:production`. Los tests locales usan fuentes simuladas y no
+sustituyen observar una ejecución real. El plan Free limita CPU, sin contar la
+espera de red; revisar errores y consumo cuando cambien fuentes o procesamiento.
 
 ## Medición pendiente
 

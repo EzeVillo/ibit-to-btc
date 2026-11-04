@@ -54,11 +54,10 @@ Para cargar datos reales manualmente con las credenciales locales configuradas:
 npm run refresh:cloudflare
 ```
 
-La activación de Finnhub y el cron privado se describe en
-[cloudflare-migration.md](cloudflare-migration.md). Desactivar la tarea antigua
-antes de activar la nueva para consultar a cada proveedor una sola vez por ciclo.
-Al 2026-11-03, ese traslado del programador sigue pendiente; detener los builds
-de Netlify no acredita que su función programada haya quedado desactivada.
+El cron privado está activado cada 15 minutos desde el 2026-11-03. El usuario
+cargó Finnhub sin compartir su valor; el proyecto anterior de Netlify quedó
+desactivado antes de habilitar el cron nuevo. El estado y las comprobaciones
+del traslado están en [cloudflare-migration.md](cloudflare-migration.md).
 Las pruebas locales no acreditan acceso a proveedores ni CPU en Cloudflare Free.
 
 ## Caché y límites

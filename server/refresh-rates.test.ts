@@ -11,7 +11,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 function providers(fail?: string) {
   vi.stubEnv('FINNHUB_API_KEY', 'private-finnhub-token');
   const fetch = vi.fn(async (url: string) => {
-    if (url === fail) return new Response('failure', { status: 429 });
+    if (url === fail || fail === 'all') return new Response('failure', { status: 429 });
     if (url === SOURCES.holdings) return new Response(csv);
     if (url === SOURCES.cedear) return new Response(html);
     if (url === SOURCES.quotes) return Response.json(['IBIT', 'IBITD', 'IBITC'].map(symbol => ({ symbol, c: 50 })));
@@ -33,11 +33,18 @@ describe('private refresh cycle', () => {
     expect(result.snapshot.ar!.cedearRatio).toBe('10:1'); expect(result.snapshot.global!.ibitUsd!.price).toBe('50');
     expect(JSON.stringify(result.snapshot)).not.toContain('private-finnhub-token');
   });
-  it('keeps Argentina when Comafi fails while updating the international market', async () => {
+  it('keeps only the Comafi ratio and its legacy date while updating the fund and all prices', async () => {
     providers(SOURCES.cedear);
     const store = { read: vi.fn().mockResolvedValue(fixture()), write: vi.fn().mockResolvedValue(undefined) };
     const result = await refreshRates(store);
-    expect(result.snapshot.ar).toEqual(fixture().ar); expect(result.arUpdated).toBe(false);
+    const ar = result.snapshot.ar!;
+    expect(ar.cedearRatio).toBe(fixture().ar!.cedearRatio);
+    expect(ar.ratioFetchedAt).toBe(fixture().ar!.fetchedAt);
+    expect(ar.fetchedAt).toBe(ar.ratioFetchedAt);
+    expect(ar.holdingsFetchedAt).not.toBe(ar.ratioFetchedAt);
+    expect(ar.cedearArs!.fetchedAt).not.toBe(fixture().ar!.cedearArs!.fetchedAt);
+    expect(ar.refreshFailures).toEqual(['cedearRatio']);
+    expect(result.arUpdated).toBe(true);
     expect(result.globalUpdated).toBe(true);
   });
   it('does not retry Finnhub errors and keeps the previous quote timestamp', async () => {
@@ -47,9 +54,42 @@ describe('private refresh cycle', () => {
     expect(result.quotesUpdated.global).toBe(false);
     expect(fetch).toHaveBeenCalledTimes(4);
   });
-  it('does not overwrite storage when both essential-source updates fail', async () => {
+  it('keeps a failed fund report with its date while refreshing ratios and all quotes', async () => {
     providers(SOURCES.holdings);
     const store = { read: vi.fn().mockResolvedValue(fixture()), write: vi.fn() };
+    const result = await refreshRates(store);
+    for (const market of ['ar', 'global'] as const) {
+      expect(result.snapshot[market]!.asOf).toBe(fixture()[market]!.asOf);
+      expect(result.snapshot[market]!.holdingsFetchedAt).toBe(fixture()[market]!.fetchedAt);
+      expect(result.snapshot[market]!.fetchedAt).toBe(fixture()[market]!.fetchedAt);
+      expect(result.snapshot[market]!.refreshFailures).toContain('holdings');
+    }
+    expect(result.snapshot.ar!.ratioFetchedAt).not.toBe(fixture().ar!.fetchedAt);
+    expect(result.quotesUpdated).toEqual({ ar: true, global: true });
+    expect(store.write).toHaveBeenCalledOnce();
+  });
+  it('preserves each successful verification date across repeated failures and clears errors on recovery', async () => {
+    providers('all');
+    const previous = fixture();
+    previous.ar!.holdingsFetchedAt = '2026-10-07T12:00:00Z';
+    previous.ar!.ratioFetchedAt = '2026-10-06T12:00:00Z';
+    const store = { read: vi.fn().mockResolvedValue(previous), write: vi.fn() };
+    const first = await refreshRates(store);
+    store.read.mockResolvedValue(first.snapshot);
+    const second = await refreshRates(store);
+    expect(second.snapshot.ar!.holdingsFetchedAt).toBe(previous.ar!.holdingsFetchedAt);
+    expect(second.snapshot.ar!.ratioFetchedAt).toBe(previous.ar!.ratioFetchedAt);
+    expect(second.snapshot.ar!.cedearUsd).toEqual(previous.ar!.cedearUsd);
+    expect(second.snapshot.ar!.refreshFailures).toEqual(expect.arrayContaining(['holdings', 'cedearRatio', 'cedearArs', 'cedearUsd', 'cedearUsdCcl']));
+    providers(); store.read.mockResolvedValue(second.snapshot);
+    const recovered = await refreshRates(store);
+    expect(recovered.snapshot.ar!.refreshFailures).toEqual([]);
+    expect(recovered.snapshot.global!.refreshFailures).toEqual([]);
+    expect(recovered.snapshot.ar!.ratioFetchedAt).not.toBe(previous.ar!.ratioFetchedAt);
+  });
+  it('does not write incomplete markets when the first report cannot be fetched', async () => {
+    providers(SOURCES.holdings);
+    const store = { read: vi.fn().mockResolvedValue(null), write: vi.fn() };
     await expect(refreshRates(store)).rejects.toThrow('All source updates failed');
     expect(store.write).not.toHaveBeenCalled();
   });

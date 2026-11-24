@@ -496,12 +496,12 @@
     "en": "88cdb454ee32a93aff222bedbd3309e25c4f7824afe9462058e05e8a84244ccd"
   },
   "oldReport": {
-    "es": "3bef76729d3686036b7b9c0147a12c5713b1f6222d85cb856c67ab047a849af3",
-    "en": "a5f89b6599048fa23e838f299bf8b8b0771b52a2ed8131d6bdac9f39e68c7971"
+    "es": "02692b495f80bfa371d7c139e260be17637239cdc9366215dadd79e24ef9b9c8",
+    "en": "153df705f4b158754e2a86408961411e6e338846a1eaa6d8c8934a4b7c3a491b"
   },
   "oldQuote": {
-    "es": "6a21a73f66d7113f4e17ba3cdbec91ee5dd5147c399ecd889c0889e3bb4897e8",
-    "en": "e598da232f849e8be8565e4bed0c9cf20afb71dcc5dd1d9a91e216913cef0c69"
+    "es": "4b141bc434f06c22cca4933dd1b96ad51ecfb4bc67e3e2ee94fee0f715c3b693",
+    "en": "3703512cc38462cc85f15d0584ddf5bccacdbc5a56eb30b29888829fece3d324"
   },
   "partialQuotes": {
     "es": "e481163fd644cd6736502e8c6cbe86ca3a50a4a564a7a396049bff89f215dd85",
@@ -855,8 +855,20 @@
     "es": "c3c3e555eb7de932f7df481c0eaabe0f2ecaedf15d8d1cf57ebad09d6d7b08a6",
     "en": "c3c3e555eb7de932f7df481c0eaabe0f2ecaedf15d8d1cf57ebad09d6d7b08a6"
   },
-  "ratesStale": {
-    "es": "0007acadd0ef0e19dce31ea6051221ffd05442a98d6fa7051cc29c365a85a012",
-    "en": "f77b8a1febb8998aa015836b27805cf770171f10ca7d9517076e8e9554bc5c26"
+  "holdingsRefreshFailed": {
+    "es": "7279a0fb0aec82105c1cc4168189d07772675d67556054313b9a92ba0de4ce6f",
+    "en": "de908377c05dc75c5ada884b4846a090765d6b1295c4cbf6ad796b7ab46d55fb"
+  },
+  "holdingsCedearEffect": {
+    "es": "5c31d75c6c0acc8c93034a7ad42c295f2db912f3bdd5a6b5b1478b9f57287c54",
+    "en": "08b304056fe1f4e1abca6bc566f87efda54349ef256994e7b8ced81a9bb18840"
+  },
+  "ratioRefreshFailed": {
+    "es": "cb08e5b7e2d5490bce692fc35a4b7a0f51c3e03385bd199f77d3b82ce9737c1e",
+    "en": "a3682dee7f28a0a3bb08a38a08facb6bc2aebb2c0e42a836779e3355036376fa"
+  },
+  "quoteRefreshFailed": {
+    "es": "cf11febc9bae63a3422dc92496076b0fc7fe6fdc8db03af43cfe2b0a25ed3dcc",
+    "en": "c6ccaf57a92669ccc6c3b0e022bec1150ade358f42e830dc1c5413554373a043"
   }
 }

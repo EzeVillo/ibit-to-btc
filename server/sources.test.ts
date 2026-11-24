@@ -19,6 +19,11 @@ describe('fuentes oficiales', () => {
     expect(() => parseHoldings(csv.replace('Oct 05, 2026', 'Feb 31, 2026'))).toThrow();
     expect(() => parseHoldings('<html>Error</html>')).toThrow();
   });
+  it.each(['\n', '\r\n'])('lee notas legales con saltos de línea %j y comillas escapadas', newline => {
+    const report = csv.replace(/\r?\n/g, newline);
+    expect(parseHoldings(`${report}${newline}${newline}"Legal notice, with ""quotes""${newline}on multiple lines."${newline}`)).toEqual(parseHoldings(csv));
+    expect(() => parseHoldings(`${report}${newline}"Unclosed${newline}notice`)).toThrow('incompleto');
+  });
   it('lee el ratio de IBIT y permite futuros cambios publicados por Comafi', () => {
     expect(parseCedearRatio(row)).toEqual({ cedearRatio: '10:1', cedearsPerShare: '10' });
     expect(parseCedearRatio(row.replace('10:1', '20:1')).cedearsPerShare).toBe('20');

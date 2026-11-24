@@ -19,6 +19,13 @@ describe('stored rates snapshots', () => {
     expect(snapshot.ar).toBeNull();
     expect(snapshot.global!.ibitUsd).toBeNull();
   });
+  it('accepts legacy snapshots and validates optional source freshness metadata', () => {
+    const old = fixture();
+    expect(validateSnapshot(old)).toEqual(old);
+    expect(() => validateSnapshot({ ...old, ar: { ...old.ar, ratioFetchedAt: 'invalid' } })).toThrow();
+    expect(() => validateSnapshot({ ...old, global: { ...old.global, holdingsFetchedAt: 'invalid' } })).toThrow();
+    expect(() => validateSnapshot({ ...old, global: { ...old.global, refreshFailures: ['cedearRatio'] } })).toThrow();
+  });
   it.each([null, {}, { version: 2, ar: null, global: null }, { version: 1, global: null },
     { ...fixture(), ar: { ...fixture().ar, holdingsBtc: '0' } }])('rejects corrupted snapshots %j', value => {
     expect(() => validateSnapshot(value)).toThrow();

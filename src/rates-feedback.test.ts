@@ -13,8 +13,47 @@ describe('actionable rates feedback', () => {
   it('warns about retained quotes even when the fund was refreshed successfully', () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-06T18:00:00Z'));
     const data = { ...ar, fetchedAt: '2026-10-06T18:00:00Z', cedearUsd: { price: '50', fetchedAt: ar.fetchedAt } };
-    expect(ratesWarnings(data, 'ar').join(' ')).toContain('actualización reciente');
-    expect(ratesWarnings({ ...data, cedearUsd: { price: '50', fetchedAt: data.fetchedAt } }, 'ar').join(' ')).not.toContain('actualización reciente');
+    const warnings = ratesWarnings(data, 'ar').join(' ');
+    expect(warnings).toContain('CEDEAR IBITD en USD MEP');
+    expect(warnings).toContain('Data912');
+    expect(warnings).toContain('USD MEP 50,00');
+    expect(warnings).toContain('UTC');
+    expect(warnings).not.toContain('ratio de Comafi');
+    expect(warnings).not.toContain('informe de iShares');
+    expect(ratesWarnings({ ...data, cedearUsd: { price: '50', fetchedAt: data.fetchedAt } }, 'ar').join(' ')).not.toContain('volver a verificar');
+  });
+  it('identifies a ratio failure independently of fresh report and prices, with its saved value and date', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-06T18:00:00Z'));
+    const fresh = '2026-10-06T18:00:00Z';
+    const quote = { price: '50', fetchedAt: fresh };
+    const warnings = ratesWarnings({ ...ar, fetchedAt: fresh, holdingsFetchedAt: fresh, ratioFetchedAt: ar.fetchedAt,
+      cedearRatio: '20:1', cedearsPerShare: '20', cedearArs: quote, cedearUsd: quote, cedearUsdCcl: quote }, 'ar');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('20 CEDEAR = 1 IBIT');
+    expect(warnings[0]).toContain('emisor no publique un cambio');
+    expect(warnings[0]).toContain('17:00 UTC');
+  });
+  it('reports a failed attempt immediately even when the retained data is younger than 30 minutes', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-06T17:15:00Z'));
+    const warnings = ratesWarnings({ ...ar, refreshFailures: ['cedearRatio'] }, 'ar').join(' ');
+    expect(warnings).toContain('ratio de Comafi');
+    expect(warnings).not.toContain('informe de iShares');
+  });
+  it('uses the original report check when prices and the ratio were assembled more recently', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-06T18:00:00Z'));
+    const quote = { price: '50', fetchedAt: '2026-10-06T18:00:00Z' };
+    const warnings = ratesWarnings({ ...ar, fetchedAt: quote.fetchedAt, holdingsFetchedAt: ar.fetchedAt,
+      ratioFetchedAt: quote.fetchedAt, cedearArs: quote, cedearUsd: quote, cedearUsdCcl: quote }, 'ar');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('informe de iShares');
+    expect(warnings[0]).toContain('0.00056000 BTC por IBIT');
+    expect(warnings[0]).toContain('17:00 UTC');
+  });
+  it('distinguishes a recently retrieved report from an old report date', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-20T12:00:00Z'));
+    const warnings = ratesWarnings({ ...global, fetchedAt: new Date().toISOString() }, 'global').join(' ');
+    expect(warnings).toContain('more than 7 days');
+    expect(warnings).not.toContain('could not recheck');
   });
   it('identifies the missing Argentine currencies', () => {
     const warnings = ratesWarnings({ ...ar, cedearArs: { price: '5000', fetchedAt: ar.fetchedAt } }, 'ar');

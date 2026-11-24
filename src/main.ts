@@ -81,7 +81,7 @@ app.innerHTML = `
       </div>
       <div class="data-bar"><span id="data-status" class="data-status">${t('loading')}</span><button id="refresh" class="refresh-button" type="button" aria-label="${t('refreshLabel')}">${icon('refresh')}<span>${t('refresh')}</span></button></div>
     </section>
-    <p id="data-warning" class="data-warning" role="status" hidden></p>
+    <ul id="data-warning" class="data-warning" role="status" hidden></ul>
     ${averageCostMarkup(market)}
     ${faqMarkup(market)}
     <details class="methodology"><summary><span>${t('methodTitle')}</span>${icon('chevron')}</summary>${methodologyMarkup(market)}</details>
@@ -96,7 +96,7 @@ const mobileLayout = window.matchMedia('(max-width: 700px)');
 const sourceExplanationEl = document.querySelector<HTMLDivElement>('.source-explanation')!;
 const errorEl = document.querySelector<HTMLParagraphElement>('#input-error')!;
 const statusEl = document.querySelector<HTMLSpanElement>('#data-status')!;
-const warningEl = document.querySelector<HTMLParagraphElement>('#data-warning')!;
+const warningEl = document.querySelector<HTMLUListElement>('#data-warning')!;
 const sourceWarningEl = document.querySelector<HTMLParagraphElement>('#source-warning')!;
 const refreshButton = document.querySelector<HTMLButtonElement>('#refresh')!;
 const roundingNoticeEl = document.querySelector<HTMLDivElement>('#rounding-notice')!;
@@ -134,7 +134,10 @@ function render(): void {
   const sourceWarning = sourceQuoteWarning(rates, source, market);
   sourceWarningEl.textContent = sourceWarning; sourceWarningEl.hidden = !sourceWarning;
   const warnings = ratesWarnings(rates, market, loadError);
-  warningEl.textContent = warnings.join(' '); warningEl.hidden = warnings.length === 0;
+  warningEl.replaceChildren(...warnings.map(warning => {
+    const item = document.createElement('li'); item.textContent = warning; return item;
+  }));
+  warningEl.hidden = warnings.length === 0;
   amounts = exactAmount !== null && rates && sourceAvailable && !validationError ? convert(exactAmount, source, rates) : null;
   roundingNoticeEl.hidden = true; roundingNoticeEl.textContent = '';
   if (isCurrencyAsset(source) && amounts && exactAmount && rates) {

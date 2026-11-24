@@ -48,10 +48,14 @@ describe('Cloudflare private scheduled refresh', () => {
     await expect(refresh({ ...env, FINNHUB_API_KEY: '' })).rejects.toThrow('FINNHUB_API_KEY');
     expect(fetch).not.toHaveBeenCalled(); expect(get).not.toHaveBeenCalled(); expect(put).not.toHaveBeenCalled();
   });
-  it('retains the previous snapshot when essential providers fail without retrying', async () => {
+  it('retains the previous report while refreshing other providers without retrying', async () => {
     const { env, fetch, put } = setup(SOURCES.holdings);
-    await expect(refresh(env)).rejects.toThrow('All source updates failed');
-    expect(fetch).toHaveBeenCalledTimes(4); expect(put).not.toHaveBeenCalled();
+    await refresh(env);
+    expect(fetch).toHaveBeenCalledTimes(4); expect(put).toHaveBeenCalledOnce();
+    const stored = JSON.parse(put.mock.calls[0][1]);
+    expect(stored.ar.holdingsFetchedAt).toBe(fixture().ar!.fetchedAt);
+    expect(stored.ar.refreshFailures).toEqual(['holdings']);
+    expect(stored.global.refreshFailures).toEqual(['holdings']);
   });
   it('does not query providers if KV cannot be read', async () => {
     const { env, fetch, get, put } = setup();

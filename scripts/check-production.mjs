@@ -12,10 +12,12 @@ try {
     return market === 'global' ? validateGlobalRates(body) : validateRates(body);
   }));
   for (const data of responses) {
-    if (Date.now() - Date.parse(data.fetchedAt) > STALE_AFTER_MS) throw new Error('Stored rates have not been refreshed in 30 minutes.');
+    if (data.refreshFailures?.length) throw new Error(`Source updates failed: ${data.refreshFailures.join(', ')}.`);
+    if (Date.now() - Date.parse(data.holdingsFetchedAt ?? data.fetchedAt) > STALE_AFTER_MS) throw new Error('The iShares report has not been checked in 30 minutes.');
     if (Date.now() - Date.parse(`${data.asOf}T00:00:00Z`) > 7 * 86400_000) throw new Error('The fund report is older than 7 days.');
   }
   const [global, ar] = responses;
+  if (Date.now() - Date.parse(ar.ratioFetchedAt ?? ar.fetchedAt) > STALE_AFTER_MS) throw new Error('The Comafi ratio has not been checked in 30 minutes.');
   if (!global.ibitUsd || Date.now() - Date.parse(global.ibitUsd.fetchedAt) > STALE_AFTER_MS) throw new Error('The stored IBIT USD quote is missing or was not refreshed.');
   if (Date.now() - Date.parse(global.ibitUsd.quotedAt) > 7 * 86400_000) throw new Error('The IBIT USD quote is older than 7 days.');
   for (const quote of [ar.cedearArs, ar.cedearUsd, ar.cedearUsdCcl]) {

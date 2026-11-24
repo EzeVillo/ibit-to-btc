@@ -20,8 +20,9 @@ export async function refresh(env: Env) {
     },
   }, apiKey);
   console.log('Rates snapshot updated.', { arUpdated: result.arUpdated, globalUpdated: result.globalUpdated, quotesUpdated: result.quotesUpdated });
-  if (!result.quotesUpdated.ar || !result.quotesUpdated.global) {
-    console.warn('Some market data could not be updated; check provider availability and stored timestamps.');
+  const failures = { ar: result.snapshot.ar?.refreshFailures ?? [], global: result.snapshot.global?.refreshFailures ?? [] };
+  if (failures.ar.length || failures.global.length || !result.arUpdated || !result.globalUpdated) {
+    console.warn('Some sources retained previous data.', failures);
   }
 }
 

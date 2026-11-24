@@ -2,20 +2,28 @@ import Decimal from 'decimal.js';
 
 Decimal.set({ precision: 50, rounding: Decimal.ROUND_HALF_UP });
 
-export interface Rates {
+export type RefreshFailure = 'holdings' | 'cedearRatio' | 'cedearArs' | 'cedearUsd' | 'cedearUsdCcl' | 'ibitUsd';
+
+interface SourceFreshness {
+  holdingsFetchedAt?: string;
+  refreshFailures?: RefreshFailure[];
+}
+
+export interface Rates extends SourceFreshness {
   asOf: string;
   fetchedAt: string;
   holdingsBtc: string;
   sharesOutstanding: string;
   cedearsPerShare: string;
   cedearRatio: string;
+  ratioFetchedAt?: string;
   cedearUsd: { price: string; fetchedAt: string } | null;
   cedearUsdCcl: { price: string; fetchedAt: string } | null;
   cedearArs: { price: string; fetchedAt: string } | null;
   sources: { fund: string; holdings: string; cedear: string; quotes: string };
 }
 
-export interface GlobalRates {
+export interface GlobalRates extends SourceFreshness {
   market: 'global';
   asOf: string;
   fetchedAt: string;
@@ -48,6 +56,7 @@ export const GLOBAL_SOURCES = {
 export function validateGlobalRates(value: unknown): GlobalRates {
   if (!value || typeof value !== 'object') throw new Error('Invalid fund data.');
   const data = value as Partial<GlobalRates>;
+  validateFreshness(data, ['holdings', 'ibitUsd']);
   if (data.market !== 'global' || typeof data.asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.asOf)
     || !Number.isFinite(Date.parse(`${data.asOf}T00:00:00Z`))
     || new Date(`${data.asOf}T00:00:00Z`).toISOString().slice(0, 10) !== data.asOf
@@ -79,10 +88,18 @@ function validTimestamp(value: unknown): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
 }
 
+function validateFreshness(data: SourceFreshness, allowed: RefreshFailure[]): void {
+  if (data.holdingsFetchedAt !== undefined && !validTimestamp(data.holdingsFetchedAt)) throw new Error('Invalid report retrieval date.');
+  if (data.refreshFailures !== undefined && (!Array.isArray(data.refreshFailures)
+    || data.refreshFailures.some(source => !allowed.includes(source)))) throw new Error('Invalid source refresh status.');
+}
+
 export function validateRates(value: unknown): Rates {
   if (!value || typeof value !== 'object') throw new Error('Datos de equivalencia inválidos.');
   if ('market' in value && value.market !== 'ar') throw new Error('Datos de mercado argentino inválidos.');
   const data = value as Partial<Rates>;
+  validateFreshness(data, ['holdings', 'cedearRatio', 'cedearArs', 'cedearUsd', 'cedearUsdCcl']);
+  if (data.ratioFetchedAt !== undefined && !validTimestamp(data.ratioFetchedAt)) throw new Error('Invalid ratio retrieval date.');
   if (typeof data.asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.asOf)
     || !Number.isFinite(Date.parse(`${data.asOf}T00:00:00Z`))
     || typeof data.fetchedAt !== 'string' || !Number.isFinite(Date.parse(data.fetchedAt))) {

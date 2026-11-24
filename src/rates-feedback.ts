@@ -1,4 +1,5 @@
-import { currenciesFor, getCurrencyQuote, isCurrencyAsset, isStale } from './conversion';
+import Decimal from 'decimal.js';
+import { currenciesFor, formatAmount, getCurrencyQuote, isCurrencyAsset, isStale } from './conversion';
 import type { Asset } from './conversion';
 import { translator } from './i18n';
 import type { MessageKey } from './i18n';
@@ -8,6 +9,7 @@ import type { AnyRates } from './rates';
 import type { RatesFailure, RatesLoadError } from './rates-client';
 import { assetInfo } from './view';
 import { STALE_AFTER_MS } from '../shared/snapshot';
+import { localeFor } from './market';
 
 const failureMessages: Record<RatesFailure, MessageKey> = {
   offline: 'ratesOffline', network: 'ratesNetwork', timeout: 'ratesTimeout',
@@ -29,15 +31,42 @@ export function ratesWarnings(rates: AnyRates | null, market: Market, error: Rat
   const warnings: string[] = [];
   if (error) warnings.push(ratesFailureMessage(error, market), t(rates ? 'retryWithData' : 'retry'));
   if (!rates) return warnings;
-  const timestamps = [rates.fetchedAt, ...(isGlobalRates(rates) ? [rates.ibitUsd] : [rates.cedearArs, rates.cedearUsd, rates.cedearUsdCcl])
-    .filter(quote => quote !== null).map(quote => quote.fetchedAt)];
-  if (timestamps.some(timestamp => Date.now() - Date.parse(timestamp) > STALE_AFTER_MS)) warnings.push(t('ratesStale'));
-  if (isStale(rates.asOf)) warnings.push(t('oldReport'));
+  const checkedAt = (timestamp: string) => new Intl.DateTimeFormat(localeFor(market), {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC', hourCycle: 'h23',
+  }).format(new Date(timestamp)) + ' UTC';
+  const reportDate = new Intl.DateTimeFormat(localeFor(market), { dateStyle: 'medium', timeZone: 'UTC' })
+    .format(new Date(`${rates.asOf}T12:00:00Z`));
+  const outdated = (timestamp: string) => Date.now() - Date.parse(timestamp) > STALE_AFTER_MS;
+  const holdingsFetchedAt = rates.holdingsFetchedAt ?? rates.fetchedAt;
+  if (rates.refreshFailures?.includes('holdings') || outdated(holdingsFetchedAt)) {
+    warnings.push(t('holdingsRefreshFailed', { checkedAt: checkedAt(holdingsFetchedAt), reportDate,
+      btc: formatAmount(new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding), 'btc', market).text }));
+    if (!isGlobalRates(rates)) warnings[warnings.length - 1] += ` ${t('holdingsCedearEffect')}`;
+  }
+  if (isStale(rates.asOf)) warnings.push(t('oldReport', { reportDate }));
+  if (!isGlobalRates(rates)) {
+    const ratioFetchedAt = rates.ratioFetchedAt ?? rates.fetchedAt;
+    if (rates.refreshFailures?.includes('cedearRatio') || outdated(ratioFetchedAt)) {
+      const [cedears, shares] = rates.cedearRatio.split(':');
+      warnings.push(t('ratioRefreshFailed', { cedears, shares, checkedAt: checkedAt(ratioFetchedAt) }));
+    }
+  }
+  const info = assetInfo(market);
+  for (const currency of currenciesFor(market)) {
+    const quote = getCurrencyQuote(rates, currency);
+    const quoteKey = isGlobalRates(rates) ? 'ibitUsd' : currency === 'ars' ? 'cedearArs' : currency === 'usd' ? 'cedearUsd' : 'cedearUsdCcl';
+    if (quote && (rates.refreshFailures?.includes(quoteKey) || outdated(quote.fetchedAt))) {
+      warnings.push(t('quoteRefreshFailed', {
+        asset: isGlobalRates(rates) ? 'IBIT' : `CEDEAR ${info[currency].subtitle}`,
+        currency: info[currency].label, price: formatAmount(new Decimal(quote.price), currency, market).text,
+        provider: isGlobalRates(rates) ? 'Finnhub' : 'Data912', checkedAt: checkedAt(quote.fetchedAt),
+      }));
+    }
+  }
   if (isGlobalRates(rates)) {
     if (!rates.ibitUsd) warnings.push(t('globalQuoteUnavailable'));
-    else if (Date.now() - Date.parse(rates.ibitUsd.quotedAt) > 7 * 24 * 60 * 60 * 1000) warnings.push(t('oldQuote'));
+    else if (Date.now() - Date.parse(rates.ibitUsd.quotedAt) > 7 * 24 * 60 * 60 * 1000) warnings.push(t('oldQuote', { quotedAt: checkedAt(rates.ibitUsd.quotedAt) }));
   } else {
-    const info = assetInfo(market);
     const missing = currenciesFor(market).filter(asset => !getCurrencyQuote(rates, asset));
     if (missing.length) warnings.push(t('partialQuotes', { currencies: missing.map(asset => info[asset].label).join(', ') }));
   }

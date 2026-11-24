@@ -121,7 +121,8 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
 .refresh-button { display: flex; align-items: center; gap: 7px; color: var(--blue); background: transparent; border: 0; font-size: 0.875rem; padding: 6px 0; }
 .refresh-button svg { width: 15px; height: 15px; }
 .refresh-button:disabled { opacity: .5; }
-.data-warning { font-size: 0.875rem; line-height: 1.7; color: var(--warning-ink); border: 1px solid var(--warning-border); background: var(--warning-surface); border-radius: 10px; padding: 14px 18px; }
+.data-warning { font-size: 0.875rem; line-height: 1.7; color: var(--warning-ink); border: 1px solid var(--warning-border); background: var(--warning-surface); border-radius: 10px; padding: 14px 18px 14px 34px; }
+.data-warning li + li { margin-top: 10px; }
 .input-source-warning { font-size: 0.8125rem; line-height: 1.7; color: var(--warning-ink); border-left: 3px solid var(--warning-border); padding-left: 12px; }
 .methodology { margin-top: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--methodology-surface); }
 .methodology summary { display: flex; align-items: center; justify-content: space-between; list-style: none; cursor: pointer; padding: 17px 21px; font-size: 0.875rem; }

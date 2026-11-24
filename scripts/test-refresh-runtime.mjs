@@ -17,7 +17,7 @@ const runtime = new Miniflare(convertV4MiniflareOptions({
     calls.push(request.url);
     if (request.url === SOURCES.holdings) return redirectHoldings
       ? new Response(null, { status: 302, headers: { Location: 'https://untrusted.test/holdings' } })
-      : new Response('Fund Holdings as of,"Oct 08, 2026"\nShares Outstanding,"100000"\nTicker,Name,Quantity\nBTC,BITCOIN,56');
+      : new Response('Fund Holdings as of,"Oct 08, 2026"\nShares Outstanding,"100000"\nTicker,Name,Quantity\nBTC,BITCOIN,56\n\n"Legal notice, with ""quotes""\non multiple lines."');
     if (request.url === SOURCES.cedear) return new Response('<tr><td>ISHARES BITCOIN TRUST</td><td></td><td>10:1</td><td></td><td></td><td>IBIT</td><td>IBIT</td></tr>');
     if (request.url === SOURCES.quotes) return Response.json(['IBIT', 'IBITD', 'IBITC'].map(symbol => ({ symbol, c: 50 })));
     if (request.url === 'https://finnhub.io/api/v1/quote?symbol=IBIT') {
@@ -41,10 +41,15 @@ try {
   assert.ok(!JSON.stringify(stored).includes('runtime-test-key'));
   redirectHoldings = true;
   calls.length = 0;
-  const failed = await worker.scheduled({ cron: '*/15 * * * *' });
-  assert.equal(failed.outcome, 'exception');
+  const partial = await worker.scheduled({ cron: '*/15 * * * *' });
+  assert.equal(partial.outcome, 'ok');
   assert.equal(calls.length, 4, 'Redirects must not be followed or retried.');
   assert.ok(calls.every(url => !url.includes('untrusted.test')));
-  assert.deepEqual(await kv.get(SNAPSHOT_KEY, 'json'), stored, 'A failed cycle must retain the snapshot.');
-  console.log('Scheduled Worker runtime verified: private event, four simulated providers, KV writes, redirect rejection and snapshot retention.');
+  const retained = validateSnapshot(await kv.get(SNAPSHOT_KEY, 'json'));
+  assert.equal(retained.ar.holdingsFetchedAt, stored.ar.holdingsFetchedAt);
+  assert.equal(retained.global.holdingsFetchedAt, stored.global.holdingsFetchedAt);
+  assert.deepEqual(retained.ar.refreshFailures, ['holdings']);
+  assert.deepEqual(retained.global.refreshFailures, ['holdings']);
+  assert.notEqual(retained.ar.cedearArs.fetchedAt, stored.ar.cedearArs.fetchedAt);
+  console.log('Scheduled Worker runtime verified: multiline CSV, private event, four providers, KV writes, redirect rejection and independent source retention.');
 } finally { await runtime.dispose(); }

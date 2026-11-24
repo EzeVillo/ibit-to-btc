@@ -496,12 +496,12 @@
     "en": "iShares report dated {date} · IBIT quote from API"
   },
   "oldReport": {
-    "es": "El informe de BTC tiene más de 7 días. Las equivalencias usan esa fecha.",
-    "en": "The BTC report is more than 7 days old. Equivalents use that date."
+    "es": "El informe de BTC de iShares es del {reportDate} y tiene más de 7 días. Aunque la consulta al proveedor sea reciente, las equivalencias IBIT ↔ BTC y sats siguen usando ese informe.",
+    "en": "The iShares BTC report is dated {reportDate} and is more than 7 days old. Even if the provider was checked recently, IBIT ↔ BTC and sats equivalents still use that report."
   },
   "oldQuote": {
-    "es": "La cotización de IBIT tiene más de 7 días. Los valores USD usan esa fecha.",
-    "en": "The IBIT quote is more than 7 days old. USD values use that date."
+    "es": "La cotización de IBIT tiene más de 7 días y está fechada el {quotedAt}. Las conversiones en USD usan ese precio, aunque Finnhub haya respondido recientemente.",
+    "en": "The IBIT quote is more than 7 days old and is timestamped {quotedAt}. USD conversions use that price, even if Finnhub responded recently."
   },
   "partialQuotes": {
     "es": "No hay cotización para {currencies}. Podés seguir convirtiendo los activos y monedas con datos disponibles.",
@@ -855,8 +855,20 @@
     "es": "Argentina · Español",
     "en": "Argentina · Español"
   },
-  "ratesStale": {
-    "es": "No pudimos confirmar una actualización reciente de algunos datos. Mostramos los últimos disponibles; sus fechas se conservan.",
-    "en": "We could not confirm a recent update for some data. We are showing the latest available values with their original timestamps."
+  "holdingsRefreshFailed": {
+    "es": "No pudimos volver a verificar el informe de iShares. Usamos {btc} BTC por IBIT del informe del {reportDate}, consultado por última vez el {checkedAt}. Las equivalencias entre IBIT, BTC y sats dependen de ese informe.",
+    "en": "We could not recheck the iShares report. We use {btc} BTC per IBIT from the report dated {reportDate}, last retrieved on {checkedAt}. Equivalents between IBIT, BTC and sats depend on that report."
+  },
+  "holdingsCedearEffect": {
+    "es": "También se ven afectadas las equivalencias entre CEDEAR y BTC o sats.",
+    "en": "Equivalents between CEDEAR and BTC or sats are also affected."
+  },
+  "ratioRefreshFailed": {
+    "es": "No pudimos volver a verificar el ratio de Comafi. Usamos {cedears} CEDEAR = {shares} IBIT, verificado por última vez el {checkedAt}. Esta relación sigue siendo aplicable mientras el emisor no publique un cambio. Si cambia, se ven afectados los cálculos que relacionan CEDEAR con IBIT, BTC o sats.",
+    "en": "We could not recheck the Comafi ratio. We use {cedears} CEDEAR = {shares} IBIT, last verified on {checkedAt}. This relationship remains applicable until the issuer publishes a change. A change affects calculations linking CEDEAR to IBIT, BTC or sats."
+  },
+  "quoteRefreshFailed": {
+    "es": "No pudimos volver a verificar la cotización de {asset} en {currency} con {provider}. Usamos {currency} {price}, consultada por última vez el {checkedAt}. Las conversiones que incluyen {currency} usan ese precio. La hora de consulta puede diferir de la hora de la operación bursátil.",
+    "en": "We could not recheck the {asset} quote in {currency} with {provider}. We use {currency} {price}, last retrieved on {checkedAt}. Conversions involving {currency} use that price. Retrieval time may differ from the market trade time."
   }
 }

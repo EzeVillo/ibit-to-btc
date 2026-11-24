@@ -6,7 +6,7 @@ import type { SnapshotStore } from './snapshot-store.ts';
 export async function refreshRates(store: SnapshotStore, apiKey = process.env.FINNHUB_API_KEY?.trim()) {
   // Fail before contacting providers if storage is inaccessible: avoid spending quota on data we cannot publish.
   const previous = await store.read();
-  const result = await collectRates(apiKey);
+  const result = await collectRates(apiKey, previous);
   if (result.ar.status === 'rejected' && result.global.status === 'rejected') throw new Error('All source updates failed. Stored rates retained.');
   const snapshot = mergeSnapshot(previous, result.ar.status === 'fulfilled' ? result.ar.value : null,
     result.global.status === 'fulfilled' ? result.global.value : null);

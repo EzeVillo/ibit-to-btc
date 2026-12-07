@@ -7,6 +7,71 @@ import { staticPageMarkup } from '../src/content.ts';
 import analytics from '../src/analytics-config.json' with { type: 'json' };
 
 const escape = text => text.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+const plain = text => text.replace(/<[^>]*>/g, '');
+// JSON inside a script element must not close it early.
+const jsonLd = data => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+
+const faqKeys = {
+  global: [['faqAmountQuestionGlobal', 'faqAmountAnswerGlobal'], ['faqReverseQuestionGlobal', 'faqReverseAnswerGlobal'], ['faqCostQuestion', 'faqCostAnswerGlobal'], ['faqWithdrawalQuestion', 'faqWithdrawalAnswer']],
+  ar: [['faqAmountQuestionAr', 'faqAmountAnswerAr'], ['faqReverseQuestionAr', 'faqReverseAnswerAr'], ['faqCostQuestion', 'faqCostAnswerAr'], ['faqWithdrawalQuestion', 'faqWithdrawalAnswer']],
+};
+
+/** Describe the calculator and the visible FAQ of one market for search engines. */
+export function structuredData({ market, origin, url, messages }) {
+  const lang = market === 'ar' ? 'es' : 'en';
+  const suffix = market === 'ar' ? 'Ar' : 'Global';
+  const pageUrl = `${origin}${url}`;
+  const inLanguage = market === 'ar' ? 'es-AR' : 'en';
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        '@id': `${pageUrl}#app`,
+        name: 'IBIT to BTC',
+        url: pageUrl,
+        description: messages[`pageDescription${suffix}`][lang],
+        inLanguage,
+        applicationCategory: 'FinanceApplication',
+        operatingSystem: 'Any',
+        browserRequirements: 'Requires JavaScript',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        author: { '@type': 'Person', name: 'Ezequiel Villordo', url: 'https://ezevillo.com/' },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${pageUrl}#faq`,
+        url: pageUrl,
+        inLanguage,
+        mainEntity: faqKeys[market].map(([question, answer]) => ({
+          '@type': 'Question',
+          name: plain(messages[question][lang]),
+          acceptedAnswer: { '@type': 'Answer', text: plain(messages[answer][lang]) },
+        })),
+      },
+    ],
+  };
+}
+
+// Permanent redirects from the variants Cloudflare's html_handling answers with
+// 307 to each canonical URL. Only these: the old Netlify paths are not kept.
+export const canonicalRedirects = ['/index.html / 301', '/ar /ar/ 301', '/ar/index.html /ar/ 301'];
+
+/** A static not-found page in both languages, without the calculator bundle. */
+export function notFoundPage(template) {
+  return template
+    .replace(/<html lang="[^"]+"/, '<html lang="en"')
+    .replace(/<title>[\s\S]*?<\/title>/, '<title>Page not found | IBIT to BTC</title>')
+    .replace(/<meta name="description" content="[^"]*"\s*\/>/, '<meta name="description" content="This page does not exist. Go to the IBIT to BTC calculator." />')
+    .replace(/<script type="module"[^>]*><\/script>\s*/, '')
+    .replace(/<noscript>[\s\S]*?<\/noscript>/, '')
+    .replace('</head>', '<meta name="robots" content="noindex" />\n  </head>')
+    .replace('<div id="app"></div>', `<div id="app"><header class="site-header"><a class="brand" href="/">IBIT to BTC</a></header>
+    <main id="main" class="main"><section class="intro" aria-labelledby="page-title"><span class="eyebrow">404</span><h1 id="page-title">This page does not exist.</h1>
+    <p><a href="/">Go to the IBIT to BTC calculator</a></p>
+    <p lang="es-AR">Esta página no existe. <a href="/ar/">Ir a la calculadora de CEDEAR de IBIT</a></p></section></main></div>`);
+}
 
 /** Generate both root-hosted markets and their Cloudflare headers from a fresh Vite build. */
 export async function buildPages({ distDirectory, siteUrl, production, gatewayUrl }) {
@@ -59,7 +124,8 @@ export async function buildPages({ distDirectory, siteUrl, production, gatewayUr
     <meta name="twitter:title" content="${escape(messages[`pageTitle${suffix}`][lang])}" />
     <meta name="twitter:description" content="${escape(messages[`pageDescription${suffix}`][lang])}" />
     <meta name="twitter:image" content="${origin}/${socialImage}" />
-    <meta name="twitter:image:alt" content="${socialImageAlt}" />` : '';
+    <meta name="twitter:image:alt" content="${socialImageAlt}" />
+    ${jsonLd(structuredData({ market, origin, url, messages }))}` : '';
     page = page.replace('</head>', `${metadata}${isPreview ? '<meta name="robots" content="noindex, nofollow" />' : ''}\n  </head>`);
     if (market === 'ar') await mkdir(join(dist, 'ar'), { recursive: true });
     await writeFile(join(dist, market === 'ar' ? 'ar/index.html' : 'index.html'), page);
@@ -68,7 +134,10 @@ export async function buildPages({ distDirectory, siteUrl, production, gatewayUr
   const sitemapUrl = origin ? `${origin}/sitemap.xml` : null;
   if (origin && !isPreview) {
     await writeFile(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}${globalPath}</loc></url><url><loc>${origin}${arPath}</loc></url></urlset>\n`);
+    await writeFile(join(dist, '_redirects'), `${canonicalRedirects.join('\n')}\n`);
   }
+  // Served by not_found_handling "404-page" in wrangler.jsonc.
+  await writeFile(join(dist, '404.html'), notFoundPage(template));
   await writeFile(join(dist, 'robots.txt'), isPreview ? 'User-agent: *\nDisallow: /\n'
     : `User-agent: *\nAllow: /\n${sitemapUrl ? `Sitemap: ${sitemapUrl}\n` : ''}`);
   const csp = `default-src 'self'; script-src 'self' ${new URL(analytics.scriptUrl).origin}; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'${gatewayOrigin ? ` ${gatewayOrigin}` : ''} ${analytics.collectorOrigin}; frame-ancestors 'none'; base-uri 'self'; form-action 'none'`;

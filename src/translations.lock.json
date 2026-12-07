@@ -732,16 +732,16 @@
     "en": "90f72796e04f2d101172abac468d71085b45cd4465282bbe140076757f5036a9"
   },
   "pageTitleGlobal": {
-    "es": "cd43c83f04a8703ed0a65f9fa932784c188a3460db0f97d8c81ef868119e0a35",
-    "en": "1229799210bf4e1a8fd6fb021f9859327cb6bf18fa41dfea3d4e32faf5acee84"
+    "es": "b14d12addfe434199e4384b7027ca0977cc637ad34dadf0f39ed2108fb862a44",
+    "en": "2006b2bb9594deb9cf55bf91685f1178afadae96286ddcdb1a786afcabf6f008"
   },
   "pageDescriptionAr": {
     "es": "442eda46e94d118f4741bd47bb7cc3f81d01aabf954b0422707703f34ef72c69",
     "en": "057b0805b52bb1001d3f95ace94c43a6b4de8d528120aefd3eafb436d4608c24"
   },
   "pageDescriptionGlobal": {
-    "es": "8949e5b960a1b95c7fb2328b83ded359c18917a286ef0f3b94a0f5b6e08ef5e1",
-    "en": "f2a8fde881e6db520d95bb12c5c45106b08d3b6aedf2ac7e4983b19453e5ec3d"
+    "es": "c18aa3cfe8ff97d28c0c54874595207a863d12fc405b39c91c65286669d17a01",
+    "en": "1c996477b61ee2e768d9ec8d013edc58c8fbeed232fd5d1b41498342aafe26fb"
   },
   "noscriptAr": {
     "es": "91d5dfba888d169c2db936dfecf39589ef3f19d6d641a1aacacb4df730b3cdd6",
@@ -756,8 +756,16 @@
     "en": "d60d6b6d9696b786a6b689747d89476f6b30b6fe5d680906248c2304c1644a13"
   },
   "headingGlobal": {
-    "es": "942b8b376063f3a1902dad7a1db12505bece1aa428c4da16fc35967d47b07cbe",
-    "en": "5152b302aeda0a95880a66d9f3e4d3a218a5eb9895fb9b01022fc62ddc72c964"
+    "es": "888d23af62d2c0698a74a5d6d629cf510bc2f8f97eaa42efcd8742e01b439e14",
+    "en": "46a6fc21381b2e3ef1915ae111f9b77e8b6328076e9526e63cee75a3fcf11bc6"
+  },
+  "quickAnswerGlobal": {
+    "es": "76a6ac3f55a14667c57c36b32b28a9436f233e43c58c88a659de32505449efd1",
+    "en": "0aa514c304f27a59a281c878cb81a2c4c8b58936237f03e647067ec5850a62ad"
+  },
+  "quickAnswerAr": {
+    "es": "0fa82b55ffe2ebf0b6eb38561adff05015e1116263db5804dd17fabb86151115",
+    "en": "02cb1f0662b7a397a5aec597c6a3a500bb94beddd9e2908c8e137f68175fa2b6"
   },
   "introAr": {
     "es": "acadd95cad10b33cb67550050d124554b0ebdaf9c4d270a59d5947667712cf59",

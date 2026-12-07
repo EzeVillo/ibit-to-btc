@@ -28,6 +28,7 @@ svg { width: 22px; height: 22px; flex-shrink: 0; }
 .eyebrow { color: var(--blue); font-size: 0.75rem; font-weight: 650; letter-spacing: 1.9px; }
 h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 570; letter-spacing: -1.55px; margin: 13px 0 11px; }
 .intro p { font-size: 1rem; color: var(--muted); margin: 0; line-height: 1.7; }
+.quick-answer { margin: -15px 0 26px; padding: 12px 16px; border-left: 3px solid var(--blue); background: var(--accent-surface); border-radius: 0 10px 10px 0; color: var(--ink); font-size: 1rem; line-height: 1.6; }
 .converter { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 10px 42px var(--converter-shadow); overflow: hidden; }
 .source-picker { border: 0; padding: 26px 28px 25px; margin: 0; min-width: 0; }
 .source-picker legend { float: left; width: 100%; padding: 0; margin-bottom: 17px; font-size: 0.875rem; color: var(--muted); }

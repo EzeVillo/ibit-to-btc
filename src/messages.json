@@ -732,16 +732,16 @@
     "en": "CEDEAR IBIT to Bitcoin and satoshis calculator | IBIT to BTC"
   },
   "pageTitleGlobal": {
-    "es": "Calculadora IBIT a BTC — Cuotas, Bitcoin y USD",
-    "en": "IBIT to BTC Calculator — Shares, Bitcoin and USD"
+    "es": "Calculadora IBIT a BTC: ¿cuántas cuotas de IBIT por Bitcoin?",
+    "en": "IBIT to BTC Calculator: How Many IBIT Shares per Bitcoin?"
   },
   "pageDescriptionAr": {
     "es": "Calculá cuánto Bitcoin representan tus CEDEAR de IBIT y tu costo equivalente por BTC en pesos o dólares. Convertí a satoshis y consultá fuentes y fechas.",
     "en": "Calculate the Bitcoin exposure of your IBIT CEDEARs and your equivalent cost per BTC in pesos or dollars. Convert to satoshis and check sources and dates."
   },
   "pageDescriptionGlobal": {
-    "es": "Convertí cuotas de IBIT a Bitcoin, satoshis y USD. Calculá tu exposición y tu costo equivalente por BTC con datos del fondo, fuentes y fechas visibles.",
-    "en": "Convert IBIT shares to Bitcoin, satoshis and USD. Calculate your exposure and equivalent cost per BTC using fund data, with visible sources and dates."
+    "es": "Mirá cuántas cuotas de IBIT equivalen a un Bitcoin y cuánto BTC representa cada cuota según el informe de iShares disponible. Convertí IBIT a BTC, sats y USD.",
+    "en": "See how many IBIT shares equal one Bitcoin and how much BTC each share represents, from the available iShares report. Convert IBIT to BTC, sats and USD."
   },
   "noscriptAr": {
     "es": "Para convertir CEDEAR, IBIT, BTC y satoshis, activá JavaScript en tu navegador. Los cálculos se realizan en tu dispositivo.",
@@ -756,8 +756,16 @@
     "en": "How much Bitcoin do your IBIT CEDEARs represent?"
   },
   "headingGlobal": {
-    "es": "Convertí tus cuotas de IBIT a Bitcoin",
-    "en": "Convert your IBIT shares to Bitcoin"
+    "es": "¿Cuántas cuotas de IBIT equivalen a un Bitcoin?",
+    "en": "How many IBIT shares equal one Bitcoin?"
+  },
+  "quickAnswerGlobal": {
+    "es": "Según el informe de iShares del {date}, 1 Bitcoin equivale a unas {shares} cuotas de IBIT y cada cuota representa {btc} BTC.",
+    "en": "According to the iShares report of {date}, 1 Bitcoin equals about {shares} IBIT shares, and each share represents {btc} BTC."
+  },
+  "quickAnswerAr": {
+    "es": "Según el informe de iShares del {date} y el ratio de Comafi, 1 Bitcoin equivale a unos {cedears} CEDEAR de IBIT y cada CEDEAR representa {btc} BTC.",
+    "en": "According to the iShares report of {date} and Comafi's ratio, 1 Bitcoin equals about {cedears} IBIT CEDEARs, and each CEDEAR represents {btc} BTC."
   },
   "introAr": {
     "es": "Convertí CEDEAR de IBIT a BTC, satoshis, pesos o dólares. También podés calcular tu costo equivalente por BTC a partir del precio promedio de compra.",

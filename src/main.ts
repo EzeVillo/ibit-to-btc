@@ -17,6 +17,7 @@ import { translator } from './i18n';
 import { assetInfo, html, methodologyMarkup } from './view';
 import { faqMarkup, footerMarkup, introMarkup } from './content';
 import { createUsageAnalytics } from './analytics';
+import { quickAnswer } from './quick-answer';
 
 const market = marketFromPath(location.pathname);
 const analytics = createUsageAnalytics(market);
@@ -59,6 +60,7 @@ app.innerHTML = `
   </header>
   <main id="main" class="main">
     ${introMarkup(market)}
+    <p id="quick-answer" class="quick-answer" hidden></p>
     <section class="converter" aria-label="${t(market === 'ar' ? 'converterAr' : 'converterGlobal')}">
       <fieldset class="source-picker"><legend id="source-picker-label">${t('convertFrom')}</legend>
         <div class="source-select-wrap"><select id="source-select" aria-labelledby="source-picker-label">${assets.map(asset => `<option value="${asset}" ${asset === defaultSource ? 'selected' : ''}>${info[asset].label} · ${info[asset].subtitle}</option>`).join('')}</select></div>
@@ -253,6 +255,8 @@ async function loadRates(): Promise<void> {
       const ratio = rates.cedearRatio.split(':'); text('#cedear-method', t('cedearMethodLoaded', { cedears: ratio[0], shares: ratio[1] }));
       text('#market-detail', [rates.cedearUsd ? `IBITD (MEP): USD ${format(new Decimal(rates.cedearUsd.price), 'usd').text}.` : t('notAvailable', { asset: 'IBITD (MEP)' }), rates.cedearUsdCcl ? `IBITC (CCL): USD ${format(new Decimal(rates.cedearUsdCcl.price), 'usd_ccl').text}.` : t('notAvailable', { asset: 'IBITC (CCL)' }), rates.cedearArs ? t('data912Detail', { price: format(new Decimal(rates.cedearArs.price), 'ars').text }) : t('notAvailable', { asset: 'CEDEAR' })].join(' '));
     }
+    const answer = quickAnswer(rates, market, dateLabel(rates.asOf));
+    text('#quick-answer', answer); document.querySelector<HTMLParagraphElement>('#quick-answer')!.hidden = !answer;
     text('#btc-method', t('btcMethodLoaded', { btc: format(new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding), 'btc').text, date: dateLabel(rates.asOf) }));
   } catch (error) {
     loadError = error instanceof RatesLoadError ? error : new RatesLoadError('backend');

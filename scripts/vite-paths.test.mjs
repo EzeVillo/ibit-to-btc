@@ -13,7 +13,7 @@ describe('Vite HTML at the application root', () => {
         expect(page).toContain(`<html lang="${language}"`);
         expect(page).toContain('src="/theme.js"');
         expect(page).toContain('href="/favicon.svg"');
-        expect(page).toContain(language === 'es-AR' ? '¿Cuánto Bitcoin representan tus CEDEAR de IBIT?' : 'Convert your IBIT shares to Bitcoin');
+        expect(page).toContain(language === 'es-AR' ? '¿Cuánto Bitcoin representan tus CEDEAR de IBIT?' : 'How many IBIT shares equal one Bitcoin?');
         expect(page).toContain('class="faq"');
       }
       const theme = await fetch(origin + '/theme.js');

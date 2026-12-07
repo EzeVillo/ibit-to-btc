@@ -64,12 +64,32 @@ describe('deployment at the application root', () => {
       expect(meta('twitter:image:alt')).toBe(meta('og:image:alt'));
       expect(meta('og:image:alt').includes('CEDEAR')).toBe(locale === 'es_AR');
       expect(meta('twitter:card')).toBe('summary_large_image');
+      const scripts = document.querySelectorAll('script[type="application/ld+json"]');
+      expect(scripts).toHaveLength(1);
+      const graph = JSON.parse(scripts[0].textContent)['@graph'];
+      const app = graph.find(node => node['@type'] === 'WebApplication');
+      const faq = graph.find(node => node['@type'] === 'FAQPage');
+      expect(app.url).toBe(`https://ibit.ezevillo.com${path}`);
+      expect(app.description).toBe(meta('description'));
+      expect(app.inLanguage).toBe(locale === 'es_AR' ? 'es-AR' : 'en');
+      // The structured FAQ must repeat the visible questions, in the same order.
+      expect(faq.mainEntity.map(entry => entry.name)).toEqual([...document.querySelectorAll('.faq summary')].map(summary => summary.textContent));
+      expect(faq.mainEntity.every(entry => entry.acceptedAnswer.text.length > 40 && !entry.acceptedAnswer.text.includes('<'))).toBe(true);
     }
+    expect(new JSDOM(page).window.document.querySelector('h1').textContent).toBe('How many IBIT shares equal one Bitcoin?');
+    expect(page).toContain('<title>IBIT to BTC Calculator: How Many IBIT Shares per Bitcoin?</title>');
     expect(await readFile(join(appDirectory, 'og-ibit.png'), 'utf8')).toBe('example social cover');
     expect(await readFile(join(appDirectory, 'og-ibit-ar.png'), 'utf8')).toBe('example Argentine social cover');
     expect(await readFile(join(appDirectory, 'assets', 'app.js'), 'utf8')).toBe('example bundle');
     expect(await readFile(join(appDirectory, 'theme.js'), 'utf8')).toBe('example theme');
-    expect(await readdir(distDirectory)).not.toContain('_redirects');
+    // Only the canonical variants, all permanent; never the old Netlify paths.
+    expect(await readFile(join(distDirectory, '_redirects'), 'utf8')).toBe('/index.html / 301\n/ar /ar/ 301\n/ar/index.html /ar/ 301\n');
+    const notFound = new JSDOM(await readFile(join(distDirectory, '404.html'), 'utf8')).window.document;
+    expect(notFound.querySelector('meta[name="robots"]').content).toBe('noindex');
+    expect(notFound.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(notFound.querySelector('script[type="module"]')).toBeNull();
+    expect(notFound.querySelectorAll('h1')).toHaveLength(1);
+    expect([...notFound.querySelectorAll('main a')].map(a => a.getAttribute('href'))).toEqual(['/', '/ar/']);
     const sitemap = await readFile(join(appDirectory, 'sitemap.xml'), 'utf8');
     expect(sitemap).toContain('<loc>https://ibit.ezevillo.com/ar/</loc>');
     expect(await readFile(join(distDirectory, 'robots.txt'), 'utf8')).toContain('Sitemap: https://ibit.ezevillo.com/sitemap.xml');
@@ -87,6 +107,7 @@ describe('deployment at the application root', () => {
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain('X-Robots-Tag: noindex, nofollow');
     expect(await readdir(distDirectory)).not.toContain('_redirects');
     expect(await readdir(distDirectory)).not.toContain('sitemap.xml');
+    expect(await readFile(join(distDirectory, '404.html'), 'utf8')).toContain('noindex');
   });
   it.each(['https://ibit.ezevillo.com/path/', 'http://ibit.ezevillo.com', 'https://user:password@ibit.ezevillo.com', 'https://ibit.ezevillo.com?x=1'])('rejects invalid SITE_URL %s before writing pages', async siteUrl => {
     const distDirectory = await fixture();

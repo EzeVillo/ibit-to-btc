@@ -22,22 +22,24 @@ describe('actionable rates feedback', () => {
     expect(warnings).not.toContain('informe de iShares');
     expect(ratesWarnings({ ...data, cedearUsd: { price: '50', fetchedAt: data.fetchedAt } }, 'ar').join(' ')).not.toContain('volver a verificar');
   });
-  it('identifies a ratio failure independently of fresh report and prices, with its saved value and date', () => {
-    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-06T18:00:00Z'));
-    const fresh = '2026-10-06T18:00:00Z';
+  it('identifies a ratio unverified for a week independently of fresh report and prices, with its saved value and Argentine time', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-13T18:00:00Z'));
+    const fresh = '2026-10-13T18:00:00Z';
     const quote = { price: '50', fetchedAt: fresh };
-    const warnings = ratesWarnings({ ...ar, fetchedAt: fresh, holdingsFetchedAt: fresh, ratioFetchedAt: ar.fetchedAt,
+    const warnings = ratesWarnings({ ...ar, asOf: fresh.slice(0, 10), fetchedAt: fresh, holdingsFetchedAt: fresh, ratioFetchedAt: ar.fetchedAt,
       cedearRatio: '20:1', cedearsPerShare: '20', cedearArs: quote, cedearUsd: quote, cedearUsdCcl: quote }, 'ar');
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('20 CEDEAR = 1 IBIT');
     expect(warnings[0]).toContain('emisor no publique un cambio');
-    expect(warnings[0]).toContain('17:00 UTC');
+    expect(warnings[0]).toContain('6 de oct de 2026, 14:00 UTC-3');
   });
-  it('reports a failed attempt immediately even when the retained data is younger than 30 minutes', () => {
-    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-06T17:15:00Z'));
-    const warnings = ratesWarnings({ ...ar, refreshFailures: ['cedearRatio'] }, 'ar').join(' ');
-    expect(warnings).toContain('ratio de Comafi');
-    expect(warnings).not.toContain('informe de iShares');
+  it('tolerates failed ratio checks while the last verification is less than 7 days old', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-12T16:59:00Z'));
+    const fresh = '2026-10-12T16:59:00Z';
+    const quote = { price: '50', fetchedAt: fresh };
+    const warnings = ratesWarnings({ ...ar, asOf: fresh.slice(0, 10), fetchedAt: fresh, holdingsFetchedAt: fresh, ratioFetchedAt: ar.fetchedAt,
+      refreshFailures: ['cedearRatio'], cedearArs: quote, cedearUsd: quote, cedearUsdCcl: quote }, 'ar');
+    expect(warnings).toEqual([]);
   });
   it('uses the original report check when prices and the ratio were assembled more recently', () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-06T18:00:00Z'));
@@ -47,7 +49,7 @@ describe('actionable rates feedback', () => {
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('informe de iShares');
     expect(warnings[0]).toContain('0.00056000 BTC por IBIT');
-    expect(warnings[0]).toContain('17:00 UTC');
+    expect(warnings[0]).toContain('14:00 UTC-3');
   });
   it('distinguishes a recently retrieved report from an old report date', () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-20T12:00:00Z'));

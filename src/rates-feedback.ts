@@ -11,6 +11,13 @@ import { assetInfo } from './view';
 import { STALE_AFTER_MS } from '../shared/snapshot';
 import { localeFor } from './market';
 
+/** Comafi changes the ratio only with a public notice: a missed check is not news until it lasts days. */
+export const RATIO_STALE_AFTER_MS = 7 * 24 * 60 * 60_000;
+const ZONES: Record<Market, { timeZone: string; label: string }> = {
+  ar: { timeZone: 'America/Argentina/Buenos_Aires', label: 'UTC-3' },
+  global: { timeZone: 'UTC', label: 'UTC' },
+};
+
 const failureMessages: Record<RatesFailure, MessageKey> = {
   offline: 'ratesOffline', network: 'ratesNetwork', timeout: 'ratesTimeout',
   backend: 'ratesBackend', sources: 'sourcesFailed', invalid: 'ratesInvalid',
@@ -31,9 +38,10 @@ export function ratesWarnings(rates: AnyRates | null, market: Market, error: Rat
   const warnings: string[] = [];
   if (error) warnings.push(ratesFailureMessage(error, market), t(rates ? 'retryWithData' : 'retry'));
   if (!rates) return warnings;
+  const zone = ZONES[market];
   const checkedAt = (timestamp: string) => new Intl.DateTimeFormat(localeFor(market), {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC', hourCycle: 'h23',
-  }).format(new Date(timestamp)) + ' UTC';
+    dateStyle: 'medium', timeStyle: 'short', timeZone: zone.timeZone, hourCycle: 'h23',
+  }).format(new Date(timestamp)) + ` ${zone.label}`;
   const reportDate = new Intl.DateTimeFormat(localeFor(market), { dateStyle: 'medium', timeZone: 'UTC' })
     .format(new Date(`${rates.asOf}T12:00:00Z`));
   const outdated = (timestamp: string) => Date.now() - Date.parse(timestamp) > STALE_AFTER_MS;
@@ -46,7 +54,7 @@ export function ratesWarnings(rates: AnyRates | null, market: Market, error: Rat
   if (isStale(rates.asOf)) warnings.push(t('oldReport', { reportDate }));
   if (!isGlobalRates(rates)) {
     const ratioFetchedAt = rates.ratioFetchedAt ?? rates.fetchedAt;
-    if (rates.refreshFailures?.includes('cedearRatio') || outdated(ratioFetchedAt)) {
+    if (Date.now() - Date.parse(ratioFetchedAt) > RATIO_STALE_AFTER_MS) {
       const [cedears, shares] = rates.cedearRatio.split(':');
       warnings.push(t('ratioRefreshFailed', { cedears, shares, checkedAt: checkedAt(ratioFetchedAt) }));
     }

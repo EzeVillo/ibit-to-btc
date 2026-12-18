@@ -1,93 +1,95 @@
 # IBIT to BTC
 
-Conversor de cuotas de IBIT y CEDEAR de IBIT a Bitcoin, satoshis y su valor en moneda. Incluye un cálculo del costo equivalente por BTC a partir del precio promedio de compra.
+**English** · [Español](README.es.md)
 
-| Versión | Dirección | Idioma | Unidades disponibles |
+Converts IBIT shares and IBIT CEDEARs to bitcoin, satoshis and their value in fiat. It also calculates the equivalent cost per BTC from your average purchase price.
+
+| Version | Address | Language | Available units |
 | --- | --- | --- | --- |
-| Internacional | [ibit.ezevillo.com/](https://ibit.ezevillo.com/) | Inglés | IBIT, BTC, satoshis y USD |
-| Argentina | [ibit.ezevillo.com/ar/](https://ibit.ezevillo.com/ar/) | Español argentino | CEDEAR, IBIT, BTC, satoshis, ARS, USD MEP y USD CCL |
+| International | [ibit.ezevillo.com/](https://ibit.ezevillo.com/) | English | IBIT, BTC, satoshis and USD |
+| Argentina | [ibit.ezevillo.com/ar/](https://ibit.ezevillo.com/ar/) | Argentine Spanish | CEDEAR, IBIT, BTC, satoshis, ARS, USD MEP and USD CCL |
 
-El selector del encabezado navega entre esas URLs. Cada URL determina la versión, sin redirecciones por IP o idioma. Las cantidades y los costos permanecen en la página actual; la preferencia de tema se comparte en el mismo dominio.
+The selector in the header navigates between those URLs. Each URL determines the version, with no redirects based on IP or language. Amounts and costs stay on the current page; the theme preference is shared across the domain.
 
-La interfaz muestra las fuentes y fechas de los datos, los ajustes por redondeo y los avisos de antigüedad o problemas de actualización. Tiene temas claro, oscuro y de sistema, diseño responsive y navegación por teclado.
+The interface shows the sources and dates of the data, rounding adjustments and warnings about stale data or update problems. It has light, dark and system themes, a responsive layout and keyboard navigation.
 
-## Publicación en Cloudflare
+## Publishing on Cloudflare
 
-Las dos versiones comparten el subdominio de la aplicación:
-`https://ibit.ezevillo.com/` y `https://ibit.ezevillo.com/ar/`.
-El portfolio sólo las enlaza. No se sirven las URLs viejas ni existe un proxy
-central. El frontend se publica directamente desde `dist/` mediante Cloudflare
-Workers Static Assets. Ver [Publicación y pendientes](docs/cloudflare-migration.md).
+Both versions share the app's subdomain:
+`https://ibit.ezevillo.com/` and `https://ibit.ezevillo.com/ar/`.
+The portfolio only links to them. Old URLs are not served and there is no
+central proxy. The frontend is published directly from `dist/` through Cloudflare
+Workers Static Assets. See [Publishing and pending tasks](docs/cloudflare-migration.md) (in Spanish).
 
 ```dotenv
 SITE_URL=https://ibit.ezevillo.com
 VITE_RATES_API_URL=https://ibit-rates-gateway.ezevillodev.workers.dev/api/rates
 ```
 
-`npm run build:cloudflare` fija ese dominio, la raíz y el gateway público. Las
-credenciales se configuran por separado: `FINNHUB_API_KEY` sólo pertenece al
-Worker privado de refresco o al entorno de desarrollo; nunca a variables VITE.
-El gateway público mantiene KV y su coordinador, y autoriza exclusivamente el
-origen `https://ibit.ezevillo.com` en el navegador.
+`npm run build:cloudflare` sets that domain, the root path and the public gateway.
+Credentials are configured separately: `FINNHUB_API_KEY` belongs only to the
+private refresh Worker or the development environment; never to VITE variables.
+The public gateway holds KV and its coordinator, and in the browser it only
+authorizes the `https://ibit.ezevillo.com` origin.
 
-El build genera HTML por idioma, CSP, headers de seguridad, caché y sitemaps para
-el nuevo subdominio. Cloudflare resuelve los directorios e index.html; no se
-genera un archivo de redirects ni reglas para conservar URLs anteriores.
+The build generates per-language HTML, CSP, security headers, caching and sitemaps
+for the subdomain. Cloudflare resolves directories and index.html; no redirects
+file or rules to preserve previous URLs are generated.
 
-## Cotización internacional y configuración de producción
+## International quote and production setup
 
-El precio estadounidense de IBIT se consulta en la API documentada de Finnhub: `GET https://finnhub.io/api/v1/quote?symbol=IBIT`. El campo `c` contiene el precio por cuota; `t` contiene el timestamp del proveedor. Se conservan por separado la fecha de cotización y la hora de consulta. No se deriva el precio del CEDEAR, del NAV ni de Bitcoin spot. La interfaz muestra la fuente, la fecha en UTC y la actualización de 15 minutos; no promete tiempo real.
+The US price of IBIT comes from Finnhub's documented API: `GET https://finnhub.io/api/v1/quote?symbol=IBIT`. The `c` field holds the price per share; `t` holds the provider's timestamp. The quote date and the fetch time are kept separately. The price is not derived from the CEDEAR, the NAV or spot Bitcoin. The interface shows the source, the date in UTC and the 15-minute refresh; it doesn't promise real time.
 
-1. Crear una clave en [Finnhub](https://finnhub.io/dashboard) con acceso a la cotización de IBIT y un plan adecuado para publicar los datos en una web pública.
-2. Para desarrollo, copiar `.env.example` a `.env`, configurar `FINNHUB_API_KEY` y ejecutar `npm run refresh:local` una vez. El servidor de desarrollo solo lee `work/rates-snapshot.json`; abrir la página o reintentar nunca consulta fuentes. **Nunca usar `VITE_FINNHUB_API_KEY` ni poner una clave en el código, HTML, navegador o URL pública.** La autenticación viaja en el header privado `X-Finnhub-Token`.
-3. Usar `SITE_URL=https://ibit.ezevillo.com`; `npm run build:cloudflare` configura el dominio y el gateway para producción. Las páginas se sirven siempre desde `/` y `/ar/`.
-4. Configurar y desplegar el gateway, cargar el primer snapshot y configurar la tarea privada siguiendo [la guía de despliegue](docs/gateway-deployment.md). `npm run refresh:cloudflare` es una carga manual explícita, no un endpoint público.
-5. Ejecutar `npm run check:production` para verificar ambos mercados a través del gateway. El comando no consulta proveedores ni necesita sus credenciales: valida el snapshot, las cotizaciones, sus horas de actualización y la antigüedad del informe/cotización estadounidense.
-6. Para Cloudflare, ejecutar `npm test`, `npm run build:cloudflare`, `npm run gateway:test` y `npm run cloudflare:check`. Publicar el frontend y coordinar por separado `refresh/worker.ts` según la guía de migración. El build de producción valida que la URL del gateway sea HTTPS y apunte directamente al gateway; no consume Finnhub ni depende de la disponibilidad de los proveedores.
+1. Create a key on [Finnhub](https://finnhub.io/dashboard) with access to the IBIT quote and a plan that allows publishing the data on a public website.
+2. For development, copy `.env.example` to `.env`, set `FINNHUB_API_KEY` and run `npm run refresh:local` once. The development server only reads `work/rates-snapshot.json`; opening the page or retrying never queries the sources. **Never use `VITE_FINNHUB_API_KEY` or put a key in the code, HTML, browser or a public URL.** Authentication travels in the private `X-Finnhub-Token` header.
+3. Use `SITE_URL=https://ibit.ezevillo.com`; `npm run build:cloudflare` configures the domain and the gateway for production. Pages are always served from `/` and `/ar/`.
+4. Configure and deploy the gateway, load the first snapshot and set up the private task following [the deployment guide](docs/gateway-deployment.md) (in Spanish). `npm run refresh:cloudflare` is an explicit manual load, not a public endpoint.
+5. Run `npm run check:production` to check both markets through the gateway. The command doesn't query providers or need their credentials: it validates the snapshot, the quotes, their update times and the age of the US report and quote.
+6. For Cloudflare, run `npm test`, `npm run build:cloudflare`, `npm run gateway:test` and `npm run cloudflare:check`. Publish the frontend and roll out `refresh/worker.ts` separately, following the migration guide. The production build checks that the gateway URL is HTTPS and points directly at the gateway; it doesn't call Finnhub or depend on the providers being available.
 
-`npm run build` genera HTML propio para `/` y `/ar/`, incluyendo idioma, título, descripción, introducción, preguntas frecuentes, metodología, fuentes y enlaces entre versiones. Ese contenido se puede leer sin JavaScript; los controles interactivos requieren activarlo. El contenido estático y la aplicación comparten sus funciones de presentación y catálogo de traducciones. El build local lleva `noindex`; `npm run build:cloudflare` activa explícitamente el modo de producción, exige el dominio y un gateway HTTPS y genera canonical por página, alternates `en`, `es-AR` y `x-default`, sitemap y robots.
+`npm run build` generates its own HTML for `/` and `/ar/`, including language, title, description, introduction, FAQ, methodology, sources and links between versions. That content can be read without JavaScript; the interactive controls need it enabled. The static content and the app share their presentation functions and translation catalog. The local build carries `noindex`; `npm run build:cloudflare` explicitly turns on production mode, requires the domain and an HTTPS gateway, and generates a per-page canonical, `en`, `es-AR` and `x-default` alternates, a sitemap and robots.
 
-Cada versión tiene su portada social PNG de 1200 × 630:
-`public/og-ibit.png` para la internacional y `public/og-ibit-ar.png` para Argentina.
-El build genera Open Graph y Twitter con títulos y descripciones por idioma,
-la URL de cada página y su imagen bajo `SITE_URL`, desde la raíz del subdominio.
-La fuente editable está en `design/og.html`; para regenerar el PNG, ejecutar
-`npm ci` y capturar ese HTML a 1200 × 630 después de cargar las fuentes.
-Usar `?market=ar` para exportar la portada argentina. Las portadas no incluyen
-cotizaciones ni cantidades que puedan quedar desactualizadas.
+Each version has its own 1200 × 630 PNG social card:
+`public/og-ibit.png` for the international one and `public/og-ibit-ar.png` for Argentina.
+The build generates Open Graph and Twitter tags with per-language titles and
+descriptions, each page's URL and its image under `SITE_URL`, from the subdomain root.
+The editable source is `design/og.html`; to regenerate the PNG, run
+`npm ci` and capture that HTML at 1200 × 630 after the fonts have loaded.
+Use `?market=ar` to export the Argentine card. The cards don't include
+quotes or amounts that could go stale.
 
-El gateway admite `GET /api/rates?market=global` y `?market=ar`. Omitir `market` equivale a `ar`; otros parámetros, mercados duplicados y métodos de actualización se rechazan. Las respuestas se cachean por mercado, pero un único Durable Object privado coordina la lectura del snapshot de ambos mercados: 100 solicitudes simultáneas sin caché comparten una sola lectura de KV. La consulta internacional no depende del éxito de Comafi o Data912. Si nunca hubo una cotización USD válida se deshabilita esa conversión; si hubo una y su actualización falla se conserva con su timestamp original y un aviso de antigüedad. No se inventan precios ni se actualizan sus fechas al reutilizarlos.
+The gateway accepts `GET /api/rates?market=global` and `?market=ar`. Omitting `market` is the same as `ar`; other parameters, duplicate markets and write methods are rejected. Responses are cached per market, but a single private Durable Object coordinates reading the snapshot for both markets: 100 simultaneous uncached requests share a single KV read. The international quote doesn't depend on Comafi or Data912 succeeding. If there has never been a valid USD quote, that conversion is disabled; if there was one and its update fails, it's kept with its original timestamp and a staleness warning. Prices are never made up and their dates are not updated when they're reused.
 
 ```text
-BTC_por_IBIT = BTC_del_fondo / cuotas_en_circulación
-Desde USD:
-IBIT_teóricos = USD / precio_IBIT_USD
-IBIT_utilizados = redondear al entero más cercano (0,5 hacia arriba)
-BTC = IBIT_utilizados × BTC_por_IBIT
+BTC_per_IBIT = fund_BTC / shares_outstanding
+From USD:
+theoretical_IBIT = USD / IBIT_price_USD
+IBIT_used = round to the nearest integer (0.5 rounds up)
+BTC = IBIT_used × BTC_per_IBIT
 sats = BTC × 100000000
-USD_utilizados = IBIT_utilizados × precio_IBIT_USD
-Ajuste = USD_utilizados - USD_ingresados
+USD_used = IBIT_used × IBIT_price_USD
+Adjustment = USD_used - USD_entered
 ```
 
-Desde USD, todos los resultados usan las cuotas enteras y se muestra cuánto sobra o falta cuando hay un ajuste. IBIT también se ingresa en unidades enteras en la internacional. Las equivalencias fraccionarias obtenidas desde BTC/sats son teóricas; al elegir IBIT como origen, se redondea al entero más cercano, se explica y se recalcula. En Argentina se mantienen las entradas fraccionarias de IBIT y el redondeo de monedas a CEDEAR enteros.
+From USD, every result uses whole shares, and when there's an adjustment the app shows how much is left over or missing. In the international version IBIT is also entered in whole units. Fractional equivalents obtained from BTC/sats are theoretical; when IBIT is chosen as the source, it's rounded to the nearest integer, explained and recalculated. Argentina keeps fractional IBIT input and rounds currencies to whole CEDEARs.
 
-La internacional usa punto decimal en USD y precio promedio; Argentina usa coma. Las entradas siguen sin permitir separadores de miles. Los resultados sí agrupan según cada versión (`1,234.50` / `1.234,50`). **BTC usa siempre punto decimal y ocho decimales; sats sigue sin agrupación y sin decimales.** Ambas versiones conservan el guard de escritura/pegado, límites y precisión de Decimal.js.
+The international version uses a decimal point in USD and the average price; Argentina uses a comma. Inputs still don't allow thousands separators. Results are grouped according to each version (`1,234.50` / `1.234,50`). **BTC always uses a decimal point and eight decimals; sats have no grouping and no decimals.** Both versions keep the typing/pasting guard, limits and Decimal.js precision.
 
-## Regla obligatoria de traducciones
+## Mandatory translation rule
 
-`src/messages.json` es el catálogo común, con cada mensaje en español e inglés, incluyendo metodología, ayudas, errores, metadatos, accesibilidad y WebMCP. Los textos específicos de cada mercado también tienen las dos traducciones y se muestran solo cuando corresponden.
+`src/messages.json` is the shared catalog, with every message in Spanish and English, including methodology, help texts, errors, metadata, accessibility and WebMCP. Market-specific texts also have both translations and are shown only where they apply.
 
-`src/translations.lock.json` registra los hashes de los dos textos revisados. `npm run i18n:check`, incluido en el build, bloquea traducciones nuevas, eliminadas o desactualizadas, textos vacíos y parámetros diferentes. Para cambiar un mensaje existente hay que **actualizar ambos idiomas y revisar su equivalencia**, luego ejecutar `npm run i18n:review`; ese comando rechaza una modificación en un solo idioma. El control verifica integridad y actualización, no puede juzgar automáticamente la calidad semántica de una traducción.
+`src/translations.lock.json` records the hashes of both reviewed texts. `npm run i18n:check`, part of the build, blocks new, removed or outdated translations, empty texts and mismatched parameters. To change an existing message you have to **update both languages and check that they match**, then run `npm run i18n:review`; that command rejects a change in only one language. The check verifies integrity and freshness; it can't judge the semantic quality of a translation automatically.
 
-## Comportamiento de la versión argentina
+## Behavior of the Argentine version
 
-Conversor de **CEDEAR de IBIT ↔ cuotas de IBIT ↔ BTC ↔ satoshis ↔ ARS ↔ USD MEP ↔ USD CCL**. Una cantidad editable y seis resultados. Bitcoin puede expresarse en BTC o en satoshis (sats).
+Converter for **IBIT CEDEAR ↔ IBIT shares ↔ BTC ↔ satoshis ↔ ARS ↔ USD MEP ↔ USD CCL**. One editable amount and six results. Bitcoin can be expressed in BTC or in satoshis (sats).
 
-También permite agregar un precio promedio de compra y calcular su equivalente por BTC, en la moneda ingresada.
+It also lets you add an average purchase price and calculate its equivalent per BTC, in the currency entered.
 
-## Ejecutar
+## Running it
 
-Usar Node.js 24, la versión configurada en CI.
+Use Node.js 24, the version configured in CI.
 
 ```sh
 git clone https://github.com/EzeVillo/ibit-to-btc.git
@@ -96,14 +98,14 @@ npm ci
 cp .env.example .env
 ```
 
-Configurar `FINNHUB_API_KEY` en `.env` con una clave de [Finnhub](https://finnhub.io/dashboard) que tenga acceso a IBIT. Para usar los datos locales, dejar `VITE_RATES_API_URL` vacío. Luego:
+Set `FINNHUB_API_KEY` in `.env` with a [Finnhub](https://finnhub.io/dashboard) key that has access to IBIT. To use local data, leave `VITE_RATES_API_URL` empty. Then:
 
 ```sh
 npm run refresh:local
 npm run dev
 ```
 
-Abrir `http://127.0.0.1:5173/` o `/ar/`. Con `VITE_RATES_API_URL` vacío se usa el snapshot local. Volver a ejecutar `npm run refresh:local` cuando se quieran actualizar sus datos. Sin un snapshot inicial, la API local responde `503`; no se utilizan fixtures ni se consultan proveedores como fallback.
+Open `http://127.0.0.1:5173/` or `/ar/`. With `VITE_RATES_API_URL` empty, the local snapshot is used. Run `npm run refresh:local` again whenever you want to update its data. Without an initial snapshot the local API responds `503`; no fixtures are used and no providers are queried as a fallback.
 
 ```sh
 npm run verify
@@ -111,115 +113,115 @@ npm run build
 npm run preview
 ```
 
-`npm run verify` ejecuta los tests, verifica traducciones y TypeScript, genera el build y prueba el gateway en el runtime de Cloudflare. `npm run build` permite regenerar solo el frontend; `npm run preview` lo sirve en `http://127.0.0.1:4173/`.
+`npm run verify` runs the tests, checks translations and TypeScript, builds the app and tests the gateway in the Cloudflare runtime. `npm run build` rebuilds only the frontend; `npm run preview` serves it at `http://127.0.0.1:4173/`.
 
-## Referencias y fórmulas
+## References and formulas
 
-- Ratio CEDEAR/IBIT: programa de Banco Comafi, consultado automáticamente.
-- BTC por cuota: BTC del fondo / cuotas en circulación. Ambos salen del mismo CSV fechado de iShares; no se mezclan días.
-- Satoshis: 1 BTC = 100000000 sats. Se calculan directamente desde BTC, sin consultar otra cotización.
-- ARS: último precio de referencia de la especie **IBIT** (CEDEAR en pesos).
-- USD MEP: último precio de referencia de **IBITD** (el CEDEAR con liquidación en dólares locales). Internamente corresponde a `asset: usd` y `cedearUsd`.
-- USD CCL: último precio de referencia de **IBITC** (el CEDEAR con liquidación en dólares cable). Corresponde a `asset: usd_ccl` y `cedearUsdCcl`.
-- Cotizaciones locales: API pública de Data912. Es un proveedor de datos de referencia, sin garantía de tiempo real ni fecha/hora de la última operación. La UI lo indica y no presenta la hora de consulta como hora de mercado.
+- CEDEAR/IBIT ratio: Banco Comafi's program, fetched automatically.
+- BTC per share: fund BTC / shares outstanding. Both come from the same dated iShares CSV; days are never mixed.
+- Satoshis: 1 BTC = 100000000 sats. Calculated directly from BTC, without fetching another quote.
+- ARS: latest reference price of the **IBIT** ticker (the CEDEAR in pesos).
+- USD MEP: latest reference price of **IBITD** (the CEDEAR settled in local dollars). Internally it maps to `asset: usd` and `cedearUsd`.
+- USD CCL: latest reference price of **IBITC** (the CEDEAR settled in offshore "cable" dollars). It maps to `asset: usd_ccl` and `cedearUsdCcl`.
+- Local quotes: Data912's public API. It's a reference data provider, with no real-time guarantee and no date/time of the last trade. The UI says so and doesn't present the fetch time as the market time.
 
-«¿Cómo se calcula?» explica que las operaciones de IBIT en bolsa transfieren cuotas entre compradores y vendedores, mientras que la creación y el rescate cambian tanto los activos del fondo como las cuotas en circulación. Las entradas de dinero no aumentan por sí mismas los BTC por cuota. Los BTC y sats por cuota tienden a disminuir gradualmente por las comisiones y gastos del fondo; los sats por CEDEAR siguen esa variación según el ratio CEDEAR/IBIT. La equivalencia se toma del informe disponible y el precio de mercado de IBIT puede tener una prima o descuento respecto de sus activos.
+"How is it calculated?" explains that IBIT trades on the exchange move shares between buyers and sellers, while creations and redemptions change both the fund's assets and the shares outstanding. Inflows don't by themselves increase BTC per share. BTC and sats per share tend to decrease gradually because of the fund's fees and expenses; sats per CEDEAR follow that change according to the CEDEAR/IBIT ratio. The equivalence comes from the available report, and IBIT's market price can trade at a premium or discount to its assets.
 
-Todo se convierte mediante una cantidad equivalente de CEDEAR:
+Everything is converted through an equivalent number of CEDEARs:
 
 ```text
 CEDEAR = IBIT × ratio
-CEDEAR = BTC / BTC_por_IBIT × ratio
-CEDEAR = (sats / 100000000) / BTC_por_IBIT × ratio
-CEDEAR = ARS / precio_IBIT_ARS
-CEDEAR = USD_MEP / precio_IBITD_USD
-CEDEAR = USD_CCL / precio_IBITC_USD
+CEDEAR = BTC / BTC_per_IBIT × ratio
+CEDEAR = (sats / 100000000) / BTC_per_IBIT × ratio
+CEDEAR = ARS / IBIT_price_ARS
+CEDEAR = USD_MEP / IBITD_price_USD
+CEDEAR = USD_CCL / IBITC_price_USD
 
-Si el origen es ARS, USD MEP o USD CCL:
-CEDEAR_utilizados = redondear CEDEAR al entero más cercano (0,5 hacia arriba)
-Los demás resultados usan CEDEAR_utilizados.
+If the source is ARS, USD MEP or USD CCL:
+CEDEAR_used = round CEDEAR to the nearest integer (0.5 rounds up)
+All other results use CEDEAR_used.
 
 IBIT = CEDEAR / ratio
-BTC = IBIT × BTC_por_IBIT
+BTC = IBIT × BTC_per_IBIT
 sats = BTC × 100000000
-ARS = CEDEAR × precio_IBIT_ARS
-USD_MEP = CEDEAR × precio_IBITD_USD
-USD_CCL = CEDEAR × precio_IBITC_USD
+ARS = CEDEAR × IBIT_price_ARS
+USD_MEP = CEDEAR × IBITD_price_USD
+USD_CCL = CEDEAR × IBITC_price_USD
 ```
 
-Se usa el precio del CEDEAR en cada especie, sin consultar un tipo de cambio genérico ni BTC spot. Los montos valúan CEDEAR y no incluyen comisiones ni spread. Desde ARS, USD MEP o USD CCL, se divide el monto por el precio de la especie elegida y luego se redondea la cantidad de CEDEAR a unidades enteras. El redondeo es sobre la fracción de CEDEAR, no sobre los centavos del monto ingresado. Cuando hay un ajuste, la UI muestra las unidades utilizadas, su valor y cuánto sobra o falta en la moneda de origen. La regla de redondeo se explica en «¿Cómo se calcula?». Desde CEDEAR, IBIT, BTC o satoshis se mantienen las equivalencias fraccionarias, identificadas como teóricas.
+The CEDEAR price of each ticker is used, without fetching a generic exchange rate or spot BTC. Amounts value CEDEARs and don't include fees or spread. From ARS, USD MEP or USD CCL, the amount is divided by the price of the chosen ticker and the number of CEDEARs is then rounded to whole units. Rounding applies to the CEDEAR fraction, not to the cents of the amount entered. When there's an adjustment, the UI shows the units used, their value and how much is left over or missing in the source currency. The rounding rule is explained in "How is it calculated?". From CEDEAR, IBIT, BTC or satoshis, fractional equivalents are kept and labeled as theoretical.
 
-## Arquitectura
+## Architecture
 
-- Frontend: Vite + TypeScript, HTML semántico y CSS. Tipografías alojadas con la aplicación.
-- Cálculos: Decimal.js con 50 dígitos de precisión. Desde monedas, el redondeo a IBIT enteros en la internacional o CEDEAR enteros en Argentina afecta todos los resultados. El redondeo visual restante solo afecta su presentación.
-- Actualización privada preparada para Cloudflare: `refresh/worker.ts`; Sólo un programador activo, cada 15 minutos, sin URL pública. Consulta Finnhub, iShares, Comafi y Data912 una vez cada uno, sin reintentos automáticos. El CSV de iShares se comparte entre mercados.
-- Datos: un snapshot validado de ambos mercados en Cloudflare KV, conservando los últimos valores válidos y sus fechas.
-- API pública: Worker de Cloudflare, caché de respuestas de 30 segundos, parámetros normalizados y límite de 60 solicitudes por minuto por IP y ubicación de Cloudflare. CORS restringe navegadores al origen configurado, pero no autentica bots o clientes sin `Origin`.
-- Coordinación: un Durable Object con SQLite, compatible con Workers Free, une las lecturas simultáneas de KV entre todas las instancias y regiones. Su caché persiste entre reinicios; ante fallos de KV se espera un minuto antes de intentar otra lectura y se conserva el snapshot válido anterior.
-- Actualización al abrir, cada 15 minutos mientras la página está visible y al volver a la pestaña si corresponde. Botón de reintento.
-- Si falla una cotización monetaria, las conversiones entre los activos siguen funcionando. Si falla una fuente esencial, se muestra un error explícito. No se incorporan ratios de ejemplo como respaldo silencioso.
-- Si falla una actualización después de cargar datos, se mantienen los datos ya visibles indicando que la actualización falló.
-- La interfaz distingue navegador sin conexión, problemas de conexión, timeout, errores del servidor, fuentes esenciales no disponibles y respuestas inválidas. Indica si se puede continuar con los últimos datos o si hay que esperar a la primera carga; los avisos de informes/cotizaciones antiguos permanecen visibles tras un error.
-- Si desaparece la cotización de la moneda seleccionada, conserva el importe y muestra junto al campo cómo reintentar o elegir otro origen disponible e ingresar una nueva cantidad. No cambia la unidad del importe automáticamente. El aviso desaparece cuando se recupera la cotización o se elige un origen disponible.
-- Las visitas, los reintentos del navegador y los vencimientos de caché solo leen datos guardados. Nunca disparan actualizaciones ni llamadas a proveedores. La propagación de KV y los TTL pueden retrasar la visibilidad de un snapshot nuevo; la interfaz conserva las fechas y avisa si una actualización lleva más de 30 minutos sin confirmarse.
-- Las cantidades ingresadas permanecen en memoria del navegador. El almacenamiento del servidor contiene solo datos públicos de mercado, sin cantidades ni precios personales. Umami mide visitas y eventos de uso sin los importes ingresados; no agregamos cookies de analítica ni identificadores propios. Solo se guarda la preferencia manual de tema en localStorage.
+- Frontend: Vite + TypeScript, semantic HTML and CSS. Fonts are hosted with the app.
+- Calculations: Decimal.js with 50 digits of precision. From currencies, rounding to whole IBIT shares in the international version or whole CEDEARs in Argentina affects every result. Any remaining visual rounding only affects presentation.
+- Private refresh set up for Cloudflare: `refresh/worker.ts`; only one active scheduler, every 15 minutes, with no public URL. It queries Finnhub, iShares, Comafi and Data912 once each, with no automatic retries. The iShares CSV is shared between markets.
+- Data: one validated snapshot for both markets in Cloudflare KV, keeping the last valid values and their dates.
+- Public API: a Cloudflare Worker, 30-second response cache, normalized parameters and a limit of 60 requests per minute per IP and Cloudflare location. CORS restricts browsers to the configured origin, but doesn't authenticate bots or clients without `Origin`.
+- Coordination: a SQLite-backed Durable Object, compatible with Workers Free, merges simultaneous KV reads across all instances and regions. Its cache persists across restarts; when KV fails it waits a minute before trying another read and keeps the previous valid snapshot.
+- Refresh on open, every 15 minutes while the page is visible and when returning to the tab if needed. A retry button.
+- If a currency quote fails, conversions between the assets keep working. If an essential source fails, an explicit error is shown. Sample ratios are never used as a silent fallback.
+- If a refresh fails after data has loaded, the data already on screen is kept, with a note that the refresh failed.
+- The interface tells apart an offline browser, connection problems, timeouts, server errors, unavailable essential sources and invalid responses. It says whether you can keep going with the last data or have to wait for the first load; warnings about old reports or quotes stay visible after an error.
+- If the quote for the selected currency disappears, the amount is kept and next to the field it shows how to retry or pick another available source and enter a new amount. It doesn't change the unit of the amount automatically. The warning goes away when the quote comes back or an available source is chosen.
+- Visits, browser retries and cache expirations only read stored data. They never trigger refreshes or provider calls. KV propagation and TTLs can delay a new snapshot becoming visible; the interface keeps the dates and warns if a refresh has gone more than 30 minutes without being confirmed.
+- Amounts entered stay in the browser's memory. Server storage holds only public market data, with no personal amounts or prices. Umami measures visits and usage events without the amounts entered; we don't add analytics cookies or identifiers of our own. Only the manual theme preference is stored in localStorage.
 
-## Medición de uso
+## Usage measurement
 
-Se reutiliza el sitio de Umami de `ezevillo.com`, también usado por Git Review, con la etiqueta `ibit-to-btc`. La configuración pública está en `src/analytics-config.json`; el website ID es un identificador público, no una credencial. No hace falta crear otro sitio de Umami para este proyecto.
+The Umami site of `ezevillo.com`, also used by Git Review, is reused with the `ibit-to-btc` tag. The public configuration is in `src/analytics-config.json`; the website ID is a public identifier, not a credential. There's no need to create another Umami site for this project.
 
-El tracker solo se carga en el hostname `ibit.ezevillo.com`; localhost y previews no envían analítica. Se respetan Do Not Track y Global Privacy Control cuando están disponibles. La CSP permite exclusivamente el script `https://cloud.umami.is` y el colector `https://gateway.umami.is`, además de los recursos propios y el gateway de cotizaciones.
+The tracker only loads on the `ibit.ezevillo.com` hostname; localhost and previews don't send analytics. Do Not Track and Global Privacy Control are honored when available. The CSP only allows the `https://cloud.umami.is` script and the `https://gateway.umami.is` collector, besides the app's own resources and the quotes gateway.
 
-Los eventos `calculator_used`, `average_cost_used` y `methodology_opened` se deduplican por apertura de página. Los dos primeros requieren una entrada válida del usuario y un resultado disponible; el conversor también requiere una equivalencia positiva en BTC. El cero inicial, los refrescos automáticos y cada pulsación no se cuentan como usos independientes. Los eventos tempranos esperan la carga del tracker y sus errores no interrumpen la calculadora. Los eventos indican proyecto, mercado y unidad o moneda, sin importes, resultados ni errores con texto del usuario. La URL de analítica conserva solo los parámetros UTM conocidos y excluye fragmentos; la procedencia no incluye parámetros ni fragmentos.
+The `calculator_used`, `average_cost_used` and `methodology_opened` events are deduplicated per page load. The first two require valid user input and an available result; the converter also requires a positive BTC equivalent. The initial zero, automatic refreshes and each keystroke don't count as separate uses. Early events wait for the tracker to load and their errors don't interrupt the calculator. Events report the project, market and unit or currency, with no amounts, results or errors containing user text. The analytics URL keeps only known UTM parameters and excludes fragments; the referrer includes no parameters or fragments.
 
-Los visitantes son una estimación técnica, no un conteo exacto de personas. El informe Retention de Umami permite observar retornos con sus límites de identificación; verificar su disponibilidad y filtros en la cuenta antes de atribuir sus cifras al proyecto. Search Console mide descubrimiento en Google, no uso dentro de la calculadora. Ver [cómo leer las métricas y verificar la publicación](docs/medicion-uso.md).
+Visitors are a technical estimate, not an exact count of people. Umami's Retention report shows returning visits within its identification limits; check its availability and filters in the account before attributing its figures to the project. Search Console measures discovery on Google, not use inside the calculator. See [how to read the metrics and check the deployment](docs/medicion-uso.md) (in Spanish).
 
-La integración local no empieza a medir el sitio público hasta que se publique. No modifica los registros de Search Console ni recupera visitas anteriores al despliegue.
+The local integration doesn't start measuring the public site until it's published. It doesn't change Search Console records or recover visits from before the deployment.
 
-## Precio promedio de compra
+## Average purchase price
 
-El bloque independiente de costo equivalente por BTC, debajo del conversor, muestra siempre la entrada del precio promedio y su resultado:
+The separate equivalent-cost-per-BTC block, below the converter, always shows the average price input and its result:
 
-- **Internacional:** costo en USD por cuota de IBIT para todos los orígenes. Seleccionar BTC, satoshis o USD en el conversor no cambia la unidad ni el valor ingresado del promedio.
-- **Argentina:** costo por CEDEAR para todos los orígenes. El selector propio del promedio admite ARS, USD MEP y USD CCL; el resultado muestra ARS o USD (tanto para MEP como para CCL). Elegir CEDEAR, IBIT, BTC, satoshis o una moneda en el conversor no modifica la unidad, la moneda ni el valor del promedio.
+- **International:** cost in USD per IBIT share for every source. Selecting BTC, satoshis or USD in the converter doesn't change the unit or the value entered for the average.
+- **Argentina:** cost per CEDEAR for every source. The average's own selector accepts ARS, USD MEP and USD CCL; the result shows ARS or USD (for both MEP and CCL). Choosing CEDEAR, IBIT, BTC, satoshis or a currency in the converter doesn't change the unit, currency or value of the average.
 
-En Argentina, cambiar la moneda dentro del bloque del promedio recupera un borrador independiente y no convierte costos históricos con tipos de cambio actuales. El bloque recibe únicamente el informe del fondo; no depende del origen ni de la cantidad del conversor.
+In Argentina, changing the currency inside the average block brings back a separate draft and doesn't convert historical costs at current exchange rates. The block only receives the fund report; it doesn't depend on the converter's source or amount.
 
 ```text
-BTC_por_CEDEAR = BTC_por_IBIT / ratio
-Costo_por_BTC = Costo_por_CEDEAR / BTC_por_CEDEAR
-Costo_por_BTC = Costo_por_IBIT / BTC_por_IBIT
+BTC_per_CEDEAR = BTC_per_IBIT / ratio
+Cost_per_BTC = Cost_per_CEDEAR / BTC_per_CEDEAR
+Cost_per_BTC = Cost_per_IBIT / BTC_per_IBIT
 ```
 
-El bloque muestra únicamente el costo por 1 BTC, en la moneda ingresada. Los resultados usan la equivalencia del informe fechado de IBIT, y no las cotizaciones monetarias ni la cantidad ingresada. La fecha del informe aparece junto al costo por BTC. Para un precio promedio ingresado por CEDEAR o cuota de IBIT, se usa el informe más reciente disponible para expresar el costo por BTC de exposición actual. Si cada CEDEAR o cuota pasa a representar menos BTC por las comisiones y gastos del fondo, el costo equivalente por BTC aumenta aunque no haya nuevas compras; el precio promedio de compra sigue siendo el mismo. El monto principal continúa convirtiéndose a cotizaciones actuales. El cálculo de costo no reconstruye el precio de BTC ni el dólar en las fechas de compra. Para eso se necesitaría el historial de operaciones.
+The block only shows the cost per 1 BTC, in the currency entered. Results use the equivalence from IBIT's dated report, not currency quotes or the amount entered. The report date appears next to the cost per BTC. For an average price entered per CEDEAR or IBIT share, the latest available report is used to express the cost per BTC of current exposure. If each CEDEAR or share comes to represent less BTC because of the fund's fees and expenses, the equivalent cost per BTC goes up even without new purchases; the average purchase price stays the same. The main amount keeps converting at current quotes. The cost calculation doesn't reconstruct the price of BTC or the dollar on the purchase dates. That would require the trade history.
 
-Para un costo ingresado por CEDEAR o IBIT, el resultado expresa el costo por BTC de exposición con ese informe. La metodología aclara que es una referencia y no un precio exacto de BTC para recuperar la inversión: también influyen la prima o descuento de IBIT, la cotización local del CEDEAR, la moneda y los costos de compra y venta.
+For a cost entered per CEDEAR or IBIT, the result expresses the cost per BTC of exposure with that report. The methodology makes clear that it's a reference and not an exact BTC price to break even: IBIT's premium or discount, the CEDEAR's local quote, the currency and buy and sell costs also matter.
 
-Todos los importes fiat se ingresan y muestran con un máximo de dos decimales, incluido el precio promedio. El promedio acepta punto decimal en la internacional y coma en Argentina. Cada borrador conserva el texto ingresado; cambiar de origen o actualizar el informe no lo modifica ni acumula redondeos. La presentación del costo por BTC avisa cuando redondea a dos decimales. Las comisiones solo se incluyen si forman parte del precio ingresado. Cada sección tiene su propio botón de limpieza: el del conversor elimina solo la cantidad; el del precio promedio elimina todos sus borradores de moneda, sin alterar el conversor. Los costos permanecen en memoria del navegador y no se envían a la API ni se guardan en almacenamiento persistente.
+All fiat amounts are entered and shown with at most two decimals, including the average price. The average accepts a decimal point in the international version and a comma in Argentina. Each draft keeps the text entered; changing the source or refreshing the report doesn't modify it or accumulate rounding. The cost-per-BTC display warns when it rounds to two decimals. Fees are only included if they're part of the price entered. Each section has its own clear button: the converter's removes only the amount; the average price's removes all its currency drafts, without touching the converter. Costs stay in the browser's memory and are neither sent to the API nor kept in persistent storage.
 
-## Despliegue
+## Deployment
 
-Seguir [cloudflare-migration.md](docs/cloudflare-migration.md). Se publica el
-frontend, se actualiza la configuración del gateway y se activa por separado
-el Worker privado de refresco. Los Custom Domains se declaran en Wrangler.
-Las visitas sólo leen snapshots guardados y nunca consultan proveedores.
+Follow [cloudflare-migration.md](docs/cloudflare-migration.md) (in Spanish). The
+frontend is published, the gateway configuration is updated and the private
+refresh Worker is activated separately. Custom Domains are declared in Wrangler.
+Visits only read stored snapshots and never query providers.
 
-## Entrada y UX
+## Input and UX
 
-- Los cuatro orígenes de la internacional y los siete de Argentina se eligen con tarjetas en desktop y un select nativo en mobile, conservando las mismas opciones, descripciones y reglas de conversión. En mobile, las equivalencias aparecen juntas debajo de la cantidad, sin destacar una en particular; la explicación del origen queda después de los resultados. Un único campo editable evita recalcular mientras el usuario escribe en varias entradas.
-- Cada resultado ofrece “Usar como origen”. Al pasar a ARS, USD MEP o USD CCL, se aplica el redondeo a CEDEAR enteros y se muestra el ajuste solo si cambia la cantidad: cuando la equivalencia ya es entera, incluido cero, no aparece el aviso. Al salir de una moneda, se conserva la cantidad de CEDEAR ya redondeada. Al elegir BTC, las equivalencias se redondean a ocho decimales, se explica el ajuste y los resultados se recalculan con el valor visible. Una equivalencia superior a 21.000.000 BTC no se utiliza como entrada y muestra un error.
-- El umbral de 0,5 se evalúa con precisión decimal. Los montos menores a medio CEDEAR redondean a cero y muestran el sobrante; redondear hacia arriba puede requerir dinero adicional, que se indica en la moneda de origen.
-- Internacional: IBIT entero y USD con punto decimal. Argentina: CEDEAR entero; IBIT, ARS, USD MEP y USD CCL con coma decimal. BTC usa punto decimal tanto en la entrada como en los resultados, sin agrupación de miles, en ambas versiones.
-- La cantidad y el precio promedio configuran el teclado según las reglas del campo: numérico para enteros y decimal para fracciones, con idioma inglés para punto y español argentino para coma. Si el teclado del dispositivo muestra el otro separador, una tecla decimal escrita se adapta al formato del campo, también cuando `beforeinput` no es cancelable o solo llega `input`. Los valores completos pegados, arrastrados, autocompletados o enviados por herramientas conservan la validación estricta del separador.
-- Cada bloque mantiene su propia edición, errores, avisos y anuncios. Escribir, cambiar de origen o limpiar en el conversor no actualiza el precio promedio. El informe del fondo actualiza ambos resultados, pero conserva el texto y el cursor de los campos, incluso mientras el teclado compone una entrada. La configuración del teclado solo se modifica cuando cambian las reglas del propio campo.
-- La cantidad y el precio promedio validan el valor completo al escribir o pegar, considerando el texto seleccionado. Bloquean letras, signos, símbolos, negativos, notación científica, espacios internos, separadores incorrectos en valores completos o repetidos, exceso de decimales y valores que superan el máximo. Cada rechazo conserva el valor anterior y muestra un mensaje específico; no se extraen dígitos ni se redondea una entrada inválida. Los espacios exteriores de un número pegado se recortan; pegar solo espacios no borra la selección. Los dos campos comparten las reglas de formato con sus funciones de validación.
-- Se puede borrar el campo o empezar una fracción con el separador permitido, sin mostrar errores por un número todavía incompleto. Autocompletado, arrastre, teclados que omiten `beforeinput` y cambios de historial se comprueban también en `input`; una entrada inválida se revierte junto con su selección. La composición de texto se valida al terminar. Las herramientas del navegador mantienen una validación estricta.
-- Los avisos de entrada bloqueada desaparecen después de 5 segundos. Un nuevo intento inválido reinicia ese plazo; editar correctamente, cambiar de origen o moneda y limpiar el campo los oculta de inmediato.
-- Al cambiar desde una equivalencia fraccionaria al origen CEDEAR, se redondea a unidades enteras y se explica el ajuste junto a los resultados. Así la entrada nunca se completa con una fracción que no admite.
-- Entrada BTC: punto decimal, hasta ocho decimales (también se cuentan los ceros finales) y un máximo total de 21.000.000 BTC. Se aceptan cero y un satoshi (`0.00000001`); se rechazan negativos, valores fuera del rango y formatos inválidos, también desde la herramienta del navegador. Los otros orígenes conservan sus límites.
-- Satoshis: entrada solo de dígitos, sin comas, puntos ni decimales; máximo `2100000000000000` sats, equivalente al límite de BTC. Los resultados también se muestran sin agrupación ni decimales, con indicador de aproximación si se redondean. La precisión interna se conserva; al elegir “Usar como origen”, se redondea al entero más cercano (0,5 hacia arriba), se explica el ajuste y se recalcula con la entrada visible. Una equivalencia superior al máximo no se utiliza como entrada. Las equivalencias positivas que redondearían a cero muestran `< 1`.
-- Resultados BTC: ocho decimales, con indicador de aproximación; las equivalencias teóricas conservan su precisión interna y las cantidades positivas menores a la unidad visible se muestran con `<` en lugar de ocultarse como cero.
-- Radios nativos con navegación por teclado, foco visible, errores vinculados al campo y anuncio de resultados para lectores de pantalla.
-- Diseño responsive y respeto por la preferencia de movimiento reducido.
-- Selector de tema en el encabezado: Sistema (predeterminado), Claro y Oscuro. Sistema sigue la preferencia del sistema o del navegador (`prefers-color-scheme`) y se adapta al cambiarla con la página abierta. La elección manual se recuerda en el navegador y se restaura antes de cargar la aplicación. También se adaptan los controles nativos y el color de la interfaz del navegador cuando lo admite. Volver a Sistema elimina la preferencia guardada. Si el navegador bloquea el almacenamiento, el selector sigue funcionando durante la visita.
+- The four sources of the international version and the seven of the Argentine one are chosen with cards on desktop and a native select on mobile, with the same options, descriptions and conversion rules. On mobile, the equivalents appear together below the amount, without highlighting any one; the explanation of the source comes after the results. A single editable field avoids recalculating while the user types in several inputs.
+- Each result offers "Use as source". When switching to ARS, USD MEP or USD CCL, rounding to whole CEDEARs is applied and the adjustment is shown only if the amount changes: when the equivalent is already whole, including zero, no warning appears. When leaving a currency, the already rounded number of CEDEARs is kept. When BTC is chosen, the equivalents are rounded to eight decimals, the adjustment is explained and the results are recalculated with the visible value. An equivalent above 21,000,000 BTC isn't used as input and shows an error.
+- The 0.5 threshold is evaluated with decimal precision. Amounts below half a CEDEAR round to zero and show the remainder; rounding up may require extra money, which is shown in the source currency.
+- International: whole IBIT and USD with a decimal point. Argentina: whole CEDEARs; IBIT, ARS, USD MEP and USD CCL with a decimal comma. BTC uses a decimal point in both input and results, with no thousands grouping, in both versions.
+- The amount and the average price set the keyboard according to the field's rules: numeric for integers and decimal for fractions, with English for a point and Argentine Spanish for a comma. If the device keyboard shows the other separator, a typed decimal key adapts to the field's format, also when `beforeinput` isn't cancelable or only `input` arrives. Complete values that are pasted, dragged, autofilled or sent by tools keep strict separator validation.
+- Each block keeps its own editing, errors, warnings and announcements. Typing, changing the source or clearing in the converter doesn't update the average price. The fund report updates both results but keeps the text and cursor of the fields, even while the keyboard is composing an input. The keyboard configuration only changes when the field's own rules change.
+- The amount and the average price validate the complete value when typing or pasting, taking the selected text into account. They block letters, signs, symbols, negatives, scientific notation, internal spaces, wrong or repeated separators in complete values, too many decimals and values above the maximum. Each rejection keeps the previous value and shows a specific message; digits are never extracted and invalid input is never rounded. Outer spaces of a pasted number are trimmed; pasting only spaces doesn't delete the selection. Both fields share the formatting rules with their validation functions.
+- You can clear the field or start a fraction with the allowed separator, without errors for a number that's still incomplete. Autofill, dragging, keyboards that skip `beforeinput` and history changes are also checked on `input`; invalid input is reverted along with its selection. Text composition is validated when it ends. Browser tools keep strict validation.
+- Blocked-input warnings disappear after 5 seconds. A new invalid attempt restarts that timer; a valid edit, changing the source or currency, or clearing the field hides them immediately.
+- When switching from a fractional equivalent to the CEDEAR source, it's rounded to whole units and the adjustment is explained next to the results. That way the input is never filled with a fraction it doesn't accept.
+- BTC input: decimal point, up to eight decimals (trailing zeros count too) and a total maximum of 21,000,000 BTC. Zero and one satoshi (`0.00000001`) are accepted; negatives, out-of-range values and invalid formats are rejected, also from the browser tool. The other sources keep their own limits.
+- Satoshis: digits only, with no commas, points or decimals; maximum `2100000000000000` sats, the equivalent of the BTC limit. Results are also shown with no grouping or decimals, with an approximation marker when rounded. Internal precision is kept; when choosing "Use as source", it's rounded to the nearest integer (0.5 rounds up), the adjustment is explained and it's recalculated with the visible input. An equivalent above the maximum isn't used as input. Positive equivalents that would round to zero show `< 1`.
+- BTC results: eight decimals, with an approximation marker; theoretical equivalents keep their internal precision, and positive amounts below the smallest visible unit are shown with `<` instead of being hidden as zero.
+- Native radio buttons with keyboard navigation, visible focus, errors linked to the field and results announced to screen readers.
+- Responsive layout that respects the reduced-motion preference.
+- Theme selector in the header: System (default), Light and Dark. System follows the system or browser preference (`prefers-color-scheme`) and adapts when it changes with the page open. A manual choice is remembered in the browser and restored before the app loads. Native controls and the browser UI color adapt too where supported. Going back to System removes the saved preference. If the browser blocks storage, the selector keeps working for the visit.

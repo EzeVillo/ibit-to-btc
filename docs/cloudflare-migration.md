@@ -24,7 +24,7 @@ Los pushes a `main` publican `dist/` mediante el workflow. Para una publicación
 manual, ejecutar `npm run build:cloudflare` y luego `npm run cloudflare:deploy`.
 El gateway se verifica con `npm run gateway:test` y se publica por separado con
 `npm run gateway:deploy`. Ambos despliegues reutilizan la cuenta existente.
-La guía común está en `../portfolio/docs/cloudflare-migration.md`.
+La guía común está en [docs/cloudflare-migration.md](https://github.com/EzeVillo/EzeVillo/blob/main/docs/cloudflare-migration.md).
 
 ## Refresco programado
 

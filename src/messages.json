@@ -124,16 +124,16 @@
     "en": "ARS, USD MEP and USD CCL show the value of CEDEARs for the selected trading variant."
   },
   "currencyNoteGlobal": {
-    "es": "USD muestra el valor de las cuotas de IBIT según su cotización en Estados Unidos.",
-    "en": "USD shows the value of IBIT shares using their US market quote."
+    "es": "USD muestra el valor estimado de las cuotas de IBIT según el precio de Bitcoin.",
+    "en": "USD shows the estimated value of IBIT shares based on the price of Bitcoin."
   },
   "fractionalCedear": {
     "es": "CEDEAR fraccionarios: equivalencia teórica. Para operar, se necesitan unidades enteras.",
     "en": "Fractional CEDEARs: theoretical equivalent. Trading requires whole units."
   },
   "fractionalIbit": {
-    "es": "Cuotas fraccionarias de IBIT: equivalencia teórica. Al elegir IBIT como origen, se usan unidades enteras.",
-    "en": "Fractional IBIT shares: theoretical equivalent. Choosing IBIT as the source uses whole units."
+    "es": "Cuotas fraccionarias de IBIT: para operarlas, tu broker tiene que admitir fracciones.",
+    "en": "Fractional IBIT shares: trading them requires a broker that supports fractions."
   },
   "privacy": {
     "es": "Tus cantidades se calculan en tu navegador.",
@@ -152,8 +152,8 @@
     "en": "Bitcoin unit"
   },
   "usdSubtitle": {
-    "es": "Mercado estadounidense",
-    "en": "US market"
+    "es": "Valor estimado",
+    "en": "Estimated value"
   },
   "cedearInput": {
     "es": "Cantidad de CEDEAR de IBIT",
@@ -228,8 +228,8 @@
     "en": "IBIT CEDEAR valuation in pesos, using its reference quote."
   },
   "usdExplanation": {
-    "es": "Valor de las cuotas de IBIT en dólares estadounidenses, según la cotización de la API.",
-    "en": "IBIT share value in US dollars, using the API quote."
+    "es": "Valor estimado de las cuotas de IBIT en dólares estadounidenses, según los BTC que representan y el precio de Bitcoin.",
+    "en": "Estimated value of IBIT shares in US dollars, based on the BTC they represent and the price of Bitcoin."
   },
   "methodTitle": {
     "es": "¿Cómo se calcula?",
@@ -244,8 +244,8 @@
     "en": "We use the ratio published by Banco Comafi."
   },
   "cedearMethodLoaded": {
-    "es": "{cedears} CEDEAR = {shares} IBIT. El ratio se consulta automáticamente en Comafi.",
-    "en": "{cedears} CEDEARs = {shares} IBIT. The ratio is retrieved automatically from Comafi."
+    "es": "{cedears} CEDEAR = {shares} IBIT, según el programa de CEDEAR de Comafi.",
+    "en": "{cedears} CEDEARs = {shares} IBIT, according to the Comafi CEDEAR program."
   },
   "comafiLink": {
     "es": "Ver programa en Comafi",
@@ -300,8 +300,8 @@
     "en": "ARS uses IBIT in pesos. USD MEP uses IBITD. USD CCL uses IBITC. We divide the amount by that variant’s price to obtain CEDEARs, then round to whole units. A fraction of half a CEDEAR or more adds one unit; a smaller fraction is discarded. Other results use the rounded quantity. Amounts value CEDEARs and do not use spot BTC or an exchange rate."
   },
   "moneyMethodGlobal": {
-    "es": "Dividimos USD por el precio de una cuota de IBIT obtenido de la API de Finnhub y redondeamos al entero más cercano: media cuota o más suma una unidad; una fracción menor se descarta. Los demás resultados usan las cuotas enteras. Mostramos su valor y cuánto sobra o falta. IBIT se ingresa en unidades enteras; las fracciones que aparecen desde BTC o satoshis son equivalencias teóricas. USD valúa IBIT y no representa el precio spot de Bitcoin ni el NAV del fondo.",
-    "en": "We divide USD by the IBIT share price retrieved from the Finnhub API and round to the nearest whole number: half a share or more adds one unit; a smaller fraction is discarded. Other results use the whole shares. We show their value and any amount left over or needed. IBIT is entered in whole units; fractions shown from BTC or satoshis are theoretical equivalents. USD values IBIT and does not represent Bitcoin’s spot price or the fund’s NAV."
+    "es": "Estimamos el valor de una cuota de IBIT multiplicando los BTC que representa por el precio de Bitcoin, y dividimos tus USD por ese valor. Bitcoin cotiza siempre, así que la estimación también cambia con la bolsa cerrada. No es el precio de mercado de IBIT, que puede ser algo mayor o menor. El resultado puede incluir una fracción de cuota, que mostramos con hasta 6 decimales; no todos los brokers permiten operar fracciones.",
+    "en": "We estimate the value of an IBIT share by multiplying the BTC it represents by the price of Bitcoin, then divide your USD by that value. Bitcoin always trades, so the estimate also changes while the stock market is closed. It is not IBIT’s market price, which can be slightly higher or lower. The result can include a fraction of a share, shown with up to 6 decimal places; not every broker supports fractional trading."
   },
   "marketLoading": {
     "es": "Las cotizaciones aparecerán al cargar los datos.",
@@ -311,17 +311,21 @@
     "es": "Ver proveedor de cotizaciones",
     "en": "View the quote provider"
   },
+  "bitcoinPriceLink": {
+    "es": "Precio de Bitcoin: datos de alternative.me",
+    "en": "Bitcoin price: data from alternative.me"
+  },
   "data912Detail": {
     "es": "IBIT: ARS {price}. Data912 ofrece referencias diferidas y no informa la fecha ni la hora de la última operación.",
     "en": "IBIT: ARS {price}. Data912 provides delayed references and does not report the date or time of the last trade."
   },
   "globalQuoteDetail": {
-    "es": "IBIT: USD {price}. Fecha de la cotización: {date}. Fuente: Finnhub. Consultamos cada 15 minutos; no prometemos tiempo real.",
-    "en": "IBIT: USD {price}. Quote timestamp: {date}. Source: Finnhub. We refresh every 15 minutes; real-time data is not guaranteed."
+    "es": "IBIT: valor estimado de USD {price}. Precio de Bitcoin del {date}. Fuente: alternative.me. Consultamos cada 15 minutos; no prometemos tiempo real.",
+    "en": "IBIT: estimated value of USD {price}. Bitcoin price as of {date}. Source: alternative.me. We refresh every 15 minutes; real-time data is not guaranteed."
   },
   "globalQuoteUnavailable": {
-    "es": "No pudimos obtener la cotización de IBIT en USD. Podés seguir convirtiendo IBIT, BTC y satoshis con el informe del fondo.",
-    "en": "We could not retrieve the IBIT USD quote. You can still convert IBIT, BTC and satoshis using the fund report."
+    "es": "No pudimos obtener el precio de Bitcoin para estimar el valor de IBIT en USD. Podés seguir convirtiendo IBIT, BTC y satoshis con el informe del fondo.",
+    "en": "We could not retrieve the Bitcoin price to estimate the value of IBIT in USD. You can still convert IBIT, BTC and satoshis using the fund report."
   },
   "costTitle": {
     "es": "Tu costo equivalente por BTC",
@@ -492,16 +496,16 @@
     "en": "Ratio {ratio} · iShares report dated {date} · Delayed quotes"
   },
   "statusGlobal": {
-    "es": "Informe iShares del {date} · Cotización de IBIT por API",
-    "en": "iShares report dated {date} · IBIT quote from API"
+    "es": "Informe iShares del {date} · USD estimado con el precio de Bitcoin",
+    "en": "iShares report dated {date} · USD estimated from the Bitcoin price"
   },
   "oldReport": {
     "es": "El informe de BTC de iShares es del {reportDate} y tiene más de 7 días. Aunque la consulta al proveedor sea reciente, las equivalencias IBIT ↔ BTC y sats siguen usando ese informe.",
     "en": "The iShares BTC report is dated {reportDate} and is more than 7 days old. Even if the provider was checked recently, IBIT ↔ BTC and sats equivalents still use that report."
   },
   "oldQuote": {
-    "es": "La cotización de IBIT tiene más de 7 días y está fechada el {quotedAt}. Las conversiones en USD usan ese precio, aunque Finnhub haya respondido recientemente.",
-    "en": "The IBIT quote is more than 7 days old and is timestamped {quotedAt}. USD conversions use that price, even if Finnhub responded recently."
+    "es": "El precio de Bitcoin con el que estimamos IBIT es del {quotedAt}, aunque alternative.me haya respondido después. Las conversiones en USD usan ese precio.",
+    "en": "The Bitcoin price we use to estimate IBIT is from {quotedAt}, even though alternative.me responded later. USD conversions use that price."
   },
   "partialQuotes": {
     "es": "No hay cotización para {currencies}. Podés seguir convirtiendo los activos y monedas con datos disponibles.",
@@ -555,9 +559,9 @@
     "es": "Ingresá CEDEAR enteros, sin coma ni punto.",
     "en": "Enter whole CEDEARs, without commas or dots."
   },
-  "wholeIbitHint": {
-    "es": "Ingresá cuotas enteras de IBIT, sin coma ni punto.",
-    "en": "Enter whole IBIT shares, without commas or dots."
+  "ibitHint": {
+    "es": "Usá punto decimal para las fracciones, por ejemplo 12.5. Hasta 6 decimales. No uses comas ni separadores de miles.",
+    "en": "Use a decimal point for fractional shares, for example 12.5. Up to 6 decimal places. Do not use commas or thousands separators."
   },
   "satsHint": {
     "es": "Ingresá satoshis enteros, sin comas, puntos ni separadores de miles. Máximo: 2100000000000000 sats.",
@@ -578,6 +582,10 @@
   "precisionBtc": {
     "es": "Podés ingresar hasta 8 decimales para BTC.",
     "en": "You can enter up to 8 decimal places for BTC."
+  },
+  "precisionIbit": {
+    "es": "Podés ingresar hasta 6 decimales para IBIT.",
+    "en": "You can enter up to 6 decimal places for IBIT."
   },
   "precisionMoney": {
     "es": "Podés ingresar hasta 2 decimales.",
@@ -708,24 +716,24 @@
     "en": "Converts from CEDEAR, IBIT, BTC, satoshis (asset sats), ARS, USD MEP (asset usd, IBITD) or USD CCL (asset usd_ccl, IBITC). 1 BTC equals 100000000 sats. Currency inputs round the equivalent CEDEAR count to the nearest whole number (half a CEDEAR rounds up) and return the cash adjustment. Currencies value CEDEARs using each trading variant."
   },
   "toolDescriptionGlobal": {
-    "es": "Convierte desde IBIT, BTC, satoshis (asset sats) o USD (asset usd). 1 BTC equivale a 100000000 sats. USD usa la cotización de IBIT de la API y redondea las cuotas al entero más cercano (media cuota hacia arriba), devolviendo el ajuste de dinero.",
-    "en": "Converts from IBIT, BTC, satoshis (asset sats) or USD (asset usd). 1 BTC equals 100000000 sats. USD uses the IBIT API quote and rounds shares to the nearest whole number (half a share rounds up), returning the cash adjustment."
+    "es": "Convierte desde IBIT, BTC, satoshis (asset sats) o USD (asset usd). 1 BTC equivale a 100000000 sats. USD usa el valor estimado de IBIT (BTC por cuota por el precio de Bitcoin), no su precio de mercado, y puede devolver una cantidad fraccionaria de cuotas, sin redondear.",
+    "en": "Converts from IBIT, BTC, satoshis (asset sats) or USD (asset usd). 1 BTC equals 100000000 sats. USD uses the estimated value of IBIT (BTC per share times the Bitcoin price), not its market price, and can return a fractional number of shares, without rounding."
   },
   "toolAmountAr": {
     "es": "Cantidades no negativas; cero es válido. CEDEAR: solo enteros. Satoshis: solo dígitos, sin comas, puntos ni decimales; máximo 2100000000000000. BTC: punto decimal, hasta 8 decimales y máximo 21000000. IBIT, ARS, USD MEP y USD CCL: coma decimal, hasta 2 decimales y máximo 1000000000000. Sin separadores de miles.",
     "en": "Non-negative amounts; zero is valid. CEDEAR: whole numbers only. Satoshis: digits only, without commas, dots or decimals; maximum 2100000000000000. BTC: decimal point, up to 8 decimal places and maximum 21000000. IBIT, ARS, USD MEP and USD CCL: decimal comma, up to 2 decimal places and maximum 1000000000000. No thousands separators."
   },
   "toolAmountGlobal": {
-    "es": "Cantidades no negativas; cero es válido. IBIT y satoshis: solo enteros, sin separadores. Satoshis: máximo 2100000000000000. BTC: punto decimal, hasta 8 decimales y máximo 21000000. USD: punto decimal, hasta 2 decimales. IBIT y USD: máximo 1000000000000. Sin separadores de miles.",
-    "en": "Non-negative amounts; zero is valid. IBIT and satoshis: whole numbers only, without separators. Satoshis: maximum 2100000000000000. BTC: decimal point, up to 8 decimal places and maximum 21000000. USD: decimal point, up to 2 decimal places. IBIT and USD: maximum 1000000000000. No thousands separators."
+    "es": "Cantidades no negativas; cero es válido. Satoshis: solo enteros, sin separadores; máximo 2100000000000000. BTC: punto decimal, hasta 8 decimales y máximo 21000000. IBIT: punto decimal, hasta 6 decimales. USD: punto decimal, hasta 2 decimales. IBIT y USD: máximo 1000000000000. Sin separadores de miles.",
+    "en": "Non-negative amounts; zero is valid. Satoshis: whole numbers only, without separators; maximum 2100000000000000. BTC: decimal point, up to 8 decimal places and maximum 21000000. IBIT: decimal point, up to 6 decimal places. USD: decimal point, up to 2 decimal places. IBIT and USD: maximum 1000000000000. No thousands separators."
   },
   "toolCurrencyAr": {
     "es": "CEDEAR IBIT en ARS, IBITD en USD MEP e IBITC en USD CCL",
     "en": "IBIT CEDEARs in ARS, IBITD in USD MEP and IBITC in USD CCL"
   },
   "toolCurrencyGlobal": {
-    "es": "Cuotas de IBIT en USD, cotización de la API de Finnhub",
-    "en": "IBIT shares in USD, quoted by the Finnhub API"
+    "es": "Cuotas de IBIT en USD, valor estimado con el precio de Bitcoin de alternative.me",
+    "en": "IBIT shares in USD, estimated from the alternative.me Bitcoin price"
   },
   "pageTitleAr": {
     "es": "Calculadora CEDEAR IBIT a Bitcoin y satoshis | IBIT to BTC",
@@ -812,8 +820,8 @@
     "en": "How many IBIT shares equal one Bitcoin?"
   },
   "faqReverseAnswerGlobal": {
-    "es": "Elegí BTC como origen e ingresá 1. Dividimos ese BTC por los BTC por cuota del informe disponible. La cantidad de cuotas puede ser fraccionaria y se muestra como equivalencia teórica; al usar IBIT como origen, la calculadora trabaja con cuotas enteras.",
-    "en": "Choose BTC as the source and enter 1. We divide that BTC by the BTC per share from the available report. The share count can be fractional and is shown as a theoretical equivalent; when IBIT is the source, the calculator uses whole shares."
+    "es": "Elegí BTC como origen e ingresá 1. Dividimos ese BTC por los BTC por cuota del informe disponible. La cantidad de cuotas puede ser fraccionaria: es una equivalencia, no una orden de compra ni una conversión a Bitcoin real.",
+    "en": "Choose BTC as the source and enter 1. We divide that BTC by the BTC per share from the available report. The share count can be fractional: it is an equivalent, not a purchase order or a conversion into actual Bitcoin."
   },
   "faqCostQuestion": {
     "es": "¿Cómo calculo mi costo equivalente por Bitcoin?",
@@ -871,12 +879,12 @@
     "es": "También se ven afectadas las equivalencias entre CEDEAR y BTC o sats.",
     "en": "Equivalents between CEDEAR and BTC or sats are also affected."
   },
-  "ratioRefreshFailed": {
-    "es": "No pudimos volver a verificar el ratio de Comafi. Usamos {cedears} CEDEAR = {shares} IBIT, verificado por última vez el {checkedAt}. Esta relación sigue siendo aplicable mientras el emisor no publique un cambio. Si cambia, se ven afectados los cálculos que relacionan CEDEAR con IBIT, BTC o sats.",
-    "en": "We could not recheck the Comafi ratio. We use {cedears} CEDEAR = {shares} IBIT, last verified on {checkedAt}. This relationship remains applicable until the issuer publishes a change. A change affects calculations linking CEDEAR to IBIT, BTC or sats."
-  },
   "quoteRefreshFailed": {
     "es": "No pudimos volver a verificar la cotización de {asset} en {currency} con {provider}. Usamos {currency} {price}, consultada por última vez el {checkedAt}. Las conversiones que incluyen {currency} usan ese precio. La hora de consulta puede diferir de la hora de la operación bursátil.",
     "en": "We could not recheck the {asset} quote in {currency} with {provider}. We use {currency} {price}, last retrieved on {checkedAt}. Conversions involving {currency} use that price. Retrieval time may differ from the market trade time."
+  },
+  "estimateRefreshFailed": {
+    "es": "No pudimos actualizar el precio de Bitcoin con alternative.me. Usamos un valor estimado de IBIT de USD {price}, consultado por última vez el {checkedAt}. Las conversiones que incluyen USD usan ese valor.",
+    "en": "We could not refresh the Bitcoin price from alternative.me. We use an estimated IBIT value of USD {price}, last retrieved on {checkedAt}. Conversions involving USD use that value."
   }
 }

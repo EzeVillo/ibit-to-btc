@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import type { Rates } from './rates';
+import type { GlobalRates, Rates } from './rates';
 import { isGlobalRates } from './rates';
 import type { AnyRates } from './rates';
 import { decimalSeparator } from './market';
@@ -34,13 +34,17 @@ export const SATOSHIS_PER_BTC = new Decimal('100000000');
 export const MAX_SATS_AMOUNT = MAX_BTC_AMOUNT.mul(SATOSHIS_PER_BTC);
 export const BTC_DECIMAL_PLACES = 8;
 export const AMOUNT_DECIMAL_PLACES = 2;
+/** Brokers with fractional trading report up to six decimals per share. */
+export const IBIT_FRACTION_PLACES = 6;
 
 export function getMaxAmount(asset: Asset): Decimal {
   return asset === 'btc' ? MAX_BTC_AMOUNT : asset === 'sats' ? MAX_SATS_AMOUNT : MAX_AMOUNT;
 }
 
 export function inputDecimalPlaces(asset: Asset, market: Market = 'ar'): number {
-  return asset === 'cedear' || asset === 'sats' || (market === 'global' && asset === 'ibit') ? 0 : asset === 'btc' ? BTC_DECIMAL_PLACES : AMOUNT_DECIMAL_PLACES;
+  if (asset === 'cedear' || asset === 'sats') return 0;
+  if (asset === 'btc') return BTC_DECIMAL_PLACES;
+  return asset === 'ibit' && market === 'global' ? IBIT_FRACTION_PLACES : AMOUNT_DECIMAL_PLACES;
 }
 
 export function isCurrencyAsset(asset: Asset): asset is CurrencyAsset {
@@ -59,11 +63,11 @@ export function hasDisallowedSeparator(text: string, asset: Asset, market: Marke
 export function inputFormatHint(asset: Asset, market: Market = 'ar'): string {
   const t = translator(market);
   return t(asset === 'cedear' ? 'wholeCedearHint'
-    : asset === 'ibit' && market === 'global' ? 'wholeIbitHint'
+    : asset === 'ibit' && market === 'global' ? 'ibitHint'
     : asset === 'sats' ? 'satsHint' : asset === 'btc' ? 'btcHint' : market === 'ar' ? 'commaHint' : 'dotHint');
 }
 
-/** Source-specific input: whole CEDEAR and sats, dot for BTC, comma for other units. */
+/** Source-specific input: whole CEDEAR and sats, dot for BTC, the market's separator for other units. */
 export function getAmountInputRules(asset: Asset, market: Market = 'ar'): NumericInputRules {
   const t = translator(market);
   return {
@@ -72,7 +76,7 @@ export function getAmountInputRules(asset: Asset, market: Market = 'ar'): Numeri
     decimalPlaces: inputDecimalPlaces(asset, market),
     maximum: getMaxAmount(asset),
     separatorMessage: inputFormatHint(asset, market),
-    precisionMessage: t(asset === 'btc' ? 'precisionBtc' : 'precisionMoney'),
+    precisionMessage: t(asset === 'btc' ? 'precisionBtc' : asset === 'ibit' && market === 'global' ? 'precisionIbit' : 'precisionMoney'),
     maximumMessage: t(asset === 'btc' ? 'maximumBtc' : asset === 'sats' ? 'maximumSats' : 'maximumAmount'),
   };
 }
@@ -94,7 +98,6 @@ function validateAmount(amount: Decimal, asset: Asset, market: Market = 'ar'): v
   if (asset === 'sats' && !amount.isInteger()) {
     throw new Error(t('wholeSats'));
   }
-  if (market === 'global' && asset === 'ibit' && !amount.isInteger()) throw new Error(t('wholeIbitHint'));
   if (asset === 'btc' && amount.decimalPlaces() > BTC_DECIMAL_PLACES) {
     throw new Error(t('precisionBtc'));
   }
@@ -114,35 +117,16 @@ export function getMonetaryRounding(amount: Decimal, source: CurrencyAsset, rate
   };
 }
 
-export interface WholeUnitRounding {
-  unit: 'cedear' | 'ibit';
-  theoreticalUnits: Decimal;
-  units: Decimal;
-  total: Decimal;
-  difference: Decimal;
-  direction: 'up' | 'down' | 'exact';
-}
-
-export function getWholeUnitRounding(amount: Decimal, source: CurrencyAsset, rates: AnyRates): WholeUnitRounding {
-  if (!isGlobalRates(rates)) {
-    const rounding = getMonetaryRounding(amount, source, rates);
-    return { ...rounding, unit: 'cedear', units: rounding.cedears, theoreticalUnits: rounding.theoreticalCedears };
-  }
-  validateAmount(amount, source, 'global');
-  const quote = getCurrencyQuote(rates, source);
-  if (!quote) throw new Error(translator('global')('quoteMissing'));
-  const theoreticalUnits = amount.div(quote.price);
-  const units = theoreticalUnits.toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
-  const total = units.mul(quote.price);
-  return { unit: 'ibit', theoreticalUnits, units, total, difference: total.minus(amount),
-    direction: units.eq(theoreticalUnits) ? 'exact' : units.gt(theoreticalUnits) ? 'up' : 'down' };
+function usdPrice(rates: GlobalRates): string {
+  if (!rates.ibitUsd) throw new Error(translator('global')('quoteMissing'));
+  return rates.ibitUsd.price;
 }
 
 export function convert(amount: Decimal, source: Asset, rates: AnyRates): Amounts {
   if (isGlobalRates(rates)) {
     validateAmount(amount, source, 'global');
     const btcPerShare = new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding);
-    const ibit = source === 'usd' ? getWholeUnitRounding(amount, source, rates).units
+    const ibit = source === 'usd' ? amount.div(usdPrice(rates))
       : source === 'btc' ? amount.div(btcPerShare)
       : source === 'sats' ? amount.div(SATOSHIS_PER_BTC).div(btcPerShare) : amount;
     const btc = source === 'btc' ? amount : source === 'sats' ? amount.div(SATOSHIS_PER_BTC) : ibit.mul(btcPerShare);
@@ -178,10 +162,11 @@ export function inputAmount(amount: Decimal, asset: Asset, market: Market = 'ar'
 }
 
 export function formatAmount(amount: Decimal, asset: Asset, market: Market = 'ar'): { text: string; approximate: boolean } {
-  const places = asset === 'sats' ? 0 : asset === 'btc' ? BTC_DECIMAL_PLACES : AMOUNT_DECIMAL_PLACES;
+  const places = asset === 'cedear' ? AMOUNT_DECIMAL_PLACES : inputDecimalPlaces(asset, market);
   const rounded = amount.toDecimalPlaces(places);
   if (amount.gt(0) && rounded.isZero()) {
-    return { text: asset === 'sats' ? '< 1' : asset === 'btc' ? '< 0.00000001' : market === 'ar' ? '< 0,01' : '< 0.01', approximate: true };
+    const smallest = new Decimal(10).pow(-places).toFixed();
+    return { text: `< ${asset === 'btc' ? smallest : smallest.replace('.', decimalSeparator(market))}`, approximate: true };
   }
   const fixed = asset === 'btc' ? rounded.toFixed(BTC_DECIMAL_PLACES) : isCurrencyAsset(asset) ? rounded.toFixed(2) : rounded.toFixed();
   if (asset === 'btc' || asset === 'sats') return { text: fixed, approximate: !rounded.eq(amount) };

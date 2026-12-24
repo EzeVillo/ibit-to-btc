@@ -2,9 +2,9 @@ import '@fontsource-variable/sora';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import './style.css';
 import Decimal from 'decimal.js';
-import { assetsFor, convert, currenciesFor, formatAmount, getAmountInputRules, getCurrencyQuote, getMaxAmount, getWholeUnitRounding, inputAmount, inputDecimalPlaces, inputFormatHint, isCurrencyAsset, parseAmount } from './conversion';
+import { assetsFor, convert, currenciesFor, formatAmount, getAmountInputRules, getCurrencyQuote, getMaxAmount, getMonetaryRounding, inputAmount, inputDecimalPlaces, inputFormatHint, isCurrencyAsset, parseAmount } from './conversion';
 import type { Amounts, Asset } from './conversion';
-import { isGlobalRates } from './rates';
+import { GLOBAL_SOURCES, isGlobalRates } from './rates';
 import type { AnyRates } from './rates';
 import { requestRates, RatesLoadError } from './rates-client';
 import { ratesFailureMessage, ratesWarnings, sourceQuoteWarning } from './rates-feedback';
@@ -78,7 +78,7 @@ app.innerHTML = `
         <div class="results-panel" aria-busy="true">
           <div class="panel-heading"><span id="equivalences-heading" class="section-label">${t('equivalences')}</span><span class="result-caption">${t('automatic')}</span></div>
           <div id="results" class="results-grid"></div><div id="rounding-notice" class="rounding-notice" hidden></div>
-          <p class="currency-note">${t(market === 'ar' ? 'currencyNoteAr' : 'currencyNoteGlobal')}</p><p id="result-note" class="result-note">${t('sourceData')}</p>
+          <p class="currency-note">${market === 'ar' ? t('currencyNoteAr') : `${t('currencyNoteGlobal')} <a href="${GLOBAL_SOURCES.quotes}" target="_blank" rel="noopener noreferrer">${t('bitcoinPriceLink')}</a>`}</p><p id="result-note" class="result-note">${t('sourceData')}</p>
         </div>
       </div>
       <div class="data-bar"><span id="data-status" class="data-status">${t('loading')}</span><button id="refresh" class="refresh-button" type="button" aria-label="${t('refreshLabel')}">${icon('refresh')}<span>${t('refresh')}</span></button></div>
@@ -113,7 +113,7 @@ let loading = false;
 let lastRefresh = 0;
 let loadError: RatesLoadError | null = null;
 let announcementTimer: ReturnType<typeof setTimeout> | undefined;
-let sourceChangeAdjustment: { asset: 'cedear' | 'ibit' | 'btc' | 'sats'; from: Decimal; to: Decimal } | null = null;
+let sourceChangeAdjustment: { asset: 'cedear' | 'btc' | 'sats'; from: Decimal; to: Decimal } | null = null;
 let userEditedAmount = false;
 const averageCost = createAverageCostUI(app, market, analytics.averageCostUsed);
 
@@ -142,11 +142,11 @@ function render(): void {
   warningEl.hidden = warnings.length === 0;
   amounts = exactAmount !== null && rates && sourceAvailable && !validationError ? convert(exactAmount, source, rates) : null;
   roundingNoticeEl.hidden = true; roundingNoticeEl.textContent = '';
-  if (isCurrencyAsset(source) && amounts && exactAmount && rates) {
-    const rounding = getWholeUnitRounding(exactAmount, source, rates);
+  if (isCurrencyAsset(source) && amounts && exactAmount && rates && !isGlobalRates(rates)) {
+    const rounding = getMonetaryRounding(exactAmount, source, rates);
     if (rounding.direction !== 'exact') {
-      const units = format(rounding.units, rounding.unit).text;
-      const title = t('roundingUnits', { units, asset: info[rounding.unit].label, whole: t(rounding.units.eq(1) ? 'wholeOne' : 'wholeMany') });
+      const units = format(rounding.cedears, 'cedear').text;
+      const title = t('roundingUnits', { units, asset: info.cedear.label, whole: t(rounding.cedears.eq(1) ? 'wholeOne' : 'wholeMany') });
       const difference = t(rounding.difference.gt(0) ? 'needed' : 'leftover', { currency: info[source].unit, value: format(rounding.difference.abs(), source).text });
       const value = t('roundingValue', { currency: info[source].unit, value: format(rounding.total, source).text, difference });
       roundingNoticeEl.classList.toggle('rounding-up', rounding.direction === 'up');
@@ -208,7 +208,7 @@ function changeSource(next: Asset, focus = false): void {
   const converted = amounts?.[next]; sourceChangeAdjustment = null; validationError = ''; formatFeedback.hide();
   if (converted && converted.lte(getMaxAmount(next))) {
     exactAmount = converted.toDecimalPlaces(inputDecimalPlaces(next, market), Decimal.ROUND_HALF_UP);
-    if ((next === 'cedear' || next === 'btc' || next === 'sats' || (next === 'ibit' && market === 'global')) && !exactAmount.eq(converted)) sourceChangeAdjustment = { asset: next, from: converted, to: exactAmount };
+    if ((next === 'cedear' || next === 'btc' || next === 'sats') && !exactAmount.eq(converted)) sourceChangeAdjustment = { asset: next, from: converted, to: exactAmount };
     amountInput.value = inputAmount(exactAmount, next, market);
   } else {
     exactAmount = null; amountInput.value = '';
@@ -277,9 +277,9 @@ registerConversionTool(input => {
   const parsed = parseAmount(input.amount, next, market);
   if (!parsed || !rates) throw new Error(t('toolWait'));
   const converted = convert(parsed, next, rates);
-  const rounding = isCurrencyAsset(next) ? getWholeUnitRounding(parsed, next, rates) : null;
+  const rounding = isCurrencyAsset(next) && !isGlobalRates(rates) ? getMonetaryRounding(parsed, next, rates) : null;
   source = next; exactAmount = parsed; validationError = ''; sourceChangeAdjustment = null; formatFeedback.hide(); amountInput.value = inputAmount(parsed, next, market); render();
   return { market, origin: source, amount: parsed.toFixed(), equivalents: Object.fromEntries(assets.filter(asset => asset !== source).map(asset => [asset, converted[asset]?.toFixed() ?? null])), btcDataAsOf: rates.asOf,
     currencyReference: t(market === 'ar' ? 'toolCurrencyAr' : 'toolCurrencyGlobal'),
-    rounding: rounding ? { unit: rounding.unit, theoreticalUnits: rounding.theoreticalUnits.toFixed(), unitsUsed: rounding.units.toFixed(), ...(market === 'ar' ? { theoreticalCedears: rounding.theoreticalUnits.toFixed(), cedearsUsed: rounding.units.toFixed() } : {}), valueUsed: rounding.total.toFixed(), difference: rounding.difference.toFixed(), direction: rounding.direction } : null };
+    rounding: rounding ? { unit: 'cedear', theoreticalUnits: rounding.theoreticalCedears.toFixed(), unitsUsed: rounding.cedears.toFixed(), theoreticalCedears: rounding.theoreticalCedears.toFixed(), cedearsUsed: rounding.cedears.toFixed(), valueUsed: rounding.total.toFixed(), difference: rounding.difference.toFixed(), direction: rounding.direction } : null };
 }, market);

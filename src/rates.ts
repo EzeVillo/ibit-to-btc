@@ -2,6 +2,7 @@ import Decimal from 'decimal.js';
 
 Decimal.set({ precision: 50, rounding: Decimal.ROUND_HALF_UP });
 
+/** 'cedearRatio' is only read from snapshots stored while the ratio was fetched automatically. */
 export type RefreshFailure = 'holdings' | 'cedearRatio' | 'cedearArs' | 'cedearUsd' | 'cedearUsdCcl' | 'ibitUsd';
 
 interface SourceFreshness {
@@ -16,7 +17,6 @@ export interface Rates extends SourceFreshness {
   sharesOutstanding: string;
   cedearsPerShare: string;
   cedearRatio: string;
-  ratioFetchedAt?: string;
   cedearUsd: { price: string; fetchedAt: string } | null;
   cedearUsdCcl: { price: string; fetchedAt: string } | null;
   cedearArs: { price: string; fetchedAt: string } | null;
@@ -29,8 +29,9 @@ export interface GlobalRates extends SourceFreshness {
   fetchedAt: string;
   holdingsBtc: string;
   sharesOutstanding: string;
+  /** Estimated from the BTC per share and the Bitcoin price; quotedAt is the time of the Bitcoin price. */
   ibitUsd: { price: string; fetchedAt: string; quotedAt: string } | null;
-  quoteStatus: 'available' | 'unavailable' | 'not_configured';
+  quoteStatus: 'available' | 'unavailable';
   sources: { fund: string; holdings: string; quotes: string };
 }
 
@@ -50,8 +51,11 @@ export const SOURCES = {
 export const GLOBAL_SOURCES = {
   fund: SOURCES.fund,
   holdings: SOURCES.holdings,
-  quotes: 'https://finnhub.io/docs/api/quote',
+  quotes: 'https://alternative.me/crypto/',
 } as const;
+
+/** Only accepted so snapshots stored before the change of source remain readable until the next refresh. */
+const PREVIOUS_GLOBAL_QUOTES = 'https://finnhub.io/docs/api/quote';
 
 export function validateGlobalRates(value: unknown): GlobalRates {
   if (!value || typeof value !== 'object') throw new Error('Invalid fund data.');
@@ -69,10 +73,11 @@ export function validateGlobalRates(value: unknown): GlobalRates {
   }
   const perShare = new Decimal(data.holdingsBtc!).div(data.sharesOutstanding!);
   if (!perShare.gt(0) || perShare.gte(1)) throw new Error('Invalid IBIT equivalent.');
-  if (!data.sources || Object.entries(GLOBAL_SOURCES).some(([key, url]) => data.sources![key as keyof typeof GLOBAL_SOURCES] !== url)) {
+  if (!data.sources || data.sources.fund !== GLOBAL_SOURCES.fund || data.sources.holdings !== GLOBAL_SOURCES.holdings
+    || ![GLOBAL_SOURCES.quotes, PREVIOUS_GLOBAL_QUOTES].includes(data.sources.quotes)) {
     throw new Error('Unverified data source.');
   }
-  if (!['available', 'unavailable', 'not_configured'].includes(data.quoteStatus ?? '')) throw new Error('Invalid quote status.');
+  if (!['available', 'unavailable'].includes(data.quoteStatus ?? '')) throw new Error('Invalid quote status.');
   if (data.ibitUsd !== null) {
     const quote = data.ibitUsd;
     if (!quote || typeof quote.price !== 'string' || !/^\d+(?:\.\d+)?$/.test(quote.price)
@@ -99,7 +104,6 @@ export function validateRates(value: unknown): Rates {
   if ('market' in value && value.market !== 'ar') throw new Error('Datos de mercado argentino inválidos.');
   const data = value as Partial<Rates>;
   validateFreshness(data, ['holdings', 'cedearRatio', 'cedearArs', 'cedearUsd', 'cedearUsdCcl']);
-  if (data.ratioFetchedAt !== undefined && !validTimestamp(data.ratioFetchedAt)) throw new Error('Invalid ratio retrieval date.');
   if (typeof data.asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.asOf)
     || !Number.isFinite(Date.parse(`${data.asOf}T00:00:00Z`))
     || typeof data.fetchedAt !== 'string' || !Number.isFinite(Date.parse(data.fetchedAt))) {

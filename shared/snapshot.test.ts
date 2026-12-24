@@ -13,6 +13,8 @@ describe('stored rates snapshots', () => {
     const global = mergeSnapshot(old, null, { ...old.global!, ibitUsd: null, quoteStatus: 'unavailable' });
     expect(global.global!.ibitUsd).toEqual(old.global!.ibitUsd);
     expect(global.global!.quoteStatus).toBe('available');
+    const finnhub = { ...old, global: { ...old.global!, sources: { ...old.global!.sources, quotes: 'https://finnhub.io/docs/api/quote' } } };
+    expect(mergeSnapshot(finnhub, null, { ...old.global!, ibitUsd: null, quoteStatus: 'unavailable' }).global!.ibitUsd).toBeNull();
   });
   it('does not invent a market or quote on the first incomplete update', () => {
     const snapshot = mergeSnapshot(null, null, { ...fixture().global!, ibitUsd: null, quoteStatus: 'unavailable' });
@@ -22,7 +24,6 @@ describe('stored rates snapshots', () => {
   it('accepts legacy snapshots and validates optional source freshness metadata', () => {
     const old = fixture();
     expect(validateSnapshot(old)).toEqual(old);
-    expect(() => validateSnapshot({ ...old, ar: { ...old.ar, ratioFetchedAt: 'invalid' } })).toThrow();
     expect(() => validateSnapshot({ ...old, global: { ...old.global, holdingsFetchedAt: 'invalid' } })).toThrow();
     expect(() => validateSnapshot({ ...old, global: { ...old.global, refreshFailures: ['cedearRatio'] } })).toThrow();
   });

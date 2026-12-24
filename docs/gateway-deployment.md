@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-  Cron[Worker privado cada 15 min] --> Sources[Finnhub, iShares, Comafi y Data912]
+  Cron[Worker privado cada 15 min] --> Sources[alternative.me, iShares y Data912]
   Cron --> KV[Cloudflare KV: rates:v1]
   Browser[ibit.ezevillo.com] --> Gateway[Gateway público /api/rates]
   Gateway --> Cache[Caché de respuestas]
@@ -10,7 +10,7 @@ flowchart LR
   Coordinator --> KV
 ```
 
-El gateway sólo lee snapshots; no posee Finnhub ni credenciales administrativas
+El gateway sólo lee snapshots; no posee credenciales administrativas
 de KV. Las visitas y reintentos nunca disparan actualizaciones. El refresco sólo
 recibe eventos programados y conserva el snapshot cuando falla el ciclo.
 
@@ -23,9 +23,8 @@ posteriores. `RatesCoordinator` sólo se invoca mediante su binding privado.
 
 En una instalación nueva, crear KV con `npx wrangler kv namespace create RATES_KV`
 y configurar el mismo ID en ambos Workers. Para una carga manual de snapshot,
-configurar las variables de `.env.example`: cuenta, namespace, token KV limitado
-y Finnhub. El Worker programado usa un binding nativo y sólo requiere Finnhub;
-no necesita ese token REST. Nunca usar variables `VITE_` para claves privadas.
+configurar las variables de `.env.example`: cuenta, namespace y token KV
+limitado. El Worker programado usa un binding nativo y no necesita credenciales. Nunca usar variables `VITE_` para claves privadas.
 
 ## Gateway público
 
@@ -37,6 +36,9 @@ No se autoriza el portfolio ni otros subdominios.
 npm run gateway:test
 npm run gateway:deploy
 ```
+
+El workflow «Publicar IBIT en Cloudflare» también lo publica, antes que el Worker de
+actualización, cuando se ejecuta con `deploy_refresh` activado.
 
 La API queda en
 `https://ibit-rates-gateway.ezevillodev.workers.dev/api/rates`.
@@ -54,11 +56,49 @@ Para cargar datos reales manualmente con las credenciales locales configuradas:
 npm run refresh:cloudflare
 ```
 
-El cron privado está activado cada 15 minutos desde el 2026-11-03. El usuario
-cargó Finnhub sin compartir su valor; el proyecto anterior de Netlify quedó
-desactivado antes de habilitar el cron nuevo. El estado y las comprobaciones
+El cron privado está activado cada 15 minutos desde el 2026-11-03. El proyecto
+anterior de Netlify quedó desactivado antes de habilitar el cron nuevo. El estado y las comprobaciones
 del traslado están en [cloudflare-migration.md](cloudflare-migration.md).
 Las pruebas locales no acreditan acceso a proveedores ni CPU en Cloudflare Free.
+
+## Ratio del CEDEAR
+
+El sitio de Comafi responde con un CAPTCHA a las consultas automáticas, así que el
+ratio está cargado a mano en `server/cedear-ratio.ts`. Solo se toca cuando cambia;
+la página muestra la relación, sin fecha ni aviso de antigüedad.
+
+El workflow «Controlar ratio del CEDEAR» (`npm run ratio:check` en local) lo calcula de
+lunes a viernes a las 19:15 de Argentina, y otra vez a las 20:45 por si GitHub o los
+precios se demoran. Los CEDEAR operan [hasta las 18:00](https://www.byma.com.ar/mercado/horarios) y el cierre oficial de Wall Street es a
+las 17:00 o a las 18:00 según la época del año, así que a esa hora ya cerraron los dos:
+
+```text
+CCL = GGAL en pesos × 10 / GGAL en dólares
+CEDEAR por cuota = IBIT en dólares × CCL / CEDEAR de IBIT en pesos
+```
+
+Usa el último día en que cerraron ambos mercados, redondeado al entero, con precios de
+Yahoo Finance. Un solo cierre permite avisar el mismo día del cambio, a costa de alguna
+posible falsa alarma: en dos años de cierres dio entre 9,51 y 10,44. Si el ratio cargado
+pasara de 10:1 a 20:1 o más, las falsas alarmas serían más frecuentes.
+
+Las ruedas nocturnas de Nasdaq y NYSE Arca, vigentes desde el 6/12/2026, no cambian la
+cuenta: el cierre oficial sigue siendo la subasta de las 16:00 de Nueva York.
+
+Si el ratio no coincide, o si no puede leer los precios, abre un issue asignado al dueño
+del repositorio y la ejecución queda en verde. No repite un aviso que sigue abierto y lo
+cierra cuando el problema se resuelve. Solo falla la ejecución si no pudo completarse o
+no pudo gestionar el aviso. El control nunca cambia el ratio ni afecta a la página. GitHub
+desactiva los workflows programados de un repositorio público tras 60 días sin actividad;
+se reactivan desde Actions.
+
+Para actualizar el ratio:
+
+1. Copiar el ratio nuevo del [programa de Comafi](https://www.comafi.com.ar/custodiaglobal/Programas-CEDEARs-2483.note.aspx) en `CEDEAR_RATIO`.
+2. Hacer commit y push a `main`.
+3. Ejecutar el workflow «Publicar IBIT en Cloudflare» con `deploy_refresh` activado:
+   el push solo publica el frontend y el ratio lo escribe el Worker de actualización.
+   El valor nuevo aparece en el siguiente ciclo del cron.
 
 ## Caché y límites
 

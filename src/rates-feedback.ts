@@ -8,11 +8,9 @@ import { isGlobalRates } from './rates';
 import type { AnyRates } from './rates';
 import type { RatesFailure, RatesLoadError } from './rates-client';
 import { assetInfo } from './view';
-import { STALE_AFTER_MS } from '../shared/snapshot';
+import { BITCOIN_PRICE_MAX_AGE_MS, STALE_AFTER_MS } from '../shared/snapshot';
 import { localeFor } from './market';
 
-/** Comafi changes the ratio only with a public notice: a missed check is not news until it lasts days. */
-export const RATIO_STALE_AFTER_MS = 7 * 24 * 60 * 60_000;
 const ZONES: Record<Market, { timeZone: string; label: string }> = {
   ar: { timeZone: 'America/Argentina/Buenos_Aires', label: 'UTC-3' },
   global: { timeZone: 'UTC', label: 'UTC' },
@@ -52,28 +50,21 @@ export function ratesWarnings(rates: AnyRates | null, market: Market, error: Rat
     if (!isGlobalRates(rates)) warnings[warnings.length - 1] += ` ${t('holdingsCedearEffect')}`;
   }
   if (isStale(rates.asOf)) warnings.push(t('oldReport', { reportDate }));
-  if (!isGlobalRates(rates)) {
-    const ratioFetchedAt = rates.ratioFetchedAt ?? rates.fetchedAt;
-    if (Date.now() - Date.parse(ratioFetchedAt) > RATIO_STALE_AFTER_MS) {
-      const [cedears, shares] = rates.cedearRatio.split(':');
-      warnings.push(t('ratioRefreshFailed', { cedears, shares, checkedAt: checkedAt(ratioFetchedAt) }));
-    }
-  }
   const info = assetInfo(market);
   for (const currency of currenciesFor(market)) {
     const quote = getCurrencyQuote(rates, currency);
     const quoteKey = isGlobalRates(rates) ? 'ibitUsd' : currency === 'ars' ? 'cedearArs' : currency === 'usd' ? 'cedearUsd' : 'cedearUsdCcl';
     if (quote && (rates.refreshFailures?.includes(quoteKey) || outdated(quote.fetchedAt))) {
-      warnings.push(t('quoteRefreshFailed', {
-        asset: isGlobalRates(rates) ? 'IBIT' : `CEDEAR ${info[currency].subtitle}`,
-        currency: info[currency].label, price: formatAmount(new Decimal(quote.price), currency, market).text,
-        provider: isGlobalRates(rates) ? 'Finnhub' : 'Data912', checkedAt: checkedAt(quote.fetchedAt),
+      const price = formatAmount(new Decimal(quote.price), currency, market).text;
+      warnings.push(isGlobalRates(rates) ? t('estimateRefreshFailed', { price, checkedAt: checkedAt(quote.fetchedAt) }) : t('quoteRefreshFailed', {
+        asset: `CEDEAR ${info[currency].subtitle}`, currency: info[currency].label, price,
+        provider: 'Data912', checkedAt: checkedAt(quote.fetchedAt),
       }));
     }
   }
   if (isGlobalRates(rates)) {
     if (!rates.ibitUsd) warnings.push(t('globalQuoteUnavailable'));
-    else if (Date.now() - Date.parse(rates.ibitUsd.quotedAt) > 7 * 24 * 60 * 60 * 1000) warnings.push(t('oldQuote', { quotedAt: checkedAt(rates.ibitUsd.quotedAt) }));
+    else if (Date.parse(rates.ibitUsd.fetchedAt) - Date.parse(rates.ibitUsd.quotedAt) > BITCOIN_PRICE_MAX_AGE_MS) warnings.push(t('oldQuote', { quotedAt: checkedAt(rates.ibitUsd.quotedAt) }));
   } else {
     const missing = currenciesFor(market).filter(asset => !getCurrencyQuote(rates, asset));
     if (missing.length) warnings.push(t('partialQuotes', { currencies: missing.map(asset => info[asset].label).join(', ') }));

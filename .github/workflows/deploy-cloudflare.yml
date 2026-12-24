@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy_refresh:
-        description: Activar cron después de configurar Finnhub y detener el cron de Netlify
+        description: Publicar también el gateway y el Worker de actualización
         type: boolean
         default: false
 permissions:
@@ -43,4 +43,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: '4.148.0'
-          command: deploy --config refresh/wrangler.jsonc --env production
+          # El gateway valida las fuentes: tiene que aceptar los datos antes de que el Worker los escriba.
+          command: |
+            deploy --config gateway/wrangler.jsonc
+            deploy --config refresh/wrangler.jsonc --env production

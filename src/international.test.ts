@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
-import { assetsFor, convert, currenciesFor, formatAmount, getAmountInputRules, getWholeUnitRounding, inputAmount, parseAmount } from './conversion';
+import { assetsFor, convert, currenciesFor, formatAmount, getAmountInputRules, inputAmount, parseAmount } from './conversion';
 import { GLOBAL_SOURCES, validateGlobalRates } from './rates';
 import type { GlobalRates } from './rates';
 import { AverageCostModel, getCostUnit, parseAverageCost } from './average-cost';
@@ -22,31 +22,27 @@ describe('international market', () => {
     expect(assetsFor('global')).toEqual(['ibit', 'btc', 'sats', 'usd']); expect(currenciesFor('global')).toEqual(['usd']);
   });
   it.each([
-    ['0', '0', '0', 'exact'], ['24.99', '0', '-24.99', 'down'], ['25', '1', '25', 'up'],
-    ['74.99', '1', '-24.99', 'down'], ['75', '2', '25', 'up'], ['100', '2', '0', 'exact'],
-  ])('rounds USD %s to %s whole IBIT shares, with cash difference %s', (amount, shares, difference, direction) => {
+    ['0', '0'], ['10', '0.2'], ['24.99', '0.4998'], ['25', '0.5'], ['75', '1.5'], ['100', '2'],
+  ])('converts USD %s to %s IBIT shares, keeping fractions and the amount entered', (amount, shares) => {
     const result = convert(new Decimal(amount), 'usd', rates);
     expect(result.ibit!.eq(shares)).toBe(true); expect(result.btc!.eq(new Decimal(shares).mul('0.00056'))).toBe(true);
-    expect(result.usd!.eq(new Decimal(shares).mul(50))).toBe(true);
-    const rounded = getWholeUnitRounding(new Decimal(amount), 'usd', rates);
-    expect(rounded.unit).toBe('ibit'); expect(rounded.difference.eq(difference)).toBe(true); expect(rounded.direction).toBe(direction);
+    expect(result.usd!.eq(amount)).toBe(true);
     expect(result.cedear).toBeNull(); expect(result.ars).toBeNull(); expect(result.usd_ccl).toBeNull();
   });
-  it('preserves the exact threshold with high-precision prices', () => {
+  it('keeps fractional shares exact with high-precision prices', () => {
     const precise = { ...rates, ibitUsd: { ...rates.ibitUsd!, price: '43.68123456789' } };
-    const halfway = new Decimal(precise.ibitUsd.price).mul('1.5');
-    expect(convert(halfway, 'usd', precise).ibit!.eq(2)).toBe(true);
-    expect(convert(halfway.minus('0.0000000000001'), 'usd', precise).ibit!.eq(1)).toBe(true);
+    expect(convert(new Decimal(precise.ibitUsd.price).mul('1.5'), 'usd', precise).ibit!.eq('1.5')).toBe(true);
   });
   it.each([['ibit', '10'], ['btc', '0.0056'], ['sats', '560000'], ['usd', '500']] as const)('uses the share quote from %s', (asset, amount) => {
     const result = convert(new Decimal(amount), asset, rates);
     expect(result.ibit!.eq(10)).toBe(true); expect(result.btc!.eq('0.0056')).toBe(true); expect(result.sats!.eq(560000)).toBe(true); expect(result.usd!.eq(500)).toBe(true);
   });
-  it('shows theoretical fractional exposure from BTC, but IBIT inputs use whole shares', () => {
+  it('round-trips fractional shares between BTC and IBIT', () => {
     const result = convert(new Decimal('0.00084'), 'btc', rates);
     expect(result.ibit!.eq('1.5')).toBe(true); expect(result.btc!.eq('0.00084')).toBe(true);
-    expect(inputAmount(result.ibit!, 'ibit', 'global')).toBe('2');
-    expect(() => convert(new Decimal('1.5'), 'ibit', rates)).toThrow('whole IBIT');
+    expect(inputAmount(result.ibit!, 'ibit', 'global')).toBe('1.5');
+    expect(convert(new Decimal('1.5'), 'ibit', rates).btc!.eq('0.00084')).toBe(true);
+    expect(convert(new Decimal('0.000001'), 'ibit', rates).btc!.eq('0.00000000056')).toBe(true);
   });
   it('keeps fund conversions available without inventing a USD quote', () => {
     const partial: GlobalRates = { ...rates, ibitUsd: null, quoteStatus: 'unavailable' };
@@ -75,10 +71,12 @@ describe('localized numbers with the same strict validations', () => {
     for (const value of ['0,01', '0.000000001', '21000000.00000001', '-1', '1e3', '1 000']) expect(() => parseAmount(value, 'btc', market)).toThrow();
     expect(formatAmount(new Decimal('0.0056'), 'btc', market).text).toBe('0.00560000');
   });
-  it('requires integer IBIT globally, retaining fractional IBIT inputs in Argentina', () => {
-    expect(getAmountInputRules('ibit', 'global').separator).toBeNull();
-    expect(parseAmount('10', 'ibit', 'global')!.eq(10)).toBe(true);
-    for (const value of ['1.5', '1,5', '1.0', '1,000', '1.000']) expect(() => parseAmount(value, 'ibit', 'global')).toThrow('whole IBIT');
+  it('accepts up to six decimals for IBIT globally, retaining two with a comma in Argentina', () => {
+    expect(getAmountInputRules('ibit', 'global').separator).toBe('.');
+    for (const value of ['10', '12.5', '0.000001', '1.000']) expect(parseAmount(value, 'ibit', 'global')!.eq(value)).toBe(true);
+    for (const value of ['1,5', '1,000']) expect(() => parseAmount(value, 'ibit', 'global')).toThrow('decimal point');
+    expect(() => parseAmount('0.0000001', 'ibit', 'global')).toThrow('6 decimal');
+    expect(() => parseAmount('1,555', 'ibit', 'ar')).toThrow('2 decimales');
     expect(parseAmount('1,5', 'ibit', 'ar')!.eq('1.5')).toBe(true);
   });
   it.each(['-1', '+1', '1e3', '1E+3', '1 000', '1,000.50', '1.000,50', '1.2.3', '1.234', 'USD 1', 'NaN', 'Infinity', '1000000000001'])('rejects global USD %s without guessing or rounding the input', value => {
@@ -88,6 +86,10 @@ describe('localized numbers with the same strict validations', () => {
     expect(formatAmount(new Decimal('1234.5'), 'usd', 'global').text).toBe('1,234.50');
     expect(formatAmount(new Decimal('1234.5'), 'usd', 'ar').text).toBe('1.234,50');
     expect(formatAmount(new Decimal('0.001'), 'usd', 'global').text).toBe('< 0.01');
+    expect(formatAmount(new Decimal('1764.2857142'), 'ibit', 'global')).toEqual({ text: '1,764.285714', approximate: true });
+    expect(formatAmount(new Decimal('12.5'), 'ibit', 'global')).toEqual({ text: '12.5', approximate: false });
+    expect(formatAmount(new Decimal('0.0000001'), 'ibit', 'global').text).toBe('< 0.000001');
+    expect(formatAmount(new Decimal('1764.2857142'), 'ibit', 'ar').text).toBe('1.764,29');
     expect(formatAmount(new Decimal('100000000'), 'sats', 'global').text).toBe('100000000');
     expect(inputAmount(new Decimal('1234.5'), 'usd', 'global')).toBe('1234.5');
   });
@@ -128,7 +130,7 @@ describe('global average purchase cost and copy', () => {
     expect(translator('global')('clear')).toBe('Clear'); expect(translator('ar')('clear')).toBe('Limpiar');
     const markup = methodologyMarkup('global') + averageCostMarkup('global');
     expect(markup).not.toMatch(/CEDEAR|MEP|CCL|Comafi|ARS|Ingresá|Calculá|cotización/);
-    expect(markup).toContain('Finnhub'); expect(markup).toContain('Average price per IBIT share');
+    expect(markup).toContain('href="https://alternative.me/crypto/"'); expect(markup).toContain('Average price per IBIT share');
     expect(markup).not.toContain('price per BTC');
   });
 });
@@ -136,11 +138,13 @@ describe('global average purchase cost and copy', () => {
 describe('global response validation', () => {
   it('accepts a verified response and explicit missing-quote states', () => {
     expect(validateGlobalRates(rates)).toBe(rates);
-    expect(validateGlobalRates({ ...rates, ibitUsd: null, quoteStatus: 'not_configured' }).ibitUsd).toBeNull();
+    expect(validateGlobalRates({ ...rates, ibitUsd: null, quoteStatus: 'unavailable' }).ibitUsd).toBeNull();
+    const stored = { ...rates, sources: { ...GLOBAL_SOURCES, quotes: 'https://finnhub.io/docs/api/quote' } };
+    expect(validateGlobalRates(stored)).toBe(stored);
   });
   it.each([
     { market: 'ar' }, { asOf: '2026-02-31' }, { sharesOutstanding: '0' }, { holdingsBtc: 'NaN' },
-    { sources: { ...GLOBAL_SOURCES, quotes: 'https://untrusted.test/' } }, { ibitUsd: null }, { quoteStatus: 'unknown' },
+    { sources: { ...GLOBAL_SOURCES, quotes: 'https://untrusted.test/' } }, { ibitUsd: null }, { quoteStatus: 'not_configured' },
     { ibitUsd: { ...rates.ibitUsd!, price: '0' } }, { ibitUsd: { ...rates.ibitUsd!, quotedAt: '2026-10-07T17:00:00Z' } },
   ])('rejects invalid data %j', override => { expect(() => validateGlobalRates({ ...rates, ...override })).toThrow(); });
 });

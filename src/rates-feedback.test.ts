@@ -22,30 +22,19 @@ describe('actionable rates feedback', () => {
     expect(warnings).not.toContain('informe de iShares');
     expect(ratesWarnings({ ...data, cedearUsd: { price: '50', fetchedAt: data.fetchedAt } }, 'ar').join(' ')).not.toContain('volver a verificar');
   });
-  it('identifies a ratio unverified for a week independently of fresh report and prices, with its saved value and Argentine time', () => {
-    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-13T18:00:00Z'));
-    const fresh = '2026-10-13T18:00:00Z';
+  it('never warns about the age of the ratio, including failures stored while it was fetched automatically', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2028-10-06T18:00:00Z'));
+    const fresh = '2028-10-06T18:00:00Z';
     const quote = { price: '50', fetchedAt: fresh };
-    const warnings = ratesWarnings({ ...ar, asOf: fresh.slice(0, 10), fetchedAt: fresh, holdingsFetchedAt: fresh, ratioFetchedAt: ar.fetchedAt,
-      cedearRatio: '20:1', cedearsPerShare: '20', cedearArs: quote, cedearUsd: quote, cedearUsdCcl: quote }, 'ar');
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('20 CEDEAR = 1 IBIT');
-    expect(warnings[0]).toContain('emisor no publique un cambio');
-    expect(warnings[0]).toContain('6 de oct de 2026, 14:00 UTC-3');
+    const stored = { ...ar, asOf: fresh.slice(0, 10), fetchedAt: ar.fetchedAt, holdingsFetchedAt: fresh, ratioFetchedAt: ar.fetchedAt,
+      refreshFailures: ['cedearRatio' as const], cedearArs: quote, cedearUsd: quote, cedearUsdCcl: quote };
+    expect(ratesWarnings(stored, 'ar')).toEqual([]);
   });
-  it('tolerates failed ratio checks while the last verification is less than 7 days old', () => {
-    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-12T16:59:00Z'));
-    const fresh = '2026-10-12T16:59:00Z';
-    const quote = { price: '50', fetchedAt: fresh };
-    const warnings = ratesWarnings({ ...ar, asOf: fresh.slice(0, 10), fetchedAt: fresh, holdingsFetchedAt: fresh, ratioFetchedAt: ar.fetchedAt,
-      refreshFailures: ['cedearRatio'], cedearArs: quote, cedearUsd: quote, cedearUsdCcl: quote }, 'ar');
-    expect(warnings).toEqual([]);
-  });
-  it('uses the original report check when prices and the ratio were assembled more recently', () => {
+  it('uses the original report check when prices were assembled more recently', () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-06T18:00:00Z'));
     const quote = { price: '50', fetchedAt: '2026-10-06T18:00:00Z' };
     const warnings = ratesWarnings({ ...ar, fetchedAt: quote.fetchedAt, holdingsFetchedAt: ar.fetchedAt,
-      ratioFetchedAt: quote.fetchedAt, cedearArs: quote, cedearUsd: quote, cedearUsdCcl: quote }, 'ar');
+      cedearArs: quote, cedearUsd: quote, cedearUsdCcl: quote }, 'ar');
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('informe de iShares');
     expect(warnings[0]).toContain('0.00056000 BTC por IBIT');
@@ -82,10 +71,16 @@ describe('actionable rates feedback', () => {
     expect(warnings.join(' ')).toContain('más de 7 días');
     expect(warnings.join(' ')).toContain('USD CCL');
   });
-  it('keeps the timestamp warning for an old USD quote after a failed refresh', () => {
+  it('warns about a retained estimate, and about an old Bitcoin price even if the provider responded', () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-20T12:00:00Z'));
     const rates = { ...global, quoteStatus: 'available' as const, ibitUsd: { price: '50', fetchedAt: global.fetchedAt, quotedAt: global.fetchedAt } };
-    expect(ratesWarnings(rates, 'global', new RatesLoadError('network')).join(' ')).toContain('quote is more than 7 days old');
+    const retained = ratesWarnings(rates, 'global', new RatesLoadError('network')).join(' ');
+    expect(retained).toContain('could not refresh the Bitcoin price from alternative.me'); expect(retained).toContain('USD 50.00');
+    expect(retained).not.toContain('responded later');
+    const fetchedAt = new Date().toISOString();
+    const at = (quotedAt: string) => ratesWarnings({ ...rates, fetchedAt, ibitUsd: { price: '50', fetchedAt, quotedAt } }, 'global').join(' ');
+    expect(at('2026-10-20T10:59:00Z')).toContain('responded later');
+    expect(at('2026-10-20T11:50:00Z')).not.toContain('Bitcoin');
   });
   it('explains that entering values is allowed but results need source data', () => {
     expect(ratesWarnings(null, 'ar', new RatesLoadError('offline')).join(' ')).toContain('Podés ingresar');

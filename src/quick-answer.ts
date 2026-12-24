@@ -15,7 +15,7 @@ export function quickAnswer(rates: AnyRates, market: Market, date: string): stri
   const btcPerUnit = convert(new Decimal(1), unit, rates).btc;
   if (!perBitcoin?.gt(0) || !btcPerUnit?.gt(0)) return '';
   const t = translator(market);
-  const units = formatAmount(perBitcoin, unit, market).text;
+  const units = formatAmount(perBitcoin.toDecimalPlaces(2), unit, market).text;
   const btc = formatAmount(btcPerUnit, 'btc', market).text;
   return market === 'ar' ? t('quickAnswerAr', { date, cedears: units, btc }) : t('quickAnswerGlobal', { date, shares: units, btc });
 }

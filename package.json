@@ -13,6 +13,7 @@
     "test": "vitest run",
     "i18n:check": "node scripts/i18n-check.mjs",
     "i18n:review": "node scripts/i18n-check.mjs --review",
+    "ratio:check": "node scripts/check-cedear-ratio.mjs",
     "check:production": "node --env-file-if-exists=.env scripts/check-production.mjs",
     "verify": "npm test && npm run build && npm run gateway:test",
     "build:cloudflare": "node scripts/build-cloudflare.mjs",

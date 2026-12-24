@@ -17,10 +17,11 @@ describe('global input editing with the same native-event guard', () => {
     input.setSelectionRange(0, 2); expect(paste('1,000.50').defaultPrevented).toBe(true); expect(input.value).toBe('12');
     paste(' 1000.50 '); expect(input.value).toBe('1000.50');
   });
-  it('requires whole IBIT units, and restores invalid edits from keyboards without beforeinput', () => {
+  it('accepts fractional IBIT shares, and restores excess precision from keyboards without beforeinput', () => {
     const { input, insert } = setup('2', () => getAmountInputRules('ibit', 'global'));
-    expect(insert('.').defaultPrevented).toBe(true); expect(input.value).toBe('2');
-    input.value = '2.5'; input.dispatchEvent(new Event('input')); expect(input.value).toBe('2');
+    insert(','); insert('123456'); expect(input.value).toBe('2.123456');
+    expect(insert('7').defaultPrevented).toBe(true); expect(input.value).toBe('2.123456');
+    input.value = '2.1234567'; input.dispatchEvent(new Event('input')); expect(input.value).toBe('2.123456');
   });
 });
 

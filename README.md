@@ -27,8 +27,7 @@ VITE_RATES_API_URL=https://ibit-rates-gateway.ezevillodev.workers.dev/api/rates
 ```
 
 `npm run build:cloudflare` sets that domain, the root path and the public gateway.
-Credentials are configured separately: `FINNHUB_API_KEY` belongs only to the
-private refresh Worker or the development environment; never to VITE variables.
+None of the sources needs credentials.
 The public gateway holds KV and its coordinator, and in the browser it only
 authorizes the `https://ibit.ezevillo.com` origin.
 
@@ -38,14 +37,13 @@ file or rules to preserve previous URLs are generated.
 
 ## International quote and production setup
 
-The US price of IBIT comes from Finnhub's documented API: `GET https://finnhub.io/api/v1/quote?symbol=IBIT`. The `c` field holds the price per share; `t` holds the provider's timestamp. The quote date and the fetch time are kept separately. The price is not derived from the CEDEAR, the NAV or spot Bitcoin. The interface shows the source, the date in UTC and the 15-minute refresh; it doesn't promise real time.
+The USD value of IBIT is an estimate: BTC per share × Bitcoin price. BTC per share comes from the iShares report, and the Bitcoin price from the public [alternative.me](https://alternative.me/crypto/api/) API: `GET https://api.alternative.me/v2/ticker/bitcoin/`. It needs no key and its terms allow any use. Bitcoin always trades, so the value also changes while the stock market is closed. It isn't IBIT's market price: over a month of data the typical difference was 0.2%. The price date (`last_updated`) and the fetch time are kept separately. The interface links to the source and shows the date in UTC and the 15-minute refresh; it doesn't promise real time.
 
-1. Create a key on [Finnhub](https://finnhub.io/dashboard) with access to the IBIT quote and a plan that allows publishing the data on a public website.
-2. For development, copy `.env.example` to `.env`, set `FINNHUB_API_KEY` and run `npm run refresh:local` once. The development server only reads `work/rates-snapshot.json`; opening the page or retrying never queries the sources. **Never use `VITE_FINNHUB_API_KEY` or put a key in the code, HTML, browser or a public URL.** Authentication travels in the private `X-Finnhub-Token` header.
-3. Use `SITE_URL=https://ibit.ezevillo.com`; `npm run build:cloudflare` configures the domain and the gateway for production. Pages are always served from `/` and `/ar/`.
-4. Configure and deploy the gateway, load the first snapshot and set up the private task following [the deployment guide](docs/gateway-deployment.md) (in Spanish). `npm run refresh:cloudflare` is an explicit manual load, not a public endpoint.
-5. Run `npm run check:production` to check both markets through the gateway. The command doesn't query providers or need their credentials: it validates the snapshot, the quotes, their update times and the age of the US report and quote.
-6. For Cloudflare, run `npm test`, `npm run build:cloudflare`, `npm run gateway:test` and `npm run cloudflare:check`. Publish the frontend and roll out `refresh/worker.ts` separately, following the migration guide. The production build checks that the gateway URL is HTTPS and points directly at the gateway; it doesn't call Finnhub or depend on the providers being available.
+1. For development, copy `.env.example` to `.env` and run `npm run refresh:local` once. The development server only reads `work/rates-snapshot.json`; opening the page or retrying never queries the sources.
+2. Use `SITE_URL=https://ibit.ezevillo.com`; `npm run build:cloudflare` configures the domain and the gateway for production. Pages are always served from `/` and `/ar/`.
+3. Configure and deploy the gateway, load the first snapshot and set up the private task following [the deployment guide](docs/gateway-deployment.md) (in Spanish). `npm run refresh:cloudflare` is an explicit manual load, not a public endpoint.
+4. Run `npm run check:production` to check both markets through the gateway. The command doesn't query providers or need their credentials: it validates the snapshot, the quotes, their update times and the age of the US report and quote.
+5. For Cloudflare, run `npm test`, `npm run build:cloudflare`, `npm run gateway:test` and `npm run cloudflare:check`. Publish the frontend and roll out `refresh/worker.ts` separately, following the migration guide. The production build checks that the gateway URL is HTTPS and points directly at the gateway; it doesn't depend on the providers being available.
 
 `npm run build` generates its own HTML for `/` and `/ar/`, including language, title, description, introduction, FAQ, methodology, sources and links between versions. That content can be read without JavaScript; the interactive controls need it enabled. The static content and the app share their presentation functions and translation catalog. The local build carries `noindex`; `npm run build:cloudflare` explicitly turns on production mode, requires the domain and an HTTPS gateway, and generates a per-page canonical, `en`, `es-AR` and `x-default` alternates, a sitemap and robots.
 
@@ -58,20 +56,17 @@ The editable source is `design/og.html`; to regenerate the PNG, run
 Use `?market=ar` to export the Argentine card. The cards don't include
 quotes or amounts that could go stale.
 
-The gateway accepts `GET /api/rates?market=global` and `?market=ar`. Omitting `market` is the same as `ar`; other parameters, duplicate markets and write methods are rejected. Responses are cached per market, but a single private Durable Object coordinates reading the snapshot for both markets: 100 simultaneous uncached requests share a single KV read. The international quote doesn't depend on Comafi or Data912 succeeding. If there has never been a valid USD quote, that conversion is disabled; if there was one and its update fails, it's kept with its original timestamp and a staleness warning. Prices are never made up and their dates are not updated when they're reused.
+The gateway accepts `GET /api/rates?market=global` and `?market=ar`. Omitting `market` is the same as `ar`; other parameters, duplicate markets and write methods are rejected. Responses are cached per market, but a single private Durable Object coordinates reading the snapshot for both markets: 100 simultaneous uncached requests share a single KV read. The international quote doesn't depend on Data912 succeeding. If there has never been a valid USD quote, that conversion is disabled; if there was one and its update fails, it's kept with its original timestamp and a staleness warning. Prices are never made up and their dates are not updated when they're reused.
 
 ```text
 BTC_per_IBIT = fund_BTC / shares_outstanding
 From USD:
-theoretical_IBIT = USD / IBIT_price_USD
-IBIT_used = round to the nearest integer (0.5 rounds up)
-BTC = IBIT_used × BTC_per_IBIT
+IBIT = USD / IBIT_price_USD
+BTC = IBIT × BTC_per_IBIT
 sats = BTC × 100000000
-USD_used = IBIT_used × IBIT_price_USD
-Adjustment = USD_used - USD_entered
 ```
 
-From USD, every result uses whole shares, and when there's an adjustment the app shows how much is left over or missing. In the international version IBIT is also entered in whole units. Fractional equivalents obtained from BTC/sats are theoretical; when IBIT is chosen as the source, it's rounded to the nearest integer, explained and recalculated. Argentina keeps fractional IBIT input and rounds currencies to whole CEDEARs.
+The international version supports fractional shares: IBIT is entered and shown with up to six decimals, and USD is converted without rounding to whole shares. When the result includes a fraction, the app notes that trading it requires a broker that supports fractions. Argentina keeps IBIT input with up to two decimals and rounds currencies to whole CEDEARs, because CEDEARs trade in whole units.
 
 The international version uses a decimal point in USD and the average price; Argentina uses a comma. Inputs still don't allow thousands separators. Results are grouped according to each version (`1,234.50` / `1.234,50`). **BTC always uses a decimal point and eight decimals; sats have no grouping and no decimals.** Both versions keep the typing/pasting guard, limits and Decimal.js precision.
 
@@ -98,7 +93,7 @@ npm ci
 cp .env.example .env
 ```
 
-Set `FINNHUB_API_KEY` in `.env` with a [Finnhub](https://finnhub.io/dashboard) key that has access to IBIT. To use local data, leave `VITE_RATES_API_URL` empty. Then:
+To use local data, leave `VITE_RATES_API_URL` empty. Then:
 
 ```sh
 npm run refresh:local
@@ -117,7 +112,7 @@ npm run preview
 
 ## References and formulas
 
-- CEDEAR/IBIT ratio: Banco Comafi's program, fetched automatically.
+- CEDEAR/IBIT ratio: Banco Comafi's program, kept by hand in `server/cedear-ratio.ts`, because Comafi's site answers automated requests with a CAPTCHA. On weekdays, a workflow compares it with the ratio implied by closing prices. See [how to update it](docs/gateway-deployment.md#ratio-del-cedear) (in Spanish).
 - BTC per share: fund BTC / shares outstanding. Both come from the same dated iShares CSV; days are never mixed.
 - Satoshis: 1 BTC = 100000000 sats. Calculated directly from BTC, without fetching another quote.
 - ARS: latest reference price of the **IBIT** ticker (the CEDEAR in pesos).
@@ -154,8 +149,8 @@ The CEDEAR price of each ticker is used, without fetching a generic exchange rat
 ## Architecture
 
 - Frontend: Vite + TypeScript, semantic HTML and CSS. Fonts are hosted with the app.
-- Calculations: Decimal.js with 50 digits of precision. From currencies, rounding to whole IBIT shares in the international version or whole CEDEARs in Argentina affects every result. Any remaining visual rounding only affects presentation.
-- Private refresh set up for Cloudflare: `refresh/worker.ts`; only one active scheduler, every 15 minutes, with no public URL. It queries Finnhub, iShares, Comafi and Data912 once each, with no automatic retries. The iShares CSV is shared between markets.
+- Calculations: Decimal.js with 50 digits of precision. In Argentina, rounding currencies to whole CEDEARs affects every result; the international version doesn't round shares. Any remaining visual rounding only affects presentation.
+- Private refresh set up for Cloudflare: `refresh/worker.ts`; only one active scheduler, every 15 minutes, with no public URL. It queries alternative.me, iShares and Data912 once each, with no automatic retries. The iShares CSV is shared between markets.
 - Data: one validated snapshot for both markets in Cloudflare KV, keeping the last valid values and their dates.
 - Public API: a Cloudflare Worker, 30-second response cache, normalized parameters and a limit of 60 requests per minute per IP and Cloudflare location. CORS restricts browsers to the configured origin, but doesn't authenticate bots or clients without `Origin`.
 - Coordination: a SQLite-backed Durable Object, compatible with Workers Free, merges simultaneous KV reads across all instances and regions. Its cache persists across restarts; when KV fails it waits a minute before trying another read and keeps the previous valid snapshot.
@@ -212,7 +207,7 @@ Visits only read stored snapshots and never query providers.
 - The four sources of the international version and the seven of the Argentine one are chosen with cards on desktop and a native select on mobile, with the same options, descriptions and conversion rules. On mobile, the equivalents appear together below the amount, without highlighting any one; the explanation of the source comes after the results. A single editable field avoids recalculating while the user types in several inputs.
 - Each result offers "Use as source". When switching to ARS, USD MEP or USD CCL, rounding to whole CEDEARs is applied and the adjustment is shown only if the amount changes: when the equivalent is already whole, including zero, no warning appears. When leaving a currency, the already rounded number of CEDEARs is kept. When BTC is chosen, the equivalents are rounded to eight decimals, the adjustment is explained and the results are recalculated with the visible value. An equivalent above 21,000,000 BTC isn't used as input and shows an error.
 - The 0.5 threshold is evaluated with decimal precision. Amounts below half a CEDEAR round to zero and show the remainder; rounding up may require extra money, which is shown in the source currency.
-- International: whole IBIT and USD with a decimal point. Argentina: whole CEDEARs; IBIT, ARS, USD MEP and USD CCL with a decimal comma. BTC uses a decimal point in both input and results, with no thousands grouping, in both versions.
+- International: IBIT (up to six decimals) and USD (up to two) with a decimal point. Argentina: whole CEDEARs; IBIT, ARS, USD MEP and USD CCL with a decimal comma. BTC uses a decimal point in both input and results, with no thousands grouping, in both versions.
 - The amount and the average price set the keyboard according to the field's rules: numeric for integers and decimal for fractions, with English for a point and Argentine Spanish for a comma. If the device keyboard shows the other separator, a typed decimal key adapts to the field's format, also when `beforeinput` isn't cancelable or only `input` arrives. Complete values that are pasted, dragged, autofilled or sent by tools keep strict separator validation.
 - Each block keeps its own editing, errors, warnings and announcements. Typing, changing the source or clearing in the converter doesn't update the average price. The fund report updates both results but keeps the text and cursor of the fields, even while the keyboard is composing an input. The keyboard configuration only changes when the field's own rules change.
 - The amount and the average price validate the complete value when typing or pasting, taking the selected text into account. They block letters, signs, symbols, negatives, scientific notation, internal spaces, wrong or repeated separators in complete values, too many decimals and values above the maximum. Each rejection keeps the previous value and shows a specific message; digits are never extracted and invalid input is never rounded. Outer spaces of a pasted number are trimmed; pasting only spaces doesn't delete the selection. Both fields share the formatting rules with their validation functions.

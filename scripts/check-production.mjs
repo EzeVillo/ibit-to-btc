@@ -1,6 +1,6 @@
 import { ratesEndpoint } from '../src/rates-endpoint.ts';
 import { validateGlobalRates, validateRates } from '../src/rates.ts';
-import { STALE_AFTER_MS } from '../shared/snapshot.ts';
+import { BITCOIN_PRICE_MAX_AGE_MS, STALE_AFTER_MS } from '../shared/snapshot.ts';
 
 try {
   const endpoint = ratesEndpoint(process.env.VITE_RATES_API_URL);
@@ -17,9 +17,8 @@ try {
     if (Date.now() - Date.parse(`${data.asOf}T00:00:00Z`) > 7 * 86400_000) throw new Error('The fund report is older than 7 days.');
   }
   const [global, ar] = responses;
-  if (Date.now() - Date.parse(ar.ratioFetchedAt ?? ar.fetchedAt) > STALE_AFTER_MS) throw new Error('The Comafi ratio has not been checked in 30 minutes.');
-  if (!global.ibitUsd || Date.now() - Date.parse(global.ibitUsd.fetchedAt) > STALE_AFTER_MS) throw new Error('The stored IBIT USD quote is missing or was not refreshed.');
-  if (Date.now() - Date.parse(global.ibitUsd.quotedAt) > 7 * 86400_000) throw new Error('The IBIT USD quote is older than 7 days.');
+  if (!global.ibitUsd || Date.now() - Date.parse(global.ibitUsd.fetchedAt) > STALE_AFTER_MS) throw new Error('The stored IBIT USD estimate is missing or was not refreshed.');
+  if (Date.parse(global.ibitUsd.fetchedAt) - Date.parse(global.ibitUsd.quotedAt) > BITCOIN_PRICE_MAX_AGE_MS) throw new Error('The Bitcoin price was more than an hour old when retrieved.');
   for (const quote of [ar.cedearArs, ar.cedearUsd, ar.cedearUsdCcl]) {
     if (!quote || Date.now() - Date.parse(quote.fetchedAt) > STALE_AFTER_MS) throw new Error('Stored Argentine quotes are incomplete or were not refreshed.');
   }

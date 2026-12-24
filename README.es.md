@@ -26,9 +26,8 @@ SITE_URL=https://ibit.ezevillo.com
 VITE_RATES_API_URL=https://ibit-rates-gateway.ezevillodev.workers.dev/api/rates
 ```
 
-`npm run build:cloudflare` fija ese dominio, la raíz y el gateway público. Las
-credenciales se configuran por separado: `FINNHUB_API_KEY` sólo pertenece al
-Worker privado de refresco o al entorno de desarrollo; nunca a variables VITE.
+`npm run build:cloudflare` fija ese dominio, la raíz y el gateway público. Ninguna
+fuente necesita credenciales.
 El gateway público mantiene KV y su coordinador, y autoriza exclusivamente el
 origen `https://ibit.ezevillo.com` en el navegador.
 
@@ -38,14 +37,13 @@ genera un archivo de redirects ni reglas para conservar URLs anteriores.
 
 ## Cotización internacional y configuración de producción
 
-El precio estadounidense de IBIT se consulta en la API documentada de Finnhub: `GET https://finnhub.io/api/v1/quote?symbol=IBIT`. El campo `c` contiene el precio por cuota; `t` contiene el timestamp del proveedor. Se conservan por separado la fecha de cotización y la hora de consulta. No se deriva el precio del CEDEAR, del NAV ni de Bitcoin spot. La interfaz muestra la fuente, la fecha en UTC y la actualización de 15 minutos; no promete tiempo real.
+El valor de IBIT en USD es una estimación: BTC por cuota × precio de Bitcoin. Los BTC por cuota salen del informe de iShares y el precio de Bitcoin, de la API pública de [alternative.me](https://alternative.me/crypto/api/): `GET https://api.alternative.me/v2/ticker/bitcoin/`. No necesita clave y sus condiciones permiten cualquier uso. Como Bitcoin cotiza siempre, el valor también cambia con la bolsa cerrada. No es el precio de mercado de IBIT: en un mes de datos la diferencia típica fue de 0,2 %. Se conservan por separado la fecha del precio (`last_updated`) y la hora de consulta. La interfaz enlaza la fuente e indica la fecha en UTC y la actualización de 15 minutos; no promete tiempo real.
 
-1. Crear una clave en [Finnhub](https://finnhub.io/dashboard) con acceso a la cotización de IBIT y un plan adecuado para publicar los datos en una web pública.
-2. Para desarrollo, copiar `.env.example` a `.env`, configurar `FINNHUB_API_KEY` y ejecutar `npm run refresh:local` una vez. El servidor de desarrollo solo lee `work/rates-snapshot.json`; abrir la página o reintentar nunca consulta fuentes. **Nunca usar `VITE_FINNHUB_API_KEY` ni poner una clave en el código, HTML, navegador o URL pública.** La autenticación viaja en el header privado `X-Finnhub-Token`.
-3. Usar `SITE_URL=https://ibit.ezevillo.com`; `npm run build:cloudflare` configura el dominio y el gateway para producción. Las páginas se sirven siempre desde `/` y `/ar/`.
-4. Configurar y desplegar el gateway, cargar el primer snapshot y configurar la tarea privada siguiendo [la guía de despliegue](docs/gateway-deployment.md). `npm run refresh:cloudflare` es una carga manual explícita, no un endpoint público.
-5. Ejecutar `npm run check:production` para verificar ambos mercados a través del gateway. El comando no consulta proveedores ni necesita sus credenciales: valida el snapshot, las cotizaciones, sus horas de actualización y la antigüedad del informe/cotización estadounidense.
-6. Para Cloudflare, ejecutar `npm test`, `npm run build:cloudflare`, `npm run gateway:test` y `npm run cloudflare:check`. Publicar el frontend y coordinar por separado `refresh/worker.ts` según la guía de migración. El build de producción valida que la URL del gateway sea HTTPS y apunte directamente al gateway; no consume Finnhub ni depende de la disponibilidad de los proveedores.
+1. Para desarrollo, copiar `.env.example` a `.env` y ejecutar `npm run refresh:local` una vez. El servidor de desarrollo solo lee `work/rates-snapshot.json`; abrir la página o reintentar nunca consulta fuentes.
+2. Usar `SITE_URL=https://ibit.ezevillo.com`; `npm run build:cloudflare` configura el dominio y el gateway para producción. Las páginas se sirven siempre desde `/` y `/ar/`.
+3. Configurar y desplegar el gateway, cargar el primer snapshot y configurar la tarea privada siguiendo [la guía de despliegue](docs/gateway-deployment.md). `npm run refresh:cloudflare` es una carga manual explícita, no un endpoint público.
+4. Ejecutar `npm run check:production` para verificar ambos mercados a través del gateway. El comando no consulta proveedores ni necesita sus credenciales: valida el snapshot, las cotizaciones, sus horas de actualización y la antigüedad del informe/cotización estadounidense.
+5. Para Cloudflare, ejecutar `npm test`, `npm run build:cloudflare`, `npm run gateway:test` y `npm run cloudflare:check`. Publicar el frontend y coordinar por separado `refresh/worker.ts` según la guía de migración. El build de producción valida que la URL del gateway sea HTTPS y apunte directamente al gateway; no depende de la disponibilidad de los proveedores.
 
 `npm run build` genera HTML propio para `/` y `/ar/`, incluyendo idioma, título, descripción, introducción, preguntas frecuentes, metodología, fuentes y enlaces entre versiones. Ese contenido se puede leer sin JavaScript; los controles interactivos requieren activarlo. El contenido estático y la aplicación comparten sus funciones de presentación y catálogo de traducciones. El build local lleva `noindex`; `npm run build:cloudflare` activa explícitamente el modo de producción, exige el dominio y un gateway HTTPS y genera canonical por página, alternates `en`, `es-AR` y `x-default`, sitemap y robots.
 
@@ -58,20 +56,17 @@ La fuente editable está en `design/og.html`; para regenerar el PNG, ejecutar
 Usar `?market=ar` para exportar la portada argentina. Las portadas no incluyen
 cotizaciones ni cantidades que puedan quedar desactualizadas.
 
-El gateway admite `GET /api/rates?market=global` y `?market=ar`. Omitir `market` equivale a `ar`; otros parámetros, mercados duplicados y métodos de actualización se rechazan. Las respuestas se cachean por mercado, pero un único Durable Object privado coordina la lectura del snapshot de ambos mercados: 100 solicitudes simultáneas sin caché comparten una sola lectura de KV. La consulta internacional no depende del éxito de Comafi o Data912. Si nunca hubo una cotización USD válida se deshabilita esa conversión; si hubo una y su actualización falla se conserva con su timestamp original y un aviso de antigüedad. No se inventan precios ni se actualizan sus fechas al reutilizarlos.
+El gateway admite `GET /api/rates?market=global` y `?market=ar`. Omitir `market` equivale a `ar`; otros parámetros, mercados duplicados y métodos de actualización se rechazan. Las respuestas se cachean por mercado, pero un único Durable Object privado coordina la lectura del snapshot de ambos mercados: 100 solicitudes simultáneas sin caché comparten una sola lectura de KV. La consulta internacional no depende del éxito de Data912. Si nunca hubo una cotización USD válida se deshabilita esa conversión; si hubo una y su actualización falla se conserva con su timestamp original y un aviso de antigüedad. No se inventan precios ni se actualizan sus fechas al reutilizarlos.
 
 ```text
 BTC_por_IBIT = BTC_del_fondo / cuotas_en_circulación
 Desde USD:
-IBIT_teóricos = USD / precio_IBIT_USD
-IBIT_utilizados = redondear al entero más cercano (0,5 hacia arriba)
-BTC = IBIT_utilizados × BTC_por_IBIT
+IBIT = USD / precio_IBIT_USD
+BTC = IBIT × BTC_por_IBIT
 sats = BTC × 100000000
-USD_utilizados = IBIT_utilizados × precio_IBIT_USD
-Ajuste = USD_utilizados - USD_ingresados
 ```
 
-Desde USD, todos los resultados usan las cuotas enteras y se muestra cuánto sobra o falta cuando hay un ajuste. IBIT también se ingresa en unidades enteras en la internacional. Las equivalencias fraccionarias obtenidas desde BTC/sats son teóricas; al elegir IBIT como origen, se redondea al entero más cercano, se explica y se recalcula. En Argentina se mantienen las entradas fraccionarias de IBIT y el redondeo de monedas a CEDEAR enteros.
+La internacional admite fracciones de cuota: IBIT se ingresa y se muestra con hasta seis decimales, y USD se convierte sin redondear a cuotas enteras. Cuando el resultado incluye una fracción, se aclara que para operarla el broker tiene que admitir fracciones. En Argentina, IBIT se ingresa con hasta dos decimales y las monedas se redondean a CEDEAR enteros, porque los CEDEAR se operan en unidades enteras.
 
 La internacional usa punto decimal en USD y precio promedio; Argentina usa coma. Las entradas siguen sin permitir separadores de miles. Los resultados sí agrupan según cada versión (`1,234.50` / `1.234,50`). **BTC usa siempre punto decimal y ocho decimales; sats sigue sin agrupación y sin decimales.** Ambas versiones conservan el guard de escritura/pegado, límites y precisión de Decimal.js.
 
@@ -98,7 +93,7 @@ npm ci
 cp .env.example .env
 ```
 
-Configurar `FINNHUB_API_KEY` en `.env` con una clave de [Finnhub](https://finnhub.io/dashboard) que tenga acceso a IBIT. Para usar los datos locales, dejar `VITE_RATES_API_URL` vacío. Luego:
+Para usar los datos locales, dejar `VITE_RATES_API_URL` vacío. Luego:
 
 ```sh
 npm run refresh:local
@@ -117,7 +112,7 @@ npm run preview
 
 ## Referencias y fórmulas
 
-- Ratio CEDEAR/IBIT: programa de Banco Comafi, consultado automáticamente.
+- Ratio CEDEAR/IBIT: programa de Banco Comafi, cargado a mano en `server/cedear-ratio.ts`, porque el sitio de Comafi responde con un CAPTCHA a las consultas automáticas. De lunes a viernes, un workflow lo compara con el que surge de los precios de cierre. Ver [cómo actualizarlo](docs/gateway-deployment.md#ratio-del-cedear).
 - BTC por cuota: BTC del fondo / cuotas en circulación. Ambos salen del mismo CSV fechado de iShares; no se mezclan días.
 - Satoshis: 1 BTC = 100000000 sats. Se calculan directamente desde BTC, sin consultar otra cotización.
 - ARS: último precio de referencia de la especie **IBIT** (CEDEAR en pesos).
@@ -154,8 +149,8 @@ Se usa el precio del CEDEAR en cada especie, sin consultar un tipo de cambio gen
 ## Arquitectura
 
 - Frontend: Vite + TypeScript, HTML semántico y CSS. Tipografías alojadas con la aplicación.
-- Cálculos: Decimal.js con 50 dígitos de precisión. Desde monedas, el redondeo a IBIT enteros en la internacional o CEDEAR enteros en Argentina afecta todos los resultados. El redondeo visual restante solo afecta su presentación.
-- Actualización privada preparada para Cloudflare: `refresh/worker.ts`; Sólo un programador activo, cada 15 minutos, sin URL pública. Consulta Finnhub, iShares, Comafi y Data912 una vez cada uno, sin reintentos automáticos. El CSV de iShares se comparte entre mercados.
+- Cálculos: Decimal.js con 50 dígitos de precisión. En Argentina, el redondeo de monedas a CEDEAR enteros afecta todos los resultados; la internacional no redondea las cuotas. El redondeo visual restante solo afecta su presentación.
+- Actualización privada preparada para Cloudflare: `refresh/worker.ts`; Sólo un programador activo, cada 15 minutos, sin URL pública. Consulta alternative.me, iShares y Data912 una vez cada uno, sin reintentos automáticos. El CSV de iShares se comparte entre mercados.
 - Datos: un snapshot validado de ambos mercados en Cloudflare KV, conservando los últimos valores válidos y sus fechas.
 - API pública: Worker de Cloudflare, caché de respuestas de 30 segundos, parámetros normalizados y límite de 60 solicitudes por minuto por IP y ubicación de Cloudflare. CORS restringe navegadores al origen configurado, pero no autentica bots o clientes sin `Origin`.
 - Coordinación: un Durable Object con SQLite, compatible con Workers Free, une las lecturas simultáneas de KV entre todas las instancias y regiones. Su caché persiste entre reinicios; ante fallos de KV se espera un minuto antes de intentar otra lectura y se conserva el snapshot válido anterior.
@@ -212,7 +207,7 @@ Las visitas sólo leen snapshots guardados y nunca consultan proveedores.
 - Los cuatro orígenes de la internacional y los siete de Argentina se eligen con tarjetas en desktop y un select nativo en mobile, conservando las mismas opciones, descripciones y reglas de conversión. En mobile, las equivalencias aparecen juntas debajo de la cantidad, sin destacar una en particular; la explicación del origen queda después de los resultados. Un único campo editable evita recalcular mientras el usuario escribe en varias entradas.
 - Cada resultado ofrece “Usar como origen”. Al pasar a ARS, USD MEP o USD CCL, se aplica el redondeo a CEDEAR enteros y se muestra el ajuste solo si cambia la cantidad: cuando la equivalencia ya es entera, incluido cero, no aparece el aviso. Al salir de una moneda, se conserva la cantidad de CEDEAR ya redondeada. Al elegir BTC, las equivalencias se redondean a ocho decimales, se explica el ajuste y los resultados se recalculan con el valor visible. Una equivalencia superior a 21.000.000 BTC no se utiliza como entrada y muestra un error.
 - El umbral de 0,5 se evalúa con precisión decimal. Los montos menores a medio CEDEAR redondean a cero y muestran el sobrante; redondear hacia arriba puede requerir dinero adicional, que se indica en la moneda de origen.
-- Internacional: IBIT entero y USD con punto decimal. Argentina: CEDEAR entero; IBIT, ARS, USD MEP y USD CCL con coma decimal. BTC usa punto decimal tanto en la entrada como en los resultados, sin agrupación de miles, en ambas versiones.
+- Internacional: IBIT (hasta seis decimales) y USD (hasta dos) con punto decimal. Argentina: CEDEAR entero; IBIT, ARS, USD MEP y USD CCL con coma decimal. BTC usa punto decimal tanto en la entrada como en los resultados, sin agrupación de miles, en ambas versiones.
 - La cantidad y el precio promedio configuran el teclado según las reglas del campo: numérico para enteros y decimal para fracciones, con idioma inglés para punto y español argentino para coma. Si el teclado del dispositivo muestra el otro separador, una tecla decimal escrita se adapta al formato del campo, también cuando `beforeinput` no es cancelable o solo llega `input`. Los valores completos pegados, arrastrados, autocompletados o enviados por herramientas conservan la validación estricta del separador.
 - Cada bloque mantiene su propia edición, errores, avisos y anuncios. Escribir, cambiar de origen o limpiar en el conversor no actualiza el precio promedio. El informe del fondo actualiza ambos resultados, pero conserva el texto y el cursor de los campos, incluso mientras el teclado compone una entrada. La configuración del teclado solo se modifica cuando cambian las reglas del propio campo.
 - La cantidad y el precio promedio validan el valor completo al escribir o pegar, considerando el texto seleccionado. Bloquean letras, signos, símbolos, negativos, notación científica, espacios internos, separadores incorrectos en valores completos o repetidos, exceso de decimales y valores que superan el máximo. Cada rechazo conserva el valor anterior y muestra un mensaje específico; no se extraen dígitos ni se redondea una entrada inválida. Los espacios exteriores de un número pegado se recortan; pegar solo espacios no borra la selección. Los dos campos comparten las reglas de formato con sus funciones de validación.

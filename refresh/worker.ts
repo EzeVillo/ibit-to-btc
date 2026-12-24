@@ -3,13 +3,10 @@ import type { ExportedHandler, KVNamespace, ScheduledController } from '@cloudfl
 import { SNAPSHOT_KEY, validateSnapshot } from '../shared/snapshot.ts';
 
 interface Env {
-  FINNHUB_API_KEY: string;
   RATES_KV: KVNamespace;
 }
 
 export async function refresh(env: Env) {
-  const apiKey = env.FINNHUB_API_KEY?.trim();
-  if (!apiKey) throw new Error('FINNHUB_API_KEY is required for scheduled updates.');
   const result = await refreshRates({
     async read() {
       const value = await env.RATES_KV.get(SNAPSHOT_KEY, 'json');
@@ -18,7 +15,7 @@ export async function refresh(env: Env) {
     async write(snapshot) {
       await env.RATES_KV.put(SNAPSHOT_KEY, JSON.stringify(validateSnapshot(snapshot)));
     },
-  }, apiKey);
+  });
   console.log('Rates snapshot updated.', { arUpdated: result.arUpdated, globalUpdated: result.globalUpdated, quotesUpdated: result.quotesUpdated });
   const failures = { ar: result.snapshot.ar?.refreshFailures ?? [], global: result.snapshot.global?.refreshFailures ?? [] };
   if (failures.ar.length || failures.global.length || !result.arUpdated || !result.globalUpdated) {

@@ -1,0 +1,28 @@
+name: Controlar ratio del CEDEAR
+on:
+  schedule:
+    # Lunes a viernes, 19:15 y 20:45 en Argentina: BYMA y Wall Street ya cerraron, en cualquier época del año.
+    # La segunda cubre una demora de GitHub o de los precios.
+    - cron: '15 22 * * 1-5'
+    - cron: '45 23 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: cedear-ratio
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ratio:check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

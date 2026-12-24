@@ -18,7 +18,6 @@ const store = process.argv.includes('--cloudflare') ? cloudflareSnapshotStore() 
   },
 };
 try {
-  if (!process.env.FINNHUB_API_KEY?.trim()) throw new Error('Configure FINNHUB_API_KEY before refreshing rates.');
   const result = await refreshRates(store);
   console.log(`Snapshot updated: Argentina ${result.arUpdated ? 'updated' : 'retained'}, international ${result.globalUpdated ? 'updated' : 'retained'}.`);
 } catch (error) { console.error(error.message); process.exitCode = 1; }

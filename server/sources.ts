@@ -2,6 +2,7 @@ import Decimal from 'decimal.js';
 import { GLOBAL_SOURCES, SOURCES, validateGlobalRates, validateRates } from '../src/rates.ts';
 import type { AnyRates, GlobalRates, Rates, RefreshFailure } from '../src/rates.ts';
 import type { RatesSnapshot } from '../shared/snapshot.ts';
+import { manualCedearRatio } from './cedear-ratio.ts';
 
 /** Quoted CSV fields are necessary because issuer numbers contain commas. */
 function csvRows(csv: string): string[][] {
@@ -67,20 +68,6 @@ function readHoldings(request: Promise<string>, previous: AnyRates | undefined, 
       holdingsFetchedAt: previous.holdingsFetchedAt ?? previous.fetchedAt } : null, failures);
 }
 
-export function parseCedearRatio(html: string): Pick<Rates, 'cedearRatio' | 'cedearsPerShare'> {
-  const rows = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) ?? [];
-  for (const row of rows) {
-    const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)]
-      .map(match => match[1].replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim());
-    if (cells[0] !== 'ISHARES BITCOIN TRUST' || cells[5] !== 'IBIT' || cells[6] !== 'IBIT') continue;
-    const ratio = /^(\d+)\s*:\s*(\d+)$/.exec(cells[2]);
-    if (!ratio || Number(ratio[1]) <= 0 || Number(ratio[2]) <= 0
-      || new Decimal(ratio[1]).div(ratio[2]).gt('1000000000000000')) throw new Error('El ratio de Comafi no es válido.');
-    return { cedearRatio: `${ratio[1]}:${ratio[2]}`, cedearsPerShare: new Decimal(ratio[1]).div(ratio[2]).toFixed() };
-  }
-  throw new Error('No se encontró el programa de CEDEAR de IBIT en Comafi.');
-}
-
 async function getSource(url: string, extraHeaders: Record<string, string> = {}): Promise<string> {
   const response = await fetch(url, {
     headers: { Accept: 'text/csv, text/html;q=0.9, */*;q=0.5', ...extraHeaders },
@@ -94,28 +81,33 @@ async function getSource(url: string, extraHeaders: Record<string, string> = {})
   return content;
 }
 
-/** Finnhub /quote: c is the share price; t is the provider's Unix quote timestamp. */
-export function parseIbitQuote(value: unknown, fetchedAt: string): NonNullable<GlobalRates['ibitUsd']> {
-  if (!value || typeof value !== 'object') throw new Error('Invalid IBIT quote response.');
-  const quote = value as { c?: unknown; t?: unknown; error?: unknown };
-  if (quote.error || typeof quote.c !== 'number' || !Number.isFinite(quote.c) || quote.c <= 0 || quote.c > 1_000_000_000
-    || typeof quote.t !== 'number' || !Number.isSafeInteger(quote.t) || quote.t <= 0
-    || quote.t * 1000 > Date.parse(fetchedAt) + 5 * 60_000) throw new Error('Invalid IBIT price or timestamp.');
-  const quotedAt = new Date(quote.t * 1000).toISOString();
-  return { price: new Decimal(quote.c).toFixed(), fetchedAt, quotedAt };
+/** Updated every 5 minutes. No key; the terms allow any use of the data. */
+export const BITCOIN_PRICE_URL = 'https://api.alternative.me/v2/ticker/bitcoin/';
+
+/** last_updated is the provider's Unix timestamp for the price. */
+export function parseBitcoinPrice(value: unknown, fetchedAt: string): { price: Decimal; quotedAt: string } {
+  const bitcoin = (value as { data?: Record<string, { symbol?: unknown; last_updated?: unknown; quotes?: { USD?: { price?: unknown } } }> } | null)?.data?.['1'];
+  const price = bitcoin?.quotes?.USD?.price;
+  const updated = bitcoin?.last_updated;
+  if (bitcoin?.symbol !== 'BTC' || typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || price > 1_000_000_000
+    || typeof updated !== 'number' || !Number.isSafeInteger(updated) || updated <= 0
+    || updated * 1000 > Date.parse(fetchedAt) + 5 * 60_000) throw new Error('Invalid Bitcoin price or timestamp.');
+  return { price: new Decimal(price), quotedAt: new Date(updated * 1000).toISOString() };
 }
 
-export async function fetchGlobalRates(holdingsRequest = getSource(GLOBAL_SOURCES.holdings), apiKey = process.env.FINNHUB_API_KEY?.trim(), previous?: GlobalRates): Promise<GlobalRates> {
+/** IBIT in USD is estimated as BTC per share × Bitcoin price, so it also moves while the stock market is closed. */
+export async function fetchGlobalRates(holdingsRequest = getSource(GLOBAL_SOURCES.holdings), previous?: GlobalRates): Promise<GlobalRates> {
   const refreshFailures: RefreshFailure[] = [];
-  // Only fixed sources and symbol. Secrets are sent in a server-side header, never in public URLs.
-  const quoteRequest = apiKey
-    ? getSource('https://finnhub.io/api/v1/quote?symbol=IBIT', { Accept: 'application/json', 'X-Finnhub-Token': apiKey })
-      .then(body => parseIbitQuote(JSON.parse(body), new Date().toISOString())).catch(() => null)
-    : Promise.resolve(null);
-  const [holdings, ibitUsd] = await Promise.all([readHoldings(holdingsRequest, previous, refreshFailures), quoteRequest]);
-  if (!ibitUsd && apiKey) refreshFailures.push('ibitUsd');
+  const priceRequest = getSource(BITCOIN_PRICE_URL, { Accept: 'application/json' }).then(body => {
+    const fetchedAt = new Date().toISOString();
+    return { ...parseBitcoinPrice(JSON.parse(body), fetchedAt), fetchedAt };
+  }).catch(() => null);
+  const [holdings, bitcoin] = await Promise.all([readHoldings(holdingsRequest, previous, refreshFailures), priceRequest]);
+  if (!bitcoin) refreshFailures.push('ibitUsd');
+  const ibitUsd = bitcoin && { price: bitcoin.price.mul(holdings.holdingsBtc).div(holdings.sharesOutstanding).toDecimalPlaces(8).toFixed(),
+    fetchedAt: bitcoin.fetchedAt, quotedAt: bitcoin.quotedAt };
   return validateGlobalRates({ ...holdings, market: 'global', ibitUsd, refreshFailures,
-    quoteStatus: ibitUsd ? 'available' : apiKey ? 'unavailable' : 'not_configured',
+    quoteStatus: ibitUsd ? 'available' : 'unavailable',
     fetchedAt: holdings.holdingsFetchedAt, sources: GLOBAL_SOURCES });
 }
 
@@ -132,28 +124,25 @@ export function parseQuotes(value: unknown, fetchedAt: string): Pick<Rates, 'ced
 
 export async function fetchRates(holdingsRequest = getSource(SOURCES.holdings), previous?: Rates): Promise<Rates> {
   const refreshFailures: RefreshFailure[] = [];
-  const [holdings, cedear, quotes] = await Promise.all([
+  const [holdings, quotes] = await Promise.all([
     readHoldings(holdingsRequest, previous, refreshFailures),
-    retainSource('cedearRatio', getSource(SOURCES.cedear).then(html => ({ ...parseCedearRatio(html), ratioFetchedAt: new Date().toISOString() })),
-      previous ? { cedearRatio: previous.cedearRatio, cedearsPerShare: previous.cedearsPerShare,
-        ratioFetchedAt: previous.ratioFetchedAt ?? previous.fetchedAt } : null, refreshFailures),
     getSource(SOURCES.quotes).then(text => parseQuotes(JSON.parse(text), new Date().toISOString()))
       .catch(() => ({ cedearUsd: null, cedearUsdCcl: null, cedearArs: null })),
   ]);
   for (const key of ['cedearArs', 'cedearUsd', 'cedearUsdCcl'] as const) if (!quotes[key]) refreshFailures.push(key);
   return validateRates({
     ...holdings,
-    ...cedear,
+    ...manualCedearRatio(),
     ...quotes,
     refreshFailures,
-    fetchedAt: Date.parse(holdings.holdingsFetchedAt) <= Date.parse(cedear.ratioFetchedAt) ? holdings.holdingsFetchedAt : cedear.ratioFetchedAt,
+    fetchedAt: holdings.holdingsFetchedAt,
     sources: SOURCES,
   });
 }
 
-/** A scheduled cycle queries each of the four providers once; failures stay isolated by market. */
-export async function collectRates(apiKey = process.env.FINNHUB_API_KEY?.trim(), previous?: RatesSnapshot | null) {
+/** A scheduled cycle queries each of the three providers once; failures stay isolated by market. */
+export async function collectRates(previous?: RatesSnapshot | null) {
   const holdings = getSource(SOURCES.holdings);
-  const [ar, global] = await Promise.allSettled([fetchRates(holdings, previous?.ar ?? undefined), fetchGlobalRates(holdings, apiKey, previous?.global ?? undefined)]);
+  const [ar, global] = await Promise.allSettled([fetchRates(holdings, previous?.ar ?? undefined), fetchGlobalRates(holdings, previous?.global ?? undefined)]);
   return { ar, global };
 }

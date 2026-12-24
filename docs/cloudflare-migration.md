@@ -79,15 +79,17 @@ fechas originales de cada fuente que no pudo actualizarse.
 
 Desde el 2026-11-23, el lector CSV admite campos entre comillas con saltos de
 línea, incluidas las notas legales de iShares. Cada mercado conserva
-`holdingsFetchedAt`; Argentina también conserva `ratioFetchedAt`. Las
-cotizaciones mantienen su propio `fetchedAt` y Finnhub además `quotedAt`.
+`holdingsFetchedAt`. Las
+cotizaciones mantienen su propio `fetchedAt` y el valor estimado de IBIT
+además `quotedAt`, la hora del precio de Bitcoin.
 Los snapshots anteriores siguen siendo válidos y usan su fecha original como
 referencia hasta una nueva verificación exitosa.
 
-El refresco retiene por separado el informe, el ratio y cada precio. Un fallo
-de Comafi o iShares permite actualizar las otras fuentes. `refreshFailures`
+El refresco retiene por separado el informe y cada precio. Un fallo de una
+fuente permite actualizar las otras. El ratio del CEDEAR se carga a mano
+(ver [gateway-deployment.md](gateway-deployment.md#ratio-del-cedear)). `refreshFailures`
 identifica los datos que fallaron en el último ciclo y se limpia al recuperarse.
-El `fetchedAt` general conserva la fecha más antigua de las fuentes esenciales
-del mercado. Los avisos detallan proveedor, valor retenido, última verificación
+El `fetchedAt` general conserva la fecha en que se consultó el informe del fondo
+para ese mercado. Los avisos detallan proveedor, valor retenido, última verificación
 y efecto en las conversiones. La fecha del informe y la de una cotización
 bursátil se distinguen de la hora de consulta al proveedor.

@@ -262,6 +262,31 @@ for (const market of ['ar', 'global'] as const) {
   }
 }
 
+it('converts fractional IBIT shares and USD amounts in the international version without a rounding notice', async () => {
+  await boot('global');
+  const result = (asset: Asset) => document.querySelector(`[data-result="${asset}"] output`)!.textContent;
+  enter(amount(), '12.5');
+  expect([result('btc'), result('sats'), result('usd')]).toEqual(['0.00700000', '700000', '625.00']);
+  expect(field('result-note').textContent).toContain('supports fractions');
+  selectSource('usd', false); enter(amount(), '10');
+  expect([result('ibit'), result('btc')]).toEqual(['0.2', '0.00011200']);
+  expect(field('rounding-notice').hidden).toBe(true);
+  selectSource('ibit', false);
+  expect(amount().value).toBe('0.2'); expect(field('rounding-notice').hidden).toBe(true);
+  const execute = registerTool.mock.calls[0][0] as (input: unknown) => unknown;
+  expect(execute({ asset: 'usd', amount: '10' })).toMatchObject({ equivalents: { ibit: '0.2' }, rounding: null });
+});
+
+it('still rounds Argentine currency amounts to whole CEDEARs and shows the ratio without a date', async () => {
+  requestRates.mockReset();
+  await boot('ar');
+  selectSource('ars', false); enter(amount(), '80');
+  expect(document.querySelector('[data-result="cedear"] output')!.textContent).toBe('2');
+  expect(field('rounding-notice').hidden).toBe(false);
+  expect(field('rounding-notice').textContent).toContain('2 CEDEAR');
+  expect(field('cedear-method').textContent).toBe('10 CEDEAR = 1 IBIT, según el programa de CEDEAR de Comafi.');
+});
+
 it('starts a fresh market state after international -> Argentina -> international navigation', async () => {
   for (const market of ['global', 'ar', 'global', 'ar'] as const) {
     await boot(market, true);
@@ -272,4 +297,9 @@ it('starts a fresh market state after international -> Argentina -> internationa
     enter(price(), market === 'ar' ? '4,37' : '43.68');
     enter(amount(), '12');
   }
+});
+
+it.each([['global', 'https://alternative.me/crypto/'], ['ar', undefined]] as const)('credits the Bitcoin price next to the USD note only where it is used: %s', async (market, href) => {
+  await boot(market);
+  expect(document.querySelector<HTMLAnchorElement>('.currency-note a')?.href).toBe(href);
 });

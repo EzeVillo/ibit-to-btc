@@ -1,9 +1,8 @@
 name: Controlar ratio del CEDEAR
 on:
   schedule:
-    # Lunes a viernes, 19:15 y 20:45 en Argentina: BYMA y Wall Street ya cerraron, en cualquier época del año.
-    # La segunda cubre una demora de GitHub o de los precios.
-    - cron: '15 22 * * 1-5'
+    # Lunes a viernes a las 20:45 en Argentina, como segundo control del día.
+    # El de las 19:15 lo inicia Cloudflare (ratio-check/worker.ts), que además evita que GitHub desactive este horario.
     - cron: '45 23 * * 1-5'
   workflow_dispatch:
 permissions:

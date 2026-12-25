@@ -8,6 +8,10 @@ on:
         description: Publicar también el gateway y el Worker de actualización
         type: boolean
         default: false
+      deploy_ratio_check:
+        description: Publicar también el Worker que inicia el control del ratio
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -47,3 +51,10 @@ jobs:
           command: |
             deploy --config gateway/wrangler.jsonc
             deploy --config refresh/wrangler.jsonc --env production
+      - uses: cloudflare/wrangler-action@v3
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_ratio_check }}
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.148.0'
+          command: deploy --config ratio-check/wrangler.jsonc

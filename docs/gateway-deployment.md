@@ -68,8 +68,8 @@ ratio está cargado a mano en `server/cedear-ratio.ts`. Solo se toca cuando camb
 la página muestra la relación, sin fecha ni aviso de antigüedad.
 
 El workflow «Controlar ratio del CEDEAR» (`npm run ratio:check` en local) lo calcula de
-lunes a viernes a las 19:15 de Argentina, y otra vez a las 20:45 por si GitHub o los
-precios se demoran. Los CEDEAR operan [hasta las 18:00](https://www.byma.com.ar/mercado/horarios) y el cierre oficial de Wall Street es a
+lunes a viernes dos veces: a las 19:15 de Argentina lo inicia el Worker `ibit-ratio-check`
+y a las 20:45 el horario del propio workflow, por si algo falla o los precios se demoran. Los CEDEAR operan [hasta las 18:00](https://www.byma.com.ar/mercado/horarios) y el cierre oficial de Wall Street es a
 las 17:00 o a las 18:00 según la época del año, así que a esa hora ya cerraron los dos:
 
 ```text
@@ -88,9 +88,19 @@ cuenta: el cierre oficial sigue siendo la subasta de las 16:00 de Nueva York.
 Si el ratio no coincide, o si no puede leer los precios, abre un issue asignado al dueño
 del repositorio y la ejecución queda en verde. No repite un aviso que sigue abierto y lo
 cierra cuando el problema se resuelve. Solo falla la ejecución si no pudo completarse o
-no pudo gestionar el aviso. El control nunca cambia el ratio ni afecta a la página. GitHub
-desactiva los workflows programados de un repositorio público tras 60 días sin actividad;
-se reactivan desde Actions.
+no pudo gestionar el aviso. El control nunca cambia el ratio ni afecta a la página.
+
+GitHub desactiva los workflows programados de un repositorio público tras 60 días sin
+actividad. Por eso `ibit-ratio-check` (`ratio-check/worker.ts`) lo habilita antes de
+iniciarlo. No comparte código, horario ni credenciales con el Worker de precios.
+
+Usa el secreto `GITHUB_ACTIONS_TOKEN`: un token *fine-grained* de GitHub limitado a este
+repositorio, con permiso «Actions: Read and write» y sin vencimiento. En el panel de
+Cloudflare hay que cargarlo como **Secret**: una variable de tipo «Text» se borra en la
+siguiente publicación. Si falta o deja de servir, la ejecución figura como fallida en
+Cloudflare y continúa el control de las 20:45, sujeto a los 60 días.
+
+Para publicarlo, ejecutar «Publicar IBIT en Cloudflare» con `deploy_ratio_check` activado.
 
 Para actualizar el ratio:
 

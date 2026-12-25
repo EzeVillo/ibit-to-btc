@@ -17,7 +17,7 @@
     "check:production": "node --env-file-if-exists=.env scripts/check-production.mjs",
     "verify": "npm test && npm run build && npm run gateway:test",
     "build:cloudflare": "node scripts/build-cloudflare.mjs",
-    "cloudflare:check": "wrangler deploy --dry-run --outdir work/frontend-build && tsc --noEmit -p refresh/tsconfig.json && wrangler deploy --dry-run --config refresh/wrangler.jsonc --env production --outdir ../work/refresh-build",
+    "cloudflare:check": "wrangler deploy --dry-run --outdir work/frontend-build && tsc --noEmit -p refresh/tsconfig.json && wrangler deploy --dry-run --config refresh/wrangler.jsonc --env production --outdir ../work/refresh-build && tsc --noEmit -p ratio-check/tsconfig.json && wrangler deploy --dry-run --config ratio-check/wrangler.jsonc --outdir ../work/ratio-check-build",
     "cloudflare:deploy": "wrangler deploy",
     "refresh:test": "node scripts/test-refresh-runtime.mjs",
     "refresh:local": "node --env-file-if-exists=.env scripts/refresh-rates.mjs",

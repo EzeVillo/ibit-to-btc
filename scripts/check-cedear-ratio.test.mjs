@@ -18,6 +18,12 @@ describe('closing prices', () => {
     expect([...closes(chart(1, null, 3, 4), now)]).toEqual([[days[0], 1], [days[2], 3], [days[3], 4]]);
     expect([...closes(chart(1, 2, 3, 4), Date.parse('2026-12-23T20:30:00Z')).keys()]).toEqual(days.slice(0, 3));
   });
+  it('fills an empty latest close with the last price of that session', () => {
+    const data = chart(1, null, 3, null);
+    Object.assign(data.chart.result[0].meta, { regularMarketPrice: 5, regularMarketTime: Date.parse('2026-12-23T20:59:00Z') / 1000 });
+    expect([...closes(data, now)]).toEqual([[days[0], 1], [days[2], 3], [days[3], 5]]);
+    expect([...closes(data, Date.parse('2026-12-23T20:30:00Z')).keys()]).toEqual([days[0], days[2]]);
+  });
 });
 
 describe('ratio from closes', () => {

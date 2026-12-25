@@ -18,14 +18,19 @@ export const TITLES = {
 };
 const BOT = 'github-actions[bot]';
 
-/** Closing price by date, leaving out a session that has not finished. */
+/**
+ * Closing price by date, leaving out a session that has not finished. Yahoo sometimes leaves the latest close
+ * empty for hours; the last price of that same session replaces it, so a change is still reported that day.
+ */
 export function closes(chart, now = Date.now()) {
   const { meta, timestamp, indicators } = chart.chart.result[0];
   const session = meta.currentTradingPeriod.regular;
-  const prices = indicators.quote[0].close;
+  const date = seconds => new Date(seconds * 1000).toISOString().slice(0, 10);
   return new Map(timestamp.flatMap((seconds, index) => {
     const open = seconds >= session.start && now < session.end * 1000;
-    return prices[index] > 0 && !open ? [[new Date(seconds * 1000).toISOString().slice(0, 10), prices[index]]] : [];
+    const isLatest = meta.regularMarketTime > 0 && date(meta.regularMarketTime) === date(seconds);
+    const price = indicators.quote[0].close[index] ?? (isLatest ? meta.regularMarketPrice : null);
+    return price > 0 && !open ? [[date(seconds), price]] : [];
   }));
 }
 

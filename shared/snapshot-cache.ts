@@ -12,9 +12,15 @@ export class SnapshotCache {
   private record: CacheRecord = { snapshot: null, expiresAt: 0, retryAt: 0 };
   private pending: Promise<RatesSnapshot> | null = null;
 
-  constructor(private readonly load: () => Promise<unknown>,
-    private readonly persist: (record: CacheRecord) => Promise<void> = async () => {},
-    private readonly now: () => number = Date.now) {}
+  private readonly load: () => Promise<unknown>;
+  private readonly persist: (record: CacheRecord) => Promise<void>;
+  private readonly now: () => number;
+
+  constructor(load: () => Promise<unknown>, persist: (record: CacheRecord) => Promise<void> = async () => {}, now: () => number = Date.now) {
+    this.load = load;
+    this.persist = persist;
+    this.now = now;
+  }
 
   restore(record: CacheRecord | undefined): void {
     if (!record || !Number.isFinite(record.expiresAt) || !Number.isFinite(record.retryAt)) return;

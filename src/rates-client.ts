@@ -6,8 +6,11 @@ import { ratesEndpoint } from './rates-endpoint';
 export type RatesFailure = 'offline' | 'network' | 'timeout' | 'backend' | 'sources' | 'invalid';
 
 export class RatesLoadError extends Error {
-  constructor(readonly kind: RatesFailure) {
+  readonly kind: RatesFailure;
+
+  constructor(kind: RatesFailure) {
     super(kind);
+    this.kind = kind;
     this.name = 'RatesLoadError';
   }
 }

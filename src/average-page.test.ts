@@ -270,10 +270,24 @@ describe('saved purchases', () => {
     expect(loadHoldings('ar')).toEqual([{ ...old, paid: '' }, { ...old, paid: '' }]);
   });
 
-  it('exports what was typed, with the separators each spreadsheet expects', () => {
+  it('exports the calculated number and one decimal separator for every column', () => {
+    const row = (type: HoldingType, quantity: string, price: string, paid: string): Holding => ({ type, name: '', quantity, price, paid });
+    const cells = (holding: Holding, market: Market) => holdingsCsv([holding], market).split('\r\n')[1].replaceAll('"', '').split(market === 'ar' ? ';' : ',').slice(2);
+    expect(cells(row('btc', '0.015', '', '930'), 'ar')).toEqual(['0,015', '62000,00', '930']);
+    expect(cells(row('btc', '', '60000', '500'), 'ar')).toEqual(['0,00833333', '60000', '500']);
+    expect(cells(row('sats', '500000', '71000', ''), 'ar')).toEqual(['500000', '71000', '355,00']);
+    expect(cells(row('cedear', '', '3,40', '500'), 'ar')).toEqual(['147,06', '3,40', '500']);
+    expect(cells(row('btc', '0.015', '', '930'), 'global')).toEqual(['0.015', '62000.00', '930']);
+    expect(cells(row('ibit', '', '43.68', '100'), 'global')).toEqual(['2.289377', '43.68', '100']);
+    // Nothing is made up for incomplete purchases or values that would round to zero.
+    expect(cells(row('btc', '0.5', '', ''), 'ar')).toEqual(['0,5', '', '']);
+    expect(cells(row('btc', '0.00000001', '1', ''), 'ar')).toEqual(['0,00000001', '1', '']);
+  });
+
+  it('escapes names and uses the column delimiter each spreadsheet expects', () => {
     const list: Holding[] = [{ type: 'cedear', name: 'Mi "broker"; viejo', quantity: '100', price: '5,04', paid: '' }];
-    expect(holdingsCsv(list, 'ar')).toBe('"Nombre (opcional)";"Tipo";"Cantidad";"Precio promedio USD";"Total pagado USD"\r\n"Mi ""broker""; viejo";"CEDEAR";"100";"5,04";""\r\n');
-    expect(holdingsCsv([{ ...list[0], type: 'ibit', price: '', paid: '4368.50' }], 'global')).toContain('"IBIT","100","","4368.50"');
+    expect(holdingsCsv(list, 'ar')).toBe('"Nombre";"Tipo";"Cantidad";"Precio promedio USD";"Total pagado USD"\r\n"Mi ""broker""; viejo";"CEDEAR";"100";"5,04";"504,00"\r\n');
+    expect(holdingsCsv([{ ...list[0], type: 'ibit', price: '', paid: '4368.50' }], 'global')).toContain('"IBIT","100","43.69","4368.50"');
   });
 });
 

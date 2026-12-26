@@ -193,7 +193,7 @@ Average_cost_per_BTC = sum(Paid) / sum(BTC)
 - The result is the cost per BTC of current exposure. It is not an exact BTC price to break even, and it does not reconstruct the price of BTC on the purchase dates.
 - Fees are only included if they're part of the price or total entered. Sales, other funds and imports are not supported.
 
-Rows are saved in the browser's localStorage, with a separate list per version because number formats and types differ. Damaged or invalid rows are discarded when loading. If the browser blocks storage, the page says so and keeps calculating. Removing a row or deleting everything can be undone until the next edit. The list can be downloaded as CSV, with semicolons in Argentina and commas in the international version.
+Rows are saved in the browser's localStorage, with a separate list per version because number formats and types differ. Damaged or invalid rows are discarded when loading. If the browser blocks storage, the page says so and keeps calculating. Removing a row or deleting everything can be undone until the next edit. The list can be downloaded as CSV with the three numbers of each complete purchase, including the calculated one, rounded. In Argentina columns are separated by semicolons and every number uses a decimal comma, BTC included, because a spreadsheet there would read `0.015` as 15. The international version uses commas and decimal points.
 
 Prices accept up to two decimals, with a decimal point in the international version and a comma in Argentina. Quantities follow the converter's rules for each unit. Changing the type of a row keeps the numbers that are valid in the new format.
 

@@ -1,9 +1,10 @@
-import { calculateAverageCost, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
+import { calculateAverageCost, COST_DECIMAL_PLACES, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
 import type { AverageCostView, Holding, HoldingNumber, HoldingType, HoldingView } from './average-cost';
-import { formatAmount, getAmountInputRules } from './conversion';
+import { AMOUNT_DECIMAL_PLACES, formatAmount, getAmountInputRules, inputDecimalPlaces } from './conversion';
 import { holdingsKey, loadHoldings, MAX_HOLDINGS, MAX_NAME_LENGTH, saveHoldings } from './holdings-storage';
 import { translator } from './i18n';
 import { icon } from './icons';
+import { decimalSeparator } from './market';
 import type { Market } from './market';
 import { bindNumericInput, numericInputError } from './numeric-input';
 import type { NumericInputRules } from './numeric-input';
@@ -42,13 +43,25 @@ function adaptNumber(value: string, rules: NumericInputRules): string {
   return numericInputError(adapted, rules, true) ? '' : adapted;
 }
 
+/** Numbers use the decimal separator of the version, also for BTC: an Argentine spreadsheet reads 0.015 as 15. */
 export function holdingsCsv(holdings: Holding[], market: Market): string {
   const t = translator(market);
+  const { rows } = calculateAverageCost(holdings, null, market);
+  const number = (value: string) => value.replace('.', decimalSeparator(market));
+  const numberCell = (holding: Holding, { calculated }: HoldingView, field: HoldingNumber) => {
+    if (calculated?.field !== field) return number(holding[field]);
+    const quantityPlaces = holding.type === 'cedear' ? AMOUNT_DECIMAL_PLACES : inputDecimalPlaces(holding.type, market);
+    const rounded = calculated.value.toDecimalPlaces(field === 'quantity' ? quantityPlaces : COST_DECIMAL_PLACES);
+    // A value too small for the format is left out instead of being exported as zero.
+    if (rounded.isZero()) return '';
+    return number(field === 'quantity' ? rounded.toFixed() : rounded.toFixed(COST_DECIMAL_PLACES));
+  };
   // Spreadsheets using a decimal comma expect semicolons between columns.
   const delimiter = market === 'ar' ? ';' : ',';
   const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
-  const header = [t('holdingName'), t('holdingType'), t('holdingQuantity'), t('csvPrice'), t('csvPaid')];
-  return [header, ...holdings.map(({ name, type, quantity, price, paid }) => [name, type.toUpperCase(), quantity, price, paid])]
+  const header = [t('csvName'), t('holdingType'), t('holdingQuantity'), t('csvPrice'), t('csvPaid')];
+  return [header, ...holdings.map((holding, index) => [holding.name, holding.type.toUpperCase(),
+    ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, rows[index], field))])]
     .map(cells => cells.map(cell).join(delimiter)).join('\r\n') + '\r\n';
 }
 

@@ -907,6 +907,10 @@
     "es": "compras-bitcoin.csv",
     "en": "bitcoin-purchases.csv"
   },
+  "csvName": {
+    "es": "Nombre",
+    "en": "Name"
+  },
   "csvPrice": {
     "es": "Precio promedio USD",
     "en": "Average price USD"

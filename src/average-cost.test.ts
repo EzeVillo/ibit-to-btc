@@ -144,3 +144,47 @@ describe('entrada y presentación del promedio', () => {
     expect(formatCost(new Decimal('0.0000000001'))).toEqual({ text: '< 0,01', approximate: true });
   });
 });
+
+describe('compras en pesos', () => {
+  const inPesos = (type: HoldingType, quantity: string, price: string, paid: string, dollar = '', bitcoin = ''): Holding => ({ type, name: '', quantity, price, paid, pesos: { dollar, bitcoin } });
+  const only = (purchase: Holding) => calculateAverageCost([purchase], rates, 'ar').rows[0];
+
+  // Binance hourly closes (BTCARS, USDTARS and BTCUSDT); 200,000 pesos at each one.
+  it.each([
+    ['2025-02-14', '0.00168150', '1211,2', '98192,84'],
+    ['2026-03-10', '0.00191749', '1463,7', '71346,16'],
+    ['2026-08-20', '0.00176283', '1581,6', '71691,99'],
+    ['2026-12-22', '0.00252816', '1755,9', '45065,7'],
+  ])('%s: el dólar y el precio de Bitcoin reales dan casi el mismo costo', (_date, quantity, dollar, bitcoin) => {
+    const real = new Decimal(200000).div(dollar.replace(',', '.'));
+    const byDollar = only(inPesos('btc', quantity, '', '200000', dollar));
+    const byBitcoin = only(inPesos('btc', quantity, '', '200000', '', bitcoin));
+    expect(byDollar.paid!.eq(real)).toBe(true);
+    expect(byBitcoin.paid!.div(real).minus(1).abs().lt('0.002')).toBe(true);
+    expect(byDollar.calculatedRate!.field).toBe('bitcoin');
+    expect(byBitcoin.calculatedRate!.field).toBe('dollar');
+    expect(byBitcoin.costPerBtc!.eq(bitcoin.replace(',', '.'))).toBe(true);
+  });
+  it('pasa un CEDEAR en pesos a dólares, sin usar el precio de Bitcoin', () => {
+    // 2026-11-12: closed at 6,775 pesos and USD 4.32 MEP.
+    const row = only(inPesos('cedear', '100', '6775', '', '1573,8'));
+    expect(row.usd!.price.minus('4.32').abs().lt('0.02')).toBe(true);
+    expect(row.calculatedRate).toBeNull();
+    expect(only(inPesos('cedear', '100', '6775', '', '', '78000')).status).toBe('missingRate');
+  });
+  it('suma compras en pesos y en dólares, todo en dólares', () => {
+    const view = calculateAverageCost([inPesos('btc', '0.0005', '', '50000', '1600'), holding('sats', '50000', '37500')], rates, 'ar');
+    expect(view.paid!.eq('50')).toBe(true);
+    expect(view.costPerBtc!.eq('50000')).toBe(true);
+  });
+  it('no suma pesos como si fueran dólares cuando falta el dólar', () => {
+    const view = calculateAverageCost([inPesos('btc', '0.0005', '', '50000'), holding('btc', '0.001', '60000')], rates, 'ar');
+    expect(view.rows[0]).toMatchObject({ status: 'missingRate', paid: null, value: null });
+    expect(view.omitted).toBe(1);
+    expect(view.paid!.eq('60')).toBe(true);
+    expect(only(inPesos('btc', '0.0005', '', '50000', '0')).status).toBe('missingRate');
+  });
+  it('alcanza con el precio en pesos y el dólar si es la única compra', () => {
+    expect(calculateAverageCost([inPesos('btc', '', '100000000', '', '1600')], rates, 'ar').costPerBtc!.eq('62500')).toBe(true);
+  });
+});

@@ -57,6 +57,7 @@ export function averageMethodologyMarkup(market: Market): string {
     <div class="method-item"><h2>${t('gainMethodTitle')}</h2><p>${t(market === 'ar' ? 'gainMethodAr' : 'gainMethodGlobal')}</p>${priceSourcesMarkup(market)}</div>
     <div class="method-item"><h2>${t('btcMethodTitle')}</h2><p id="btc-method">${t('btcMethod')}</p><p>${t(market === 'ar' ? 'costFeesAr' : 'costFeesGlobal')}</p><a href="${SOURCES.fund}" target="_blank" rel="noopener noreferrer">${t('isharesLink')}</a></div>
     ${cedearMethodMarkup(market)}
+    ${market === 'ar' ? `<div class="method-item"><h2>${t('pesosMethodTitle')}</h2><p>${t('pesosMethod')}</p></div>` : ''}
     <div class="method-item"><h2>${t('averageReferenceTitle')}</h2><p>${t(market === 'ar' ? 'costReferenceAr' : 'costReferenceGlobal')}</p></div>
   </div>`;
 }

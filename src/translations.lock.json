@@ -616,8 +616,8 @@
     "en": "14a78313dca47e1477a2cc44dc624fb0788fb105ec8d7996b9ce3d39ec061cf3"
   },
   "costPrecision": {
-    "es": "94c0665474ff3ec8073220c9cee9a4fb4b617c92c80a57982d901c162e75647d",
-    "en": "79a34951f7e48c61fb5874fdd9c6352036c9a73ce6058b46103cc8ad8a3af2cd"
+    "es": "4f7158787a603c79794c061b6e4246c3c9c995234ea829a1fc1e77929f0aec1d",
+    "en": "979428f1ff59a69c7251e4f94844b1dceee9640e32c8929b0cdcee81a6e04e76"
   },
   "costMaximum": {
     "es": "36a8d4de56bab7ab66cbd977e2db2ef2b22c9a080721f6b00a795415349dd598",
@@ -900,16 +900,16 @@
     "en": "f2096359c6c7a541c3808d9ddbaa0a048fc0b49e7358f1cd7ccbf9b48409a58e"
   },
   "holdingsHelpAr": {
-    "es": "601fb86f5220f388c556bde9c926a8ef2d0005940e1f8d2fc9a97818ffeebd15",
-    "en": "343ba1772394f5f05d3d793f64fa3d98f403722130a572285c3486dff5e9e697"
+    "es": "94a954d659faa6927425ee034148df9a472b1f98fa79b4df5b1b912c45d70c73",
+    "en": "9266df5e30dc747989cb6b1a204ca7b524323fa25fa4dcf7a16bc5e56811c09e"
   },
   "holdingsHelpGlobal": {
     "es": "de57f800c9304cfbe138db5e635658669b4ad068082491683ef5afefb599072e",
     "en": "d96b86d6edc785117e05f2551d3176d09040a2999ad7c93c24055f63eb9d633e"
   },
   "holdingsDollars": {
-    "es": "315fa3ed4ab6b824017c22e65fcb2d1d943f46771c538b4c50a4dd5b80a0d45b",
-    "en": "bd2c62816c4d4268e8e07fd8f1c7005a8d1622223bb47252c8a4fbce1a24efa8"
+    "es": "845ee6cde6e736fcd5b13fc3ec3c2b9f695847781f5ebf3bbd125a3078107fdc",
+    "en": "6d0854bd84d7f59d31b9eda956314923123613b2ae9041065f7b348c7dc94600"
   },
   "holdingsClear": {
     "es": "9dd1b873bf0ea34504a4fcb8069215a834ecc7b818ef6964d855fd7eea78cc6a",
@@ -966,6 +966,18 @@
   "csvGainPercent": {
     "es": "18a640782547f832954092b762e6590eb8502a5a5cac2c5fd119c6b570de835a",
     "en": "817e9310255f144afa8bd768e1f2093eab7d0f12121aabaef50eb950e9648654"
+  },
+  "csvPricePesos": {
+    "es": "2bed0e0eaf522647ca3aab29bac6dc3e88c22bdd84efc981016ad75c5279ff2e",
+    "en": "67eef96d0ac1dc78162fa12ddf80b1dc158ddceb234e4576c0e3dc81779e824c"
+  },
+  "csvPaidPesos": {
+    "es": "90af6952647d519a0382c194e2e689c9ceb21f7c56f5becd5e50aa327961c671",
+    "en": "b001161dc2466707019b0673a39b4c01d8187e37a750e5e834c458ece13b9ad7"
+  },
+  "csvDollar": {
+    "es": "8a67cebbf78463d08855bca3c10d227e9470c64e8a3458d3d1fe1847305eea48",
+    "en": "3633580889b370c7b0788aa940ad12d74e486c6ea33aa4ed3be76830eb9b3f54"
   },
   "csvTotal": {
     "es": "c9b3c38247f744e17dd26fda097d6a9ba9332586b6bdaa038bf8f313a863f2b8",
@@ -1035,6 +1047,50 @@
     "es": "2d441439e05fc20ec72af9ac7d00772e13f2c84342cba9a8a936c3e6a01a9144",
     "en": "4947d64888f65f22a43115bff173d43ac1ee608d417f5f706d25ac4fd3c8755e"
   },
+  "holdingCurrency": {
+    "es": "ac8b8e46d0c4ecda4bf9eddd4a2ce9a5fd7f8eb76690173d3eb61d853167bbed",
+    "en": "b434b9d283cda668547defcb48e90418037bf48938fd3d8003a32c2aa789c57c"
+  },
+  "currencyDollars": {
+    "es": "40317e3007c55bc1f80316cce4b362fdefaa8d93070435ce3c1888b197075f7d",
+    "en": "4227cb0785fc40c9b11b322746407d46392f3ec90f2566b99f6831f8be437531"
+  },
+  "currencyPesos": {
+    "es": "08d3b3ad5e1ca26a5ad6f32622f8da0b7e9156053bd98daca072e3ecaea58e2e",
+    "en": "08d3b3ad5e1ca26a5ad6f32622f8da0b7e9156053bd98daca072e3ecaea58e2e"
+  },
+  "holdingPricePesos": {
+    "es": "3d4a8ea1139499963920bb07ea4d118744b89d356f2a8cf47a23c1ea1ad6b2be",
+    "en": "3a94691ec5bf09a096de5320804c812296bf6895a9d7fac6cdeb0937fb85ac08"
+  },
+  "holdingPaidPesos": {
+    "es": "637004c369124ebdd6c6f45035089c8da52f15b290bd7359d77b04a93a8da18f",
+    "en": "c929069dff7956ff4d211755e1e65f4e0c5b32a6b8b11a3b962b95ccde5818ad"
+  },
+  "rateDollar": {
+    "es": "5cb6a64e3129566b78d04e318ea14e1b24a66c942947489fc755a14d110a82a0",
+    "en": "50b166f1e4afc87a87f98410f9f0c3d9a401f874679138c00f9eef550f03da42"
+  },
+  "rateBitcoin": {
+    "es": "ec6136017f05ee7c159a1be0d690f560b15ed062d549cd325573f7bc6bf4da25",
+    "en": "5d5ffb748d767655118c7b96d96c0236e4bf5085a1eb35453e62f6b8a25c2956"
+  },
+  "rateHelpBitcoin": {
+    "es": "fce99ab91a2a9db6f7abca496edbff63d5b62ff43a3f1676b11b5c4072ece920",
+    "en": "ceab2ac9038f331a1585ea011b16e289d14503f4d5c7e799663a972bb10097d1"
+  },
+  "rateHelpOther": {
+    "es": "9186918ecca286e140d61b8065bfbe78a6e87d6079877d49bbc57539f30bc221",
+    "en": "1b218b5c375140f69ac6fec1d12bbe45529e3f616c49e3cd50a254fbafd16ff8"
+  },
+  "pesosPaid": {
+    "es": "9daf41f3320f06c23269094e17686056118ba82797d91f48a8b550412ac31619",
+    "en": "b128b6ee702727f50b92ab14869484dc721aed511e37754b775f237ec4e21c5f"
+  },
+  "pesosPrice": {
+    "es": "0a8b5c88aa4da801f6723c63acdd90e36142ce0049245ee13405e6371668ee71",
+    "en": "5573775a5e3041f769eb1fb7391d68ebd154c478875c51043418e5fe45bc3ade"
+  },
   "holdingCalculated": {
     "es": "6020b911ceddb897ed241861e1d4a633c6b65cefb3b2f93f299024c5258a82f9",
     "en": "a1b7f4cc9d32c8d345e2e5aa407a03517654d4fd74931f569327549f245a820e"
@@ -1066,6 +1122,14 @@
   "holdingMissingUnits": {
     "es": "8fff6e658cb872a9a06a3c08823583aaed96946971f2031158e98ab38ae54347",
     "en": "b5330351d9feb521318303d70e3ef6e4e5555b375b3a70f12ab3fb7b4e397418"
+  },
+  "holdingMissingRate": {
+    "es": "a206c0d658feaaee847b23f2afee7428411102e4084b47db4afd272c760a3623",
+    "en": "81bbf9b08c636285ab9260c344fc9359ddbb37e480388bc4a017c26dff3600cd"
+  },
+  "holdingMissingDollar": {
+    "es": "7e5ad7c7096dbcc064da4893ccca368314e6be869e96ac2dfeeb9e3f78bfa054",
+    "en": "f50a261bcc2e1e3d1c1b53f74b1b75ac5dafd1ecd951fab9d3e8c70723c52b5b"
   },
   "averageResultTitle": {
     "es": "339f36724c8616bf191df0ad454117f6f50fc6de5fc5169deb2607ee109634fe",
@@ -1315,6 +1379,14 @@
     "es": "10ee3920f3d795cceaac2dd896cba6084c0e6fa8915308e851e5abe318a104b6",
     "en": "81e5cba2c6a4df1ce101c5d06f3c1ebdc3b2d207644f00fc08c15c392b22638d"
   },
+  "pesosMethodTitle": {
+    "es": "fddd549a65d5e23fbe8bf9ef6ccdd66196a50e2b97f612bc62b1ae268bf20032",
+    "en": "d5acac7af65afefee434e69da0403bb85186abcc5cc91535bedf1cad6ae8ebee"
+  },
+  "pesosMethod": {
+    "es": "45f25ad8ed1d2d9979d9e6b377b78e708a7e3857ab4e292080abb7ceaa6e1088",
+    "en": "d1fad618d910a8028de5cc13a3203dacc0c178f7c6e200b5c24648a5c21a81f4"
+  },
   "gainMethodTitle": {
     "es": "c4c3864359ba74adcf2c981203a6c1ace57a211476050122caab2232fbd03134",
     "en": "4e125a3ef68a00b029459c9aa8aa94aa07e74cc54188ffef7f60f38f016e61ca"
@@ -1356,8 +1428,8 @@
     "en": "69e670f1237ed22f4e34b0bb2012f05280240ba77e6cd91dd08c17ee122b30f7"
   },
   "faqPesosAnswer": {
-    "es": "557cb1d619afef16bc3a800fb1aa6d3c3523d1bbbc2552ca240afc2b3ab9047d",
-    "en": "caa43eefdde23f4d50511ac914cd5fe8a7234bb9463ff25b459d7252db577324"
+    "es": "86256b1b42075e327768577eec57fd5b10882dc935898919d3baffee0f6d8e7c",
+    "en": "d6f406d21724be64facf5ea1e6e53fc6acfe62a16a3587aa108b72213699d463"
   },
   "faqStorageQuestion": {
     "es": "369e1433b519a0da78c1077411732a504fc0b094dc62f7b646b0e6cfeb039103",

@@ -1,6 +1,6 @@
 import type Decimal from 'decimal.js';
-import { calculateAverageCost, COST_DECIMAL_PLACES, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
-import type { AverageCostView, Holding, HoldingNumber, HoldingType, HoldingView } from './average-cost';
+import { acceptsBitcoinRate, calculateAverageCost, COST_DECIMAL_PLACES, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
+import type { AverageCostView, Holding, HoldingNumber, HoldingType, HoldingView, PesoRate, RateNumber } from './average-cost';
 import { AMOUNT_DECIMAL_PLACES, formatAmount, getAmountInputRules, inputDecimalPlaces } from './conversion';
 import { holdingsKey, loadHoldings, MAX_HOLDINGS, MAX_NAME_LENGTH, saveHoldings } from './holdings-storage';
 import { translator } from './i18n';
@@ -78,18 +78,27 @@ export function holdingsCsv(holdings: Holding[], market: Market, rates: AnyRates
     return localized((result.isZero() ? result.abs() : result).toFixed(COST_DECIMAL_PLACES));
   };
   const today = ({ value, paid, change }: Pick<HoldingView, 'value' | 'paid' | 'change'>) => [usd(value), signed(paid && value?.minus(paid)), signed(change?.mul(100))];
-  const numberCell = (holding: Holding, { calculated }: HoldingView, field: HoldingNumber) => {
+  const numberCell = (holding: Holding, { calculated, usd: converted }: HoldingView, field: HoldingNumber) => {
+    if (holding.pesos && field !== 'quantity') return usd(converted?.[field] ?? null);
     if (calculated?.field !== field) return localized(holding[field]);
     if (field !== 'quantity') return usd(calculated.value);
     return rounded(calculated.value, holding.type === 'cedear' ? AMOUNT_DECIMAL_PLACES : inputDecimalPlaces(holding.type, market));
   };
   const header = [t('csvName'), t('holdingType'), t('holdingQuantity'), t('csvPrice'), t('csvPaid'), t('csvBtc'), t('csvCostPerBtc'), t('csvValue'), t('csvGain'), t('csvGainPercent')];
+  // What was typed in pesos goes in its own columns, so that each column has a single currency.
+  const withPesos = holdings.some(({ pesos }) => pesos);
+  if (withPesos) header.push(t('csvPricePesos'), t('csvPaidPesos'), t('csvDollar'));
+  const pesoCells = ({ pesos, price, paid }: Holding, { calculated, calculatedRate }: HoldingView) => !pesos ? ['', '', ''] : [
+    calculated?.field === 'price' ? usd(calculated.value) : localized(price),
+    calculated?.field === 'paid' ? usd(calculated.value) : localized(paid),
+    calculatedRate?.field === 'dollar' ? usd(calculatedRate.value) : localized(pesos.dollar),
+  ];
   const purchases = holdings.map((holding, index) => {
     const row = view.rows[index];
-    return [holding.name, holding.type.toUpperCase(), ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, row, field)), btc(row.btc), usd(row.costPerBtc), ...today(row)];
+    return [holding.name, holding.type.toUpperCase(), ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, row, field)), btc(row.btc), usd(row.costPerBtc), ...today(row), ...withPesos ? pesoCells(holding, row) : []];
   });
   const totalName = view.omitted ? t('csvTotalOmitted', { count: view.omitted }) : t('csvTotal');
-  const total = view.costPerBtc ? [[totalName, '', '', '', usd(view.paid), btc(view.btc), usd(view.costPerBtc), ...today(view)]] : [];
+  const total = view.costPerBtc ? [[totalName, '', '', '', usd(view.paid), btc(view.btc), usd(view.costPerBtc), ...today(view), ...withPesos ? ['', '', ''] : []]] : [];
   // Spreadsheets using a decimal comma expect semicolons between columns.
   const delimiter = market === 'ar' ? ';' : ',';
   const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
@@ -140,17 +149,24 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
       <button class="text-button holding-remove" type="button">${t('holdingRemove')}</button>
       <div class="holding-fields">
         <div class="cost-field"><label for="${id}-type">${t('holdingType')}</label><select id="${id}-type" data-field="type">${holdingTypesFor(market).map(type => `<option value="${type}">${typeNames[type]}</option>`).join('')}</select></div>
+        ${market === 'ar' ? `<div class="cost-field"><label for="${id}-currency">${t('holdingCurrency')}</label><select id="${id}-currency" data-field="currency"><option value="usd">${t('currencyDollars')}</option><option value="ars">${t('currencyPesos')}</option></select></div>` : ''}
         <div class="cost-field"><label for="${id}-name">${t('holdingName')}</label><input id="${id}-name" data-field="name" type="text" maxlength="${MAX_NAME_LENGTH}" autocomplete="off" placeholder="${t('holdingNameExample')}" /></div>
         ${(['quantity', 'price', 'paid'] as const).map(field => `<div class="cost-field"><label for="${id}-${field}" data-label="${field}"></label><input id="${id}-${field}" class="number-input" data-field="${field}" type="text" autocomplete="off" spellcheck="false" aria-describedby="${id}-feedback ${id}-note" /></div>`).join('')}
       </div>
+      ${market === 'ar' ? `<div class="holding-rate" hidden>
+        <p id="${id}-rate-help" class="cost-help"></p>
+        <div class="rate-fields">${(['dollar', 'bitcoin'] as const).map(field => `<div class="cost-field"><label for="${id}-${field}">${t(field === 'dollar' ? 'rateDollar' : 'rateBitcoin')}</label><input id="${id}-${field}" class="number-input" data-field="${field}" type="text" autocomplete="off" spellcheck="false" aria-describedby="${id}-rate-help ${id}-feedback ${id}-note" /></div>`).join('')}</div>
+      </div>` : ''}
       <p id="${id}-feedback" class="input-format-feedback" role="status" hidden></p>
       <p id="${id}-note" class="holding-note"></p>`;
     const part = <T extends HTMLElement>(selector: string) => fieldset.querySelector<T>(selector)!;
     const type = part<HTMLSelectElement>('[data-field="type"]');
     const name = part<HTMLInputElement>('[data-field="name"]');
-    const numberInput = (field: HoldingNumber) => part<HTMLInputElement>(`[data-field="${field}"]`);
+    const numberInput = (field: HoldingNumber | RateNumber) => part<HTMLInputElement>(`[data-field="${field}"]`);
     const numbers: Record<HoldingNumber, HTMLInputElement> = { quantity: numberInput('quantity'), price: numberInput('price'), paid: numberInput('paid') };
     const fields = Object.keys(numbers) as HoldingNumber[];
+    const currency = fieldset.querySelector<HTMLSelectElement>('[data-field="currency"]');
+    const rates = currency && { dollar: numberInput('dollar'), bitcoin: numberInput('bitcoin') };
     const remove = part<HTMLButtonElement>('.holding-remove');
     const note = part('.holding-note');
     const feedback = createTransientFeedback(part('.input-format-feedback'));
@@ -158,6 +174,17 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
     // User text is assigned as a value, never as HTML.
     type.value = holding.type; name.value = holding.name;
     for (const field of fields) numbers[field].value = holding[field];
+    if (rates && holding.pesos) {
+      currency.value = 'ars'; rates.dollar.value = holding.pesos.dollar; rates.bitcoin.value = holding.pesos.bitcoin;
+    }
+
+    /** The field stays empty, so typing in it simply replaces the calculated number. */
+    function showCalculated(input: HTMLInputElement, label: string, example: string, result: string | null): void {
+      input.placeholder = result ?? example;
+      input.classList.toggle('calculated', result !== null);
+      if (result === null) input.removeAttribute('aria-label');
+      else input.setAttribute('aria-label', t('holdingCalculated', { label, value: result }));
+    }
 
     const row: Row = {
       holding, element: fieldset,
@@ -165,26 +192,31 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
         part('legend').textContent = t('holdingGroup', { number: index + 1 });
         const labels: Record<HoldingNumber, string> = {
           quantity: t(rows.length === 1 && !holding.paid ? 'holdingQuantityOptional' : 'holdingQuantity'),
-          price: t('holdingPrice', { unit: priceUnits[holding.type] }),
-          paid: t('holdingPaid'),
+          price: t(holding.pesos ? 'holdingPricePesos' : 'holdingPrice', { unit: priceUnits[holding.type] }),
+          paid: t(holding.pesos ? 'holdingPaidPesos' : 'holdingPaid'),
         };
         const examples: Record<HoldingNumber, string> = {
-          quantity: '', price: t('costExample', { value: examplePrice(holding.type) }), paid: t('costExample', { value: '500' }),
+          quantity: '', price: t('costExample', { value: examplePrice(holding) }), paid: t('costExample', { value: holding.pesos ? '50000' : '500' }),
         };
         for (const field of fields) {
           const input = numbers[field];
           const result = view.calculated?.field === field ? calculatedText(view.calculated, holding.type) : null;
           part(`[data-label="${field}"]`).textContent = labels[field];
-          // The field stays empty, so typing in it simply replaces the calculated number.
-          input.placeholder = result ?? examples[field];
-          input.classList.toggle('calculated', result !== null);
-          if (result === null) input.removeAttribute('aria-label');
-          else input.setAttribute('aria-label', t('holdingCalculated', { label: labels[field], value: result }));
+          showCalculated(input, labels[field], examples[field], result);
+        }
+        if (rates) {
+          const either = acceptsBitcoinRate(holding.type);
+          part('.holding-rate').hidden = !holding.pesos;
+          part('.holding-rate .cost-help').textContent = t(either ? 'rateHelpBitcoin' : 'rateHelpOther');
+          rates.bitcoin.parentElement!.hidden = !either;
+          const result = (field: RateNumber) => view.calculatedRate?.field === field ? calculatedCost(view.calculatedRate.value) : null;
+          showCalculated(rates.dollar, t('rateDollar'), t('costExample', { value: '1600' }), result('dollar'));
+          showCalculated(rates.bitcoin, t('rateBitcoin'), t('costExample', { value: '78000' }), result('bitcoin'));
         }
         remove.hidden = rows.length === 1;
         remove.setAttribute('aria-label', t('holdingRemoveLabel', { number: index + 1 }));
-        note.textContent = noteFor(view, only);
-        note.classList.toggle('holding-incomplete', view.status === 'missingPrice' || view.status === 'missingUnits' || (view.status === 'missingQuantity' && !only));
+        note.textContent = noteFor(holding, view, only);
+        note.classList.toggle('holding-incomplete', view.status === 'missingPrice' || view.status === 'missingUnits' || view.status === 'missingRate' || (view.status === 'missingQuantity' && !only));
       },
     };
     const accept = () => { feedback.hide(); change(); };
@@ -199,31 +231,65 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
       },
     });
     const guards = { quantity: bind('quantity'), price: bind('price'), paid: bind('paid') };
+    if (rates) {
+      const bindRate = (field: RateNumber, other: RateNumber) => bindNumericInput(rates[field], {
+        rules: () => getCostInputRules(market),
+        onReject: feedback.show,
+        onAccept: () => {
+          // Two numbers for the same rate could contradict each other: the last one typed stays.
+          if (rates[field].value) { rates[other].value = ''; rateGuards[other].sync(); }
+          savePesos(); accept();
+        },
+      });
+      const rateGuards: Record<RateNumber, ReturnType<typeof bindNumericInput>> = { dollar: bindRate('dollar', 'bitcoin'), bitcoin: bindRate('bitcoin', 'dollar') };
+      currency.addEventListener('change', () => { savePesos(); accept(); });
+    }
+    /** The rate stays in its fields when changing the currency or the type by mistake. */
+    function savePesos(): void {
+      if (!rates || currency.value !== 'ars') { delete holding.pesos; return; }
+      holding.pesos = { dollar: rates.dollar.value, bitcoin: acceptsBitcoinRate(holding.type) ? rates.bitcoin.value : '' } satisfies PesoRate;
+    }
     name.addEventListener('input', () => { holding.name = name.value; change(); });
     type.addEventListener('change', () => {
       holding.type = type.value as HoldingType;
       holding.quantity = numbers.quantity.value = adaptNumber(numbers.quantity.value, quantityRules());
-      guards.quantity.sync(); accept();
+      guards.quantity.sync(); savePesos(); accept();
     });
     remove.addEventListener('click', () => removeRow(row));
     return row;
   }
 
-  function examplePrice(type: HoldingType): string {
+  function examplePrice({ type, pesos }: Holding): string {
+    if (pesos) return type === 'cedear' ? '7000' : type === 'ibit' ? '70000' : '100000000';
     if (type === 'cedear') return '4,37';
     return type === 'ibit' ? (market === 'ar' ? '43,68' : '43.68') : '78000';
   }
 
   function calculatedText({ field, value }: NonNullable<HoldingView['calculated']>, type: HoldingType): string {
-    const { text, approximate } = field === 'quantity' ? formatAmount(value, type, market) : formatCost(value, market);
+    return field === 'quantity' ? withSign(formatAmount(value, type, market)) : calculatedCost(value);
+  }
+
+  const calculatedCost = (value: Decimal) => withSign(formatCost(value, market));
+  function withSign({ text, approximate }: FormattedValue): string {
     return text.startsWith('<') ? text : `${approximate ? '≈' : '='} ${text}`;
   }
 
   /** The quantity is only needed to combine this purchase with others. */
-  function noteFor(view: HoldingView, only: boolean): string {
+  function noteFor(holding: Holding, view: HoldingView, only: boolean): string {
+    const note = statusNote(holding, view, only);
+    if (!holding.pesos || !view.usd) return note;
+    const { price, paid } = view.usd;
+    const cost = formatCost(paid ?? price, market);
+    const converted = paid ? t('pesosPaid', { paid: cost.text }) : t('pesosPrice', { price: cost.text, unit: priceUnits[holding.type] });
+    // For BTC without a quantity, the note already is that same price.
+    return !paid && acceptsBitcoinRate(holding.type) ? note : `${approximately(converted, cost)} · ${note}`;
+  }
+
+  function statusNote(holding: Holding, view: HoldingView, only: boolean): string {
     if (view.status === 'empty') return '';
     if (view.status === 'missingPrice') return t('holdingMissingPrice');
     if (view.status === 'missingUnits') return t('holdingMissingUnits');
+    if (view.status === 'missingRate') return t(acceptsBitcoinRate(holding.type) ? 'holdingMissingRate' : 'holdingMissingDollar');
     if (view.status === 'waiting') return t('costWait');
     if (view.status === 'missingQuantity' && !only) return t('holdingMissingQuantity');
     if (!view.costPerBtc) return t('costWait');

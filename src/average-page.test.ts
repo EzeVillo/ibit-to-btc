@@ -365,6 +365,54 @@ describe('saved purchases', () => {
     expect(loadHoldings('ar')).toEqual([{ ...old, paid: '' }, { ...old, paid: '' }]);
   });
 
+  it('converts a purchase in pesos with either rate and keeps results in dollars', async () => {
+    await boot();
+    const currency = (row: number, value: string) => { const input = field<HTMLSelectElement>(row, 'currency'); input.value = value; input.dispatchEvent(new Event('change', { bubbles: true })); };
+    const rateBox = () => rows()[0].querySelector<HTMLElement>('.holding-rate')!;
+    select(0, 'btc');
+    expect(rateBox().hidden).toBe(true);
+    currency(0, 'ars'); enter(field(0, 'quantity'), '0.0005'); enter(field(0, 'paid'), '50000');
+    expect(rateBox().hidden).toBe(false);
+    expect([cost(), note(0)]).toEqual(['—', 'Falta el dólar o el precio de Bitcoin de ese momento.']);
+    enter(field(0, 'dollar'), '1600');
+    expect([cost(), field(0, 'bitcoin').placeholder, byId('total-paid').textContent]).toEqual(['62.500,00', '= 62.500,00', 'USD 31,25']);
+    expect(note(0)).toContain('Pagaste USD 31,25');
+    // The last rate typed replaces the other one.
+    enter(field(0, 'bitcoin'), '50000');
+    expect([cost(), field(0, 'dollar').value, field(0, 'dollar').placeholder]).toEqual(['50.000,00', '', '= 2.000,00']);
+    const pesos = { dollar: '', bitcoin: '50000' };
+    expect(saved()).toEqual([{ type: 'btc', name: '', quantity: '0.0005', price: '', paid: '50000', pesos }]);
+    expect(loadHoldings('ar')[0].pesos).toEqual(pesos);
+    select(0, 'cedear'); enter(field(0, 'quantity'), '100');
+    expect(field(0, 'bitcoin').parentElement!.hidden).toBe(true);
+    expect(note(0)).toBe('Falta el dólar de ese momento.');
+    currency(0, 'usd');
+    expect(rateBox().hidden).toBe(true); expect(saved()![0]).not.toHaveProperty('pesos');
+  });
+
+  it('offers pesos only in Argentina and discards rows whose rate is damaged', async () => {
+    const row = { type: 'btc', name: '', quantity: '0.5', price: '1', paid: '' };
+    const good = { ...row, pesos: { dollar: '1600', bitcoin: '' } };
+    const stored = JSON.stringify([good, { ...row, pesos: { dollar: 'x', bitcoin: '' } }, { ...row, pesos: 1 }, { ...row, pesos: null }]);
+    localStorage.setItem(holdingsKey('ar'), stored); localStorage.setItem(holdingsKey('global'), stored);
+    expect(loadHoldings('ar')).toEqual([good]);
+    expect(loadHoldings('global')).toEqual([]);
+    await boot('global');
+    expect(document.querySelector('[data-field="currency"], .holding-rate')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/pesos/i);
+  });
+
+  it('exports pesos in their own columns, only when there are any', () => {
+    const inPesos: Holding = { type: 'btc', name: '', quantity: '0.0005', price: '', paid: '50000', pesos: { dollar: '1600', bitcoin: '' } };
+    const inDollars: Holding = { type: 'btc', name: '', quantity: '0.01', price: '60000', paid: '' };
+    const lines = holdingsCsv([inPesos, inDollars], 'ar', null).trim().split('\r\n').map(line => line.replaceAll('"', '').split(';'));
+    expect(new Set(lines.map(line => line.length)).size).toBe(1);
+    expect(lines[0].slice(-3)).toEqual(['Precio promedio en pesos', 'Total pagado en pesos', 'Dólar de la compra']);
+    expect([lines[1].slice(2, 5), lines[1].slice(-3)]).toEqual([['0,0005', '62500,00', '31,25'], ['100000000,00', '50000', '1600']]);
+    expect(lines[2].slice(-3)).toEqual(['', '', '']);
+    expect(holdingsCsv([inDollars], 'ar', null)).not.toContain('pesos');
+  });
+
   it('exports the calculated number and one decimal separator for every column', () => {
     const row = (type: HoldingType, quantity: string, price: string, paid: string): Holding => ({ type, name: '', quantity, price, paid });
     const cells = (holding: Holding, market: Market) => holdingsCsv([holding], market, null).split('\r\n')[1].replaceAll('"', '').split(market === 'ar' ? ';' : ',').slice(2, 5);

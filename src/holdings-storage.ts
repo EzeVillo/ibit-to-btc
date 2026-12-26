@@ -1,5 +1,5 @@
-import { getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
-import type { Holding } from './average-cost';
+import { acceptsBitcoinRate, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
+import type { Holding, HoldingType, PesoRate } from './average-cost';
 import { getAmountInputRules } from './conversion';
 import type { Market } from './market';
 import { numericInputError } from './numeric-input';
@@ -12,14 +12,27 @@ export function holdingsKey(market: Market): string {
   return `ibit-to-btc-holdings-${market}`;
 }
 
+/** Undefined for a purchase in dollars, null when the stored rate is damaged. */
+function restorePesos(value: unknown, type: HoldingType, market: Market): PesoRate | undefined | null {
+  if (value === undefined) return undefined;
+  if (market !== 'ar' || !value || typeof value !== 'object') return null;
+  const { dollar, bitcoin } = value as Record<string, unknown>;
+  if (typeof dollar !== 'string' || typeof bitcoin !== 'string'
+    || [dollar, bitcoin].some(rate => numericInputError(rate, getCostInputRules(market), true))) return null;
+  return { dollar, bitcoin: dollar || !acceptsBitcoinRate(type) ? '' : bitcoin };
+}
+
 function restoreHolding(value: unknown, market: Market): Holding | null {
   if (!value || typeof value !== 'object') return null;
   // Lists saved before the total existed do not include it.
-  const { type, name, quantity, price, paid = '' } = value as Record<string, unknown>;
+  const { type, name, quantity, price, paid = '', pesos: storedPesos } = value as Record<string, unknown>;
   const known = holdingTypesFor(market).find(candidate => candidate === type);
   if (!known || typeof name !== 'string' || typeof quantity !== 'string' || typeof price !== 'string' || typeof paid !== 'string') return null;
   if (numericInputError(quantity, getAmountInputRules(known, market), true) || [price, paid].some(cost => numericInputError(cost, getCostInputRules(market), true))) return null;
-  const holding: Holding = { type: known, name: name.slice(0, MAX_NAME_LENGTH), quantity, price, paid };
+  // Reading pesos as dollars would be worse than losing the row.
+  const pesos = restorePesos(storedPesos, known, market);
+  if (pesos === null) return null;
+  const holding: Holding = { type: known, name: name.slice(0, MAX_NAME_LENGTH), quantity, price, paid, ...pesos && { pesos } };
   const redundant = redundantNumber(holding, 'price');
   return redundant ? { ...holding, [redundant]: '' } : holding;
 }

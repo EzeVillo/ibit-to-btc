@@ -616,8 +616,8 @@
     "en": "Use a decimal point. Example: 4.37. Do not use commas or thousands separators."
   },
   "costPrecision": {
-    "es": "Los montos en USD admiten hasta 2 decimales.",
-    "en": "USD amounts allow up to 2 decimal places."
+    "es": "Los montos admiten hasta 2 decimales.",
+    "en": "Amounts allow up to 2 decimal places."
   },
   "costMaximum": {
     "es": "El monto máximo es 10³⁰ (un 1 seguido de 30 ceros).",
@@ -900,16 +900,16 @@
     "en": "Your purchases"
   },
   "holdingsHelpAr": {
-    "es": "Completá dos datos de cada compra: la cantidad que tenés hoy, el precio promedio o el total pagado, en dólares. El otro se calcula.",
-    "en": "Fill in two details of each purchase: the quantity you hold today, the average price or the total paid, in dollars. The other one is calculated."
+    "es": "Completá dos datos de cada compra: la cantidad que tenés hoy, el precio promedio o el total pagado. El otro se calcula. Los resultados son siempre en dólares.",
+    "en": "Fill in two details of each purchase: the quantity you hold today, the average price or the total paid. The other one is calculated. Results are always in dollars."
   },
   "holdingsHelpGlobal": {
     "es": "Completá dos datos de cada compra: la cantidad que tenés hoy, el precio promedio o el total pagado, en USD. El otro se calcula.",
     "en": "Fill in two details of each purchase: the quantity you hold today, the average price or the total paid, in USD. The other one is calculated."
   },
   "holdingsDollars": {
-    "es": "Contamos todos los dólares por igual, sean MEP, CCL o cripto. Si compraste en pesos, usá el dólar del día de cada compra, no el de hoy: el resultado depende de cuál elijas.",
-    "en": "We count all dollars equally, whether MEP, CCL or crypto. If you bought in pesos, use the exchange rate of each purchase date, not today’s: the result depends on which one you choose."
+    "es": "Contamos todos los dólares por igual, sean MEP, CCL o cripto. Si pagaste en pesos, elegilo en la compra y poné el dólar de ese momento, no el de hoy.",
+    "en": "We count all dollars equally, whether MEP, CCL or crypto. If you paid in pesos, choose it in the purchase and enter the dollar rate at the time, not today’s."
   },
   "holdingsClear": {
     "es": "Borrar todo",
@@ -966,6 +966,18 @@
   "csvGainPercent": {
     "es": "Ganancia %",
     "en": "Gain %"
+  },
+  "csvPricePesos": {
+    "es": "Precio promedio en pesos",
+    "en": "Average price in pesos"
+  },
+  "csvPaidPesos": {
+    "es": "Total pagado en pesos",
+    "en": "Total paid in pesos"
+  },
+  "csvDollar": {
+    "es": "Dólar de la compra",
+    "en": "Dollar rate of the purchase"
   },
   "csvTotal": {
     "es": "Total",
@@ -1035,6 +1047,50 @@
     "es": "Total pagado (USD)",
     "en": "Total paid (USD)"
   },
+  "holdingCurrency": {
+    "es": "Pagaste en",
+    "en": "Paid in"
+  },
+  "currencyDollars": {
+    "es": "Dólares",
+    "en": "Dollars"
+  },
+  "currencyPesos": {
+    "es": "Pesos",
+    "en": "Pesos"
+  },
+  "holdingPricePesos": {
+    "es": "Precio promedio (pesos por {unit})",
+    "en": "Average price (pesos per {unit})"
+  },
+  "holdingPaidPesos": {
+    "es": "Total pagado (pesos)",
+    "en": "Total paid (pesos)"
+  },
+  "rateDollar": {
+    "es": "Dólar en ese momento (pesos)",
+    "en": "Dollar rate at the time (pesos)"
+  },
+  "rateBitcoin": {
+    "es": "Bitcoin en ese momento (USD)",
+    "en": "Bitcoin price at the time (USD)"
+  },
+  "rateHelpBitcoin": {
+    "es": "Para pasarlo a dólares, completá el que sepas y el otro se calcula. Con el dólar, el resultado incluye lo que te cobró el exchange; con el precio de Bitcoin, no.",
+    "en": "To convert it to dollars, fill in the one you know and the other one is calculated. With the dollar rate, the result includes what the exchange charged you; with the Bitcoin price, it does not."
+  },
+  "rateHelpOther": {
+    "es": "Para pasarlo a dólares, poné el dólar MEP de ese momento. Si tu precio promedio junta compras de fechas distintas, el resultado es aproximado: es más preciso cargarlas por separado.",
+    "en": "To convert it to dollars, enter the MEP dollar rate at the time. If your average price combines purchases from different dates, the result is approximate: entering them separately is more accurate."
+  },
+  "pesosPaid": {
+    "es": "Pagaste USD {paid}",
+    "en": "You paid USD {paid}"
+  },
+  "pesosPrice": {
+    "es": "USD {price} por {unit}",
+    "en": "USD {price} per {unit}"
+  },
   "holdingCalculated": {
     "es": "{label}, calculado: {value}",
     "en": "{label}, calculated: {value}"
@@ -1066,6 +1122,14 @@
   "holdingMissingUnits": {
     "es": "Falta la cantidad o el precio promedio.",
     "en": "The quantity or the average price is missing."
+  },
+  "holdingMissingRate": {
+    "es": "Falta el dólar o el precio de Bitcoin de ese momento.",
+    "en": "The dollar rate or the Bitcoin price at the time is missing."
+  },
+  "holdingMissingDollar": {
+    "es": "Falta el dólar de ese momento.",
+    "en": "The dollar rate at the time is missing."
   },
   "averageResultTitle": {
     "es": "Tu precio promedio por BTC",
@@ -1315,6 +1379,14 @@
     "es": "El precio de BTC y de los satoshis se ingresa por 1 BTC. El resultado incluye comisiones solo si están en el precio o en el total pagado que ingresás. Si vendiste una parte, usá la cantidad que te queda y el precio promedio: el total pagado incluiría lo que ya vendiste.",
     "en": "The price of BTC and satoshis is entered per 1 BTC. The result includes fees only if they are part of the price or the total paid you enter. If you sold part of it, use the quantity you have left and the average price: the total paid would include what you already sold."
   },
+  "pesosMethodTitle": {
+    "es": "Compras en pesos",
+    "en": "Purchases in pesos"
+  },
+  "pesosMethod": {
+    "es": "Dividimos lo que pagaste por el dólar de ese momento. Si en cambio ponés el precio de Bitcoin, usamos ese precio en dólares: el dólar que se calcula es el que resulta de tu compra, así que puede ser más alto que el del mercado si el exchange te cobró de más. Mostramos los resultados en dólares porque un promedio en pesos mezcla pesos de fechas distintas.",
+    "en": "We divide what you paid by the dollar rate at the time. If you enter the Bitcoin price instead, we use that price in dollars: the calculated dollar rate is the one that results from your purchase, so it can be higher than the market rate if the exchange charged you extra. We show results in dollars because an average in pesos mixes pesos from different dates."
+  },
   "gainMethodTitle": {
     "es": "Ganancia",
     "en": "Gain"
@@ -1356,8 +1428,8 @@
     "en": "What do I enter if I bought in pesos?"
   },
   "faqPesosAnswer": {
-    "es": "Pasá cada compra a dólares con la cotización de ese día y usá ese valor. Un promedio en pesos mezcla pesos de fechas distintas, que no valían lo mismo. Con el dólar de hoy el resultado queda distorsionado.",
-    "en": "Convert each purchase to dollars at that day’s exchange rate and use that value. An average in pesos mixes pesos from different dates, which were not worth the same. Using today’s rate distorts the result."
+    "es": "Elegí «Pesos» en la compra, cargá el precio o el total en pesos y completá el dólar de ese momento. En BTC y satoshis también podés poner el precio que tenía Bitcoin en dólares. El resultado sale en dólares: un promedio en pesos mezcla pesos de fechas distintas, que no valían lo mismo.",
+    "en": "Choose “Pesos” in the purchase, enter the price or the total in pesos and fill in the dollar rate at the time. For BTC and satoshis you can enter the Bitcoin price in dollars instead. The result is in dollars: an average in pesos mixes pesos from different dates, which were not worth the same."
   },
   "faqStorageQuestion": {
     "es": "¿Dónde quedan guardadas mis compras?",

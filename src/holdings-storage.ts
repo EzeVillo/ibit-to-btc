@@ -1,4 +1,4 @@
-import { getCostInputRules, holdingTypesFor } from './average-cost';
+import { getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
 import type { Holding } from './average-cost';
 import { getAmountInputRules } from './conversion';
 import type { Market } from './market';
@@ -14,11 +14,14 @@ export function holdingsKey(market: Market): string {
 
 function restoreHolding(value: unknown, market: Market): Holding | null {
   if (!value || typeof value !== 'object') return null;
-  const { type, name, quantity, price } = value as Record<string, unknown>;
+  // Lists saved before the total existed do not include it.
+  const { type, name, quantity, price, paid = '' } = value as Record<string, unknown>;
   const known = holdingTypesFor(market).find(candidate => candidate === type);
-  if (!known || typeof name !== 'string' || typeof quantity !== 'string' || typeof price !== 'string') return null;
-  if (numericInputError(quantity, getAmountInputRules(known, market), true) || numericInputError(price, getCostInputRules(market), true)) return null;
-  return { type: known, name: name.slice(0, MAX_NAME_LENGTH), quantity, price };
+  if (!known || typeof name !== 'string' || typeof quantity !== 'string' || typeof price !== 'string' || typeof paid !== 'string') return null;
+  if (numericInputError(quantity, getAmountInputRules(known, market), true) || [price, paid].some(cost => numericInputError(cost, getCostInputRules(market), true))) return null;
+  const holding: Holding = { type: known, name: name.slice(0, MAX_NAME_LENGTH), quantity, price, paid };
+  const redundant = redundantNumber(holding, 'price');
+  return redundant ? { ...holding, [redundant]: '' } : holding;
 }
 
 /** Stored data can be edited or come from another release, so only valid rows are restored. */
@@ -33,7 +36,7 @@ export function loadHoldings(market: Market): Holding[] {
 /** Returns false when the browser does not allow saving. */
 export function saveHoldings(market: Market, holdings: Holding[]): boolean {
   try {
-    if (holdings.some(({ name, quantity, price }) => name || quantity || price)) localStorage.setItem(holdingsKey(market), JSON.stringify(holdings));
+    if (holdings.some(holding => holding.name || !isEmptyHolding(holding))) localStorage.setItem(holdingsKey(market), JSON.stringify(holdings));
     else localStorage.removeItem(holdingsKey(market));
     return true;
   } catch { return false; }

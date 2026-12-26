@@ -106,6 +106,32 @@ describe('average-cost page', () => {
     expect(byId('cost-announcement').textContent).toContain('70.582,52');
   });
 
+  it('calculates the third number in its own field, whichever two are typed', async () => {
+    await boot();
+    select(0, 'btc'); enter(field(0, 'paid'), '500');
+    expect(note(0)).toBe('Falta la cantidad o el precio promedio.'); expect(cost()).toBe('—');
+    enter(field(0, 'quantity'), '0.008');
+    expect(cost()).toBe('62.500,00');
+    expect([field(0, 'price').value, field(0, 'price').placeholder]).toEqual(['', '= 62.500,00']);
+    expect(field(0, 'price').getAttribute('aria-label')).toBe('Precio promedio (USD por BTC), calculado: = 62.500,00');
+    expect(byId('total-paid').textContent).toBe('USD 500,00');
+    enter(field(0, 'quantity'), ''); enter(field(0, 'price'), '60000');
+    expect(field(0, 'quantity').placeholder).toBe('≈ 0.00833333');
+    enter(field(0, 'price'), '');
+    expect(field(0, 'price').placeholder).toBe('Ej. 78000'); expect(field(0, 'price').hasAttribute('aria-label')).toBe(false);
+  });
+
+  it('replaces the price when typing the total and the other way round, keeping the quantity', async () => {
+    await boot();
+    fill(0, 'btc', '0.01', '60000');
+    expect(field(0, 'paid').placeholder).toBe('= 600,00');
+    enter(field(0, 'paid'), '650');
+    expect([field(0, 'quantity').value, field(0, 'price').value, cost()]).toEqual(['0.01', '', '65.000,00']);
+    enter(field(0, 'price'), '61000');
+    expect([field(0, 'quantity').value, field(0, 'paid').value, cost()]).toEqual(['0.01', '', '61.000,00']);
+    expect(saved()).toEqual([{ type: 'btc', name: '', quantity: '0.01', price: '61000', paid: '' }]);
+  });
+
   it('uses English, USD per share and no CEDEAR in the international version', async () => {
     await boot('global');
     expect(document.querySelector('h1')!.textContent).toBe('Bitcoin average cost calculator');
@@ -172,7 +198,7 @@ describe('saved purchases', () => {
     enter(field(0, 'name'), '<b>Broker</b>');
     click('holding-add'); fill(1, 'btc', '0.01', '60000');
     expect(saved()).toEqual([
-      { type: 'cedear', name: '<b>Broker</b>', quantity: '100', price: '5,04' }, { type: 'btc', name: '', quantity: '0.01', price: '60000' },
+      { type: 'cedear', name: '<b>Broker</b>', quantity: '100', price: '5,04', paid: '' }, { type: 'btc', name: '', quantity: '0.01', price: '60000', paid: '' },
     ]);
     const result = cost();
     await boot();
@@ -231,17 +257,23 @@ describe('saved purchases', () => {
   });
 
   it('discards rows with invalid numbers or types from the other version and limits the list', () => {
-    const good = { type: 'btc', name: '', quantity: '0.5', price: '1' };
-    localStorage.setItem(holdingsKey('global'), JSON.stringify([good, { ...good, type: 'cedear' }, { ...good, price: '1,5' }, { ...good, quantity: '-1' }]));
+    const good = { type: 'btc', name: '', quantity: '0.5', price: '1', paid: '' };
+    localStorage.setItem(holdingsKey('global'), JSON.stringify([good, { ...good, type: 'cedear' }, { ...good, price: '1,5' }, { ...good, quantity: '-1' }, { ...good, paid: 'x' }]));
     expect(loadHoldings('global')).toEqual([good]);
     localStorage.setItem(holdingsKey('ar'), JSON.stringify(Array(MAX_HOLDINGS + 5).fill(good)));
     expect(loadHoldings('ar')).toHaveLength(MAX_HOLDINGS);
   });
 
+  it('restores lists saved before the total existed and never keeps the three numbers', () => {
+    const old = { type: 'btc', name: '', quantity: '0.5', price: '1' };
+    localStorage.setItem(holdingsKey('ar'), JSON.stringify([old, { ...old, paid: '7' }]));
+    expect(loadHoldings('ar')).toEqual([{ ...old, paid: '' }, { ...old, paid: '' }]);
+  });
+
   it('exports what was typed, with the separators each spreadsheet expects', () => {
-    const list: Holding[] = [{ type: 'cedear', name: 'Mi "broker"; viejo', quantity: '100', price: '5,04' }];
-    expect(holdingsCsv(list, 'ar')).toBe('"Nombre (opcional)";"Tipo";"Cantidad";"Precio promedio USD"\r\n"Mi ""broker""; viejo";"CEDEAR";"100";"5,04"\r\n');
-    expect(holdingsCsv([{ ...list[0], type: 'ibit', price: '43.68' }], 'global')).toContain('"IBIT","100","43.68"');
+    const list: Holding[] = [{ type: 'cedear', name: 'Mi "broker"; viejo', quantity: '100', price: '5,04', paid: '' }];
+    expect(holdingsCsv(list, 'ar')).toBe('"Nombre (opcional)";"Tipo";"Cantidad";"Precio promedio USD";"Total pagado USD"\r\n"Mi ""broker""; viejo";"CEDEAR";"100";"5,04";""\r\n');
+    expect(holdingsCsv([{ ...list[0], type: 'ibit', price: '', paid: '4368.50' }], 'global')).toContain('"IBIT","100","","4368.50"');
   });
 });
 

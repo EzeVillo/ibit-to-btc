@@ -86,7 +86,7 @@ describe('mensajes numéricos específicos', () => {
     expect(() => parseAverageCost('1' + '0'.repeat(30) + ',01')).toThrow('máximo');
     expect(() => parseAverageCost('0'.repeat(49))).toThrow('48 caracteres');
     expect(() => parseAverageCost('4,,37')).toThrow('una sola coma');
-    expect(() => parseAverageCost('4.37')).toThrow('coma decimal para el precio promedio');
+    expect(() => parseAverageCost('4.37')).toThrow('Usá coma decimal');
   });
 });
 

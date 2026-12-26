@@ -176,21 +176,22 @@ La integración local no empieza a medir el sitio público hasta que se publique
 
 ## Precio promedio
 
-La página de precio promedio tiene una fila por compra o grupo de compras. Cada fila lleva tipo, nombre opcional, cantidad y precio promedio, siempre en USD. Los tipos se pueden repetir: BTC, satoshis e IBIT en ambas versiones, y también CEDEAR de IBIT en Argentina.
+La página de precio promedio tiene una fila por compra o grupo de compras. Cada fila lleva tipo, nombre opcional y tres números: cantidad, precio promedio y total pagado, siempre en USD. Alcanza con dos: el tercero se calcula y se muestra en su propio campo. Los tipos se pueden repetir: BTC, satoshis e IBIT en ambas versiones, y también CEDEAR de IBIT en Argentina.
 
 ```text
 BTC_por_CEDEAR = BTC_por_IBIT / ratio
 BTC = cantidad × BTC_por_unidad
-Pagado = cantidad × precio_promedio
+Pagado = cantidad × precio_promedio   (o el total ingresado)
 Precio_promedio_por_BTC = suma(Pagado) / suma(BTC)
 ```
 
 - El precio de BTC y de los satoshis se ingresa por 1 BTC; los demás, por cuota o por CEDEAR.
+- Se guardan solo dos de los tres números. Escribir el total reemplaza al precio y viceversa; la cantidad ingresada nunca se descarta. El cálculo no arrastra el redondeo que se muestra.
 - Los precios van solo en USD, también en Argentina: un promedio en pesos mezcla pesos de fechas distintas. La página pide pasar cada compra al dólar de ese día y no consulta cotizaciones históricas.
 - Con una sola compra la cantidad es opcional, porque su costo por BTC no depende de ella. Con varias, se suman solo las filas completas y el resultado avisa cuántas faltan.
 - Las filas en BTC y satoshis no necesitan el informe del fondo, así que se calculan aunque no cargue. Las de IBIT y CEDEAR usan el informe más reciente disponible. Si cada cuota pasa a representar menos BTC por las comisiones del fondo, el costo por BTC aumenta sin nuevas compras.
 - El resultado es el costo por BTC de la exposición actual. No es un precio exacto de BTC para recuperar la inversión ni reconstruye el precio de BTC en las fechas de compra.
-- Las comisiones solo se incluyen si forman parte del precio ingresado. No se admiten ventas, otros fondos ni importaciones.
+- Las comisiones solo se incluyen si forman parte del precio o del total ingresado. No se admiten ventas, otros fondos ni importaciones.
 
 Las filas se guardan en el localStorage del navegador, con una lista por versión porque cambian los formatos numéricos y los tipos. Al cargar se descartan las filas dañadas o inválidas. Si el navegador bloquea el almacenamiento, la página lo avisa y sigue calculando. Quitar una fila o borrar todo se puede deshacer hasta la siguiente edición. La lista se puede descargar en CSV, con punto y coma en Argentina y coma en la internacional.
 

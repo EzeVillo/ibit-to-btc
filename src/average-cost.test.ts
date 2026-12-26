@@ -1,12 +1,13 @@
 import Decimal from 'decimal.js';
 import { describe, expect, it } from 'vitest';
-import { calculateAverageCost, defaultHoldingType, formatCost, holdingTypesFor, parseAverageCost } from './average-cost';
+import { calculateAverageCost, defaultHoldingType, formatCost, holdingTypesFor, parseAverageCost, redundantNumber } from './average-cost';
 import type { Holding, HoldingType } from './average-cost';
 import { fixture } from '../shared/test-fixtures';
 
 const rates = fixture().ar!;
 const globalRates = fixture().global!;
-const holding = (type: HoldingType, quantity: string, price: string, name = ''): Holding => ({ type, name, quantity, price });
+const holding = (type: HoldingType, quantity: string, price: string, name = '', paid = ''): Holding => ({ type, name, quantity, price, paid });
+const withPaid = (type: HoldingType, quantity: string, price: string, paid: string) => holding(type, quantity, price, '', paid);
 
 describe('precio promedio de varias compras', () => {
   it('divide el total pagado por el total de BTC en vez de promediar los precios', () => {
@@ -45,6 +46,42 @@ describe('precio promedio de varias compras', () => {
     expect(holdingTypesFor('ar')).toEqual(['btc', 'sats', 'cedear', 'ibit']);
     expect(holdingTypesFor('global')).toEqual(['btc', 'sats', 'ibit']);
     expect([defaultHoldingType('ar'), defaultHoldingType('global')]).toEqual(['cedear', 'ibit']);
+  });
+});
+
+describe('total pagado', () => {
+  it.each([
+    ['btc', '0.008', '', '500', 'price', '62500'], ['btc', '0.008', '62500', '', 'paid', '500'], ['btc', '', '62500', '500', 'quantity', '0.008'],
+    ['sats', '800000', '', '500', 'price', '62500'], ['sats', '', '62500', '500', 'quantity', '800000'],
+    ['cedear', '100', '', '448', 'price', '4.48'], ['ibit', '', '44,80', '448', 'quantity', '10'],
+  ] as const)('%s: con «%s», «%s» y «%s» calcula %s', (type, quantity, price, paid, field, value) => {
+    const [row] = calculateAverageCost([withPaid(type, quantity, price, paid)], rates, 'ar').rows;
+    expect(row.status).toBe('complete');
+    expect(row.calculated!.field).toBe(field);
+    expect(row.calculated!.value.eq(value)).toBe(true);
+    expect(row.costPerBtc!.eq(type === 'cedear' || type === 'ibit' ? 80000 : 62500)).toBe(true);
+    expect(row.paid!.eq(type === 'cedear' || type === 'ibit' ? 448 : 500)).toBe(true);
+  });
+  it('suma lo pagado sin arrastrar el redondeo del precio calculado', () => {
+    const view = calculateAverageCost([withPaid('btc', '0.003', '', '100'), holding('btc', '0.01', '60000')], rates, 'ar');
+    expect(view.paid!.eq(700)).toBe(true);
+    expect(view.costPerBtc!.eq(new Decimal(700).div('0.013'))).toBe(true);
+  });
+  it('pide otro dato cuando solo está el total', () => {
+    const view = calculateAverageCost([withPaid('btc', '', '', '500')], rates, 'ar');
+    expect(view).toMatchObject({ costPerBtc: null, omitted: 1 });
+    expect(view.rows[0].status).toBe('missingUnits');
+    expect(calculateAverageCost([withPaid('cedear', '', '', '500')], null, 'ar').waiting).toBe(false);
+  });
+  it('calcula el dato que falta aunque todavía no haya informe', () => {
+    const view = calculateAverageCost([withPaid('cedear', '100', '', '448')], null, 'ar');
+    expect(view).toMatchObject({ costPerBtc: null, waiting: true });
+    expect(view.rows[0].calculated!.value.eq('4.48')).toBe(true);
+  });
+  it('descarta el precio o el total que sobra, nunca la cantidad', () => {
+    const full = withPaid('btc', '1', '2', '3');
+    expect([redundantNumber(full, 'paid'), redundantNumber(full, 'price'), redundantNumber(full, 'quantity')]).toEqual(['price', 'paid', 'price']);
+    expect(redundantNumber(withPaid('btc', '1', '', '3'), 'paid')).toBeNull();
   });
 });
 

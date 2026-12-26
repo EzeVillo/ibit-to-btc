@@ -106,7 +106,7 @@ describe('localized numbers with the same strict validations', () => {
 
 describe('global average purchase cost and copy', () => {
   it('uses USD per IBIT share and the fund report, independently of the market quote', () => {
-    const purchase = [{ type: 'ibit' as const, name: '', quantity: '', price: '43.68' }];
+    const purchase = [{ type: 'ibit' as const, name: '', quantity: '', price: '43.68', paid: '' }];
     expect(calculateAverageCost(purchase, rates, 'global').costPerBtc!.eq(78000)).toBe(true);
     expect(calculateAverageCost(purchase, { ...rates, ibitUsd: null, quoteStatus: 'unavailable' }, 'global').costPerBtc!.eq(78000)).toBe(true);
     expect(calculateAverageCost(purchase, { ...rates, holdingsBtc: '28' }, 'global').costPerBtc!.eq(156000)).toBe(true);

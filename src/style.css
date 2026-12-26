@@ -80,12 +80,25 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
 .holding { position: relative; min-width: 0; margin: 16px 0 0; padding: 14px 18px 18px; border: 1px solid var(--line); border-radius: 12px; }
 .holding legend { float: left; padding: 0; font-size: 0.875rem; font-weight: 600; line-height: 36px; }
 .holding-remove { float: right; min-height: 36px; }
-.holding-fields { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; padding-top: 6px; }
+#holdings { container-type: inline-size; }
+.holding-fields { clear: both; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 16px; padding-top: 6px; }
+.holding-fields .cost-field { grid-column: span 2; }
+.holding-fields .cost-field:has([data-field="type"], [data-field="name"]) { grid-column: span 3; }
+@container (max-width: 520px) {
+  .holding-fields .cost-field:has([data-field="quantity"]) { grid-column: 1 / -1; }
+  .holding-fields .cost-field:has([data-field="price"], [data-field="paid"]) { grid-column: span 3; }
+}
+/* Side by side, a phone would cut off calculated amounts. */
+@container (max-width: 360px) {
+  .holding-fields .cost-field:has(.number-input) { grid-column: 1 / -1; }
+}
 .cost-field { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
 .cost-field label { font-size: 0.8125rem; line-height: 1.6; }
 .cost-field select, .cost-field input { display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); font-size: 1rem; }
 .cost-field .number-input { font-family: 'IBM Plex Mono', monospace; }
 .cost-field input::placeholder { color: var(--placeholder); }
+.cost-field input.calculated { background: var(--accent-surface); }
+.cost-field input.calculated::placeholder { color: var(--ink); opacity: 1; }
 .cost-field input:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 .holding-note { min-height: 1.7em; margin: 12px 0 0; color: var(--muted); font-size: 0.8125rem; line-height: 1.7; overflow-wrap: anywhere; }
 .holding-note.holding-incomplete, .cost-omitted { color: var(--warning-ink); }
@@ -218,7 +231,7 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
   .average-cost { grid-template-columns: minmax(0, 1fr); padding: 20px 18px; gap: 20px; }
   .average-cost-result { position: static; padding: 17px; }
   .holding { padding: 10px 14px 14px; }
-  .cost-field:has([data-field="type"], [data-field="name"]) { grid-column: 1 / -1; }
+  .holding-fields .cost-field:has([data-field="type"], [data-field="name"]) { grid-column: 1 / -1; }
   .average-link { margin-top: 20px; padding: 16px 18px; }
   .result-card { position: relative; padding: 14px 13px 48px; }
   .use-source { position: absolute; bottom: 7px; left: 13px; }

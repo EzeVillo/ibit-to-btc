@@ -8,9 +8,21 @@ import { translator } from './i18n';
 import { parseNumericInput } from './numeric-input';
 import type { NumericInputRules } from './numeric-input';
 
-/** What a purchase is held as. Its average price is always in USD. */
+/** What a purchase is held as. Its average price and total paid are always in USD. */
 export type HoldingType = 'btc' | 'sats' | 'cedear' | 'ibit';
-export interface Holding { type: HoldingType; name: string; quantity: string; price: string }
+/** At most two of the three numbers are typed; the other one is calculated. */
+export type HoldingNumber = 'quantity' | 'price' | 'paid';
+export interface Holding extends Record<HoldingNumber, string> { type: HoldingType; name: string }
+
+export function isEmptyHolding({ quantity, price, paid }: Holding): boolean {
+  return !quantity && !price && !paid;
+}
+
+/** Number to leave out when all three are filled. The quantity stays: price and total say the same in two ways. */
+export function redundantNumber({ quantity, price, paid }: Holding, typed: HoldingNumber): HoldingNumber | null {
+  if (!quantity || !price || !paid) return null;
+  return typed === 'price' ? 'paid' : 'price';
+}
 
 export const COST_DECIMAL_PLACES = AMOUNT_DECIMAL_PLACES;
 export const MAX_AVERAGE_COST = new Decimal('1e30');
@@ -43,13 +55,15 @@ export function formatCost(price: Decimal, market: Market = 'ar'): { text: strin
   return formatAmount(price, 'usd', market);
 }
 
-export type HoldingStatus = 'empty' | 'missingPrice' | 'missingQuantity' | 'waiting' | 'complete';
+export type HoldingStatus = 'empty' | 'missingPrice' | 'missingUnits' | 'missingQuantity' | 'waiting' | 'complete';
 export interface HoldingView {
   status: HoldingStatus;
   /** USD per BTC, known from the price alone. */
   costPerBtc: Decimal | null;
   btc: Decimal | null;
   paid: Decimal | null;
+  /** The number that follows from the two typed ones; it does not need the report. */
+  calculated: { field: HoldingNumber; value: Decimal } | null;
 }
 export interface AverageCostView {
   rows: HoldingView[];
@@ -81,24 +95,29 @@ function btcPerPricedUnit(type: HoldingType, rates: AnyRates | null): Decimal | 
 }
 
 function viewHolding(holding: Holding, rates: AnyRates | null, market: Market): HoldingView {
-  const none = { costPerBtc: null, btc: null, paid: null };
-  if (!holding.quantity && !holding.price) return { status: 'empty', ...none };
-  const quantity = positive(() => parseAmount(holding.quantity, holding.type, market));
-  const price = positive(() => parseAverageCost(holding.price, market));
-  if (!price) return { status: 'missingPrice', ...none };
+  const none = { costPerBtc: null, btc: null, paid: null, calculated: null };
+  if (isEmptyHolding(holding)) return { status: 'empty', ...none };
+  const unitsPerPricedUnit = holding.type === 'sats' ? SATOSHIS_PER_BTC : 1;
+  let units = positive(() => parseAmount(holding.quantity, holding.type, market))?.div(unitsPerPricedUnit) ?? null;
+  let price = positive(() => parseAverageCost(holding.price, market));
+  let paid = positive(() => parseAverageCost(holding.paid, market));
+  let calculated: HoldingView['calculated'] = null;
+  if (units && price) { paid = units.mul(price); calculated = { field: 'paid', value: paid }; }
+  else if (units && paid) { price = paid.div(units); calculated = { field: 'price', value: price }; }
+  else if (price && paid) { units = paid.div(price); calculated = { field: 'quantity', value: units.mul(unitsPerPricedUnit) }; }
+  if (!price) return { status: paid ? 'missingUnits' : 'missingPrice', ...none };
   const btcPerUnit = btcPerPricedUnit(holding.type, rates);
-  if (!btcPerUnit) return { status: quantity ? 'waiting' : 'missingQuantity', ...none };
+  if (!btcPerUnit) return { ...none, status: units ? 'waiting' : 'missingQuantity', calculated };
   const costPerBtc = price.div(btcPerUnit);
-  if (!quantity) return { ...none, status: 'missingQuantity', costPerBtc };
-  const pricedUnits = holding.type === 'sats' ? quantity.div(SATOSHIS_PER_BTC) : quantity;
-  return { status: 'complete', costPerBtc, btc: pricedUnits.mul(btcPerUnit), paid: pricedUnits.mul(price) };
+  if (!units) return { ...none, status: 'missingQuantity', costPerBtc };
+  return { status: 'complete', costPerBtc, btc: units.mul(btcPerUnit), paid, calculated };
 }
 
 /** Total paid divided by total BTC; averaging the prices would ignore how much was bought at each one. */
 export function calculateAverageCost(holdings: Holding[], rates: AnyRates | null, market: Market): AverageCostView {
   const rows = holdings.map(holding => viewHolding(holding, rates, market));
   const used = rows.flatMap((row, index) => row.status === 'empty' ? [] : [{ row, type: holdings[index].type }]);
-  const waiting = used.some(({ row, type }) => needsReport(type) && !rates && row.status !== 'missingPrice');
+  const waiting = used.some(({ row, type }) => needsReport(type) && !rates && (row.status === 'waiting' || row.status === 'missingQuantity'));
   const result = { rows, waiting, costPerBtc: null, btc: null, paid: null, omitted: 0, usesReport: false };
 
   // A single purchase needs no quantity: its own cost per BTC is the average.

@@ -1,5 +1,5 @@
-import { calculateAverageCost, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor } from './average-cost';
-import type { AverageCostView, Holding, HoldingType, HoldingView } from './average-cost';
+import { calculateAverageCost, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
+import type { AverageCostView, Holding, HoldingNumber, HoldingType, HoldingView } from './average-cost';
 import { formatAmount, getAmountInputRules } from './conversion';
 import { holdingsKey, loadHoldings, MAX_HOLDINGS, MAX_NAME_LENGTH, saveHoldings } from './holdings-storage';
 import { translator } from './i18n';
@@ -47,8 +47,8 @@ export function holdingsCsv(holdings: Holding[], market: Market): string {
   // Spreadsheets using a decimal comma expect semicolons between columns.
   const delimiter = market === 'ar' ? ';' : ',';
   const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
-  const header = [t('holdingName'), t('holdingType'), t('holdingQuantity'), t('csvPrice')];
-  return [header, ...holdings.map(({ name, type, quantity, price }) => [name, type.toUpperCase(), quantity, price])]
+  const header = [t('holdingName'), t('holdingType'), t('holdingQuantity'), t('csvPrice'), t('csvPaid')];
+  return [header, ...holdings.map(({ name, type, quantity, price, paid }) => [name, type.toUpperCase(), quantity, price, paid])]
     .map(cells => cells.map(cell).join(delimiter)).join('\r\n') + '\r\n';
 }
 
@@ -72,7 +72,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
   let edited = false;
   let announcementTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const emptyHolding = (type: HoldingType): Holding => ({ type, name: '', quantity: '', price: '' });
+  const emptyHolding = (type: HoldingType): Holding => ({ type, name: '', quantity: '', price: '', paid: '' });
   /** One sign for the whole text, however many of its values are rounded. */
   const approximately = (text: string, ...values: FormattedValue[]) => `${values.some(value => value.approximate && !value.text.startsWith('<')) ? '≈ ' : ''}${text}`;
   const holdings = () => rows.map(row => row.holding);
@@ -86,44 +86,69 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
       <div class="holding-fields">
         <div class="cost-field"><label for="${id}-type">${t('holdingType')}</label><select id="${id}-type" data-field="type">${holdingTypesFor(market).map(type => `<option value="${type}">${typeNames[type]}</option>`).join('')}</select></div>
         <div class="cost-field"><label for="${id}-name">${t('holdingName')}</label><input id="${id}-name" data-field="name" type="text" maxlength="${MAX_NAME_LENGTH}" autocomplete="off" placeholder="${t('holdingNameExample')}" /></div>
-        <div class="cost-field"><label for="${id}-quantity" data-label="quantity"></label><input id="${id}-quantity" class="number-input" data-field="quantity" type="text" autocomplete="off" spellcheck="false" aria-describedby="${id}-feedback ${id}-note" /></div>
-        <div class="cost-field"><label for="${id}-price" data-label="price"></label><input id="${id}-price" class="number-input" data-field="price" type="text" autocomplete="off" spellcheck="false" aria-describedby="${id}-feedback ${id}-note" /></div>
+        ${(['quantity', 'price', 'paid'] as const).map(field => `<div class="cost-field"><label for="${id}-${field}" data-label="${field}"></label><input id="${id}-${field}" class="number-input" data-field="${field}" type="text" autocomplete="off" spellcheck="false" aria-describedby="${id}-feedback ${id}-note" /></div>`).join('')}
       </div>
       <p id="${id}-feedback" class="input-format-feedback" role="status" hidden></p>
       <p id="${id}-note" class="holding-note"></p>`;
     const part = <T extends HTMLElement>(selector: string) => fieldset.querySelector<T>(selector)!;
     const type = part<HTMLSelectElement>('[data-field="type"]');
     const name = part<HTMLInputElement>('[data-field="name"]');
-    const quantity = part<HTMLInputElement>('[data-field="quantity"]');
-    const price = part<HTMLInputElement>('[data-field="price"]');
+    const numberInput = (field: HoldingNumber) => part<HTMLInputElement>(`[data-field="${field}"]`);
+    const numbers: Record<HoldingNumber, HTMLInputElement> = { quantity: numberInput('quantity'), price: numberInput('price'), paid: numberInput('paid') };
+    const fields = Object.keys(numbers) as HoldingNumber[];
     const remove = part<HTMLButtonElement>('.holding-remove');
     const note = part('.holding-note');
     const feedback = createTransientFeedback(part('.input-format-feedback'));
     const quantityRules = () => getAmountInputRules(holding.type, market);
     // User text is assigned as a value, never as HTML.
-    type.value = holding.type; name.value = holding.name; quantity.value = holding.quantity; price.value = holding.price;
+    type.value = holding.type; name.value = holding.name;
+    for (const field of fields) numbers[field].value = holding[field];
 
     const row: Row = {
       holding, element: fieldset,
       render(index, view, only) {
         part('legend').textContent = t('holdingGroup', { number: index + 1 });
-        part('[data-label="quantity"]').textContent = t(rows.length === 1 ? 'holdingQuantityOptional' : 'holdingQuantity');
-        part('[data-label="price"]').textContent = t('holdingPrice', { unit: priceUnits[holding.type] });
-        price.placeholder = t('costExample', { value: examplePrice(holding.type) });
+        const labels: Record<HoldingNumber, string> = {
+          quantity: t(rows.length === 1 && !holding.paid ? 'holdingQuantityOptional' : 'holdingQuantity'),
+          price: t('holdingPrice', { unit: priceUnits[holding.type] }),
+          paid: t('holdingPaid'),
+        };
+        const examples: Record<HoldingNumber, string> = {
+          quantity: '', price: t('costExample', { value: examplePrice(holding.type) }), paid: t('costExample', { value: '500' }),
+        };
+        for (const field of fields) {
+          const input = numbers[field];
+          const result = view.calculated?.field === field ? calculatedText(view.calculated, holding.type) : null;
+          part(`[data-label="${field}"]`).textContent = labels[field];
+          // The field stays empty, so typing in it simply replaces the calculated number.
+          input.placeholder = result ?? examples[field];
+          input.classList.toggle('calculated', result !== null);
+          if (result === null) input.removeAttribute('aria-label');
+          else input.setAttribute('aria-label', t('holdingCalculated', { label: labels[field], value: result }));
+        }
         remove.hidden = rows.length === 1;
         remove.setAttribute('aria-label', t('holdingRemoveLabel', { number: index + 1 }));
         note.textContent = noteFor(view, only);
-        note.classList.toggle('holding-incomplete', view.status === 'missingPrice' || (view.status === 'missingQuantity' && !only));
+        note.classList.toggle('holding-incomplete', view.status === 'missingPrice' || view.status === 'missingUnits' || (view.status === 'missingQuantity' && !only));
       },
     };
     const accept = () => { feedback.hide(); change(); };
-    const quantityGuard = bindNumericInput(quantity, { rules: quantityRules, onReject: feedback.show, onAccept: () => { holding.quantity = quantity.value; accept(); } });
-    bindNumericInput(price, { rules: () => getCostInputRules(market), onReject: feedback.show, onAccept: () => { holding.price = price.value; accept(); } });
+    const bind = (field: HoldingNumber) => bindNumericInput(numbers[field], {
+      rules: field === 'quantity' ? quantityRules : () => getCostInputRules(market),
+      onReject: feedback.show,
+      onAccept: () => {
+        holding[field] = numbers[field].value;
+        const redundant = redundantNumber(holding, field);
+        if (redundant) { holding[redundant] = numbers[redundant].value = ''; guards[redundant].sync(); }
+        accept();
+      },
+    });
+    const guards = { quantity: bind('quantity'), price: bind('price'), paid: bind('paid') };
     name.addEventListener('input', () => { holding.name = name.value; change(); });
     type.addEventListener('change', () => {
       holding.type = type.value as HoldingType;
-      holding.quantity = quantity.value = adaptNumber(quantity.value, quantityRules());
-      quantityGuard.sync(); accept();
+      holding.quantity = numbers.quantity.value = adaptNumber(numbers.quantity.value, quantityRules());
+      guards.quantity.sync(); accept();
     });
     remove.addEventListener('click', () => removeRow(row));
     return row;
@@ -134,10 +159,16 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
     return type === 'ibit' ? (market === 'ar' ? '43,68' : '43.68') : '78000';
   }
 
+  function calculatedText({ field, value }: NonNullable<HoldingView['calculated']>, type: HoldingType): string {
+    const { text, approximate } = field === 'quantity' ? formatAmount(value, type, market) : formatCost(value, market);
+    return text.startsWith('<') ? text : `${approximate ? '≈' : '='} ${text}`;
+  }
+
   /** The quantity is only needed to combine this purchase with others. */
   function noteFor(view: HoldingView, only: boolean): string {
     if (view.status === 'empty') return '';
     if (view.status === 'missingPrice') return t('holdingMissingPrice');
+    if (view.status === 'missingUnits') return t('holdingMissingUnits');
     if (view.status === 'waiting') return t('costWait');
     if (view.status === 'missingQuantity' && !only) return t('holdingMissingQuantity');
     if (!view.costPerBtc) return t('costWait');
@@ -218,7 +249,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
   });
   element('holdings-clear').addEventListener('click', () => {
     const previous = holdings();
-    const hadData = previous.some(({ name, quantity, price }) => name || quantity || price);
+    const hadData = previous.some(holding => holding.name || !isEmptyHolding(holding));
     replaceRows([]); change();
     if (!hadData) { focusField(rows[0], 'type'); return; }
     setUndo(t('holdingsCleared'), () => { replaceRows(previous); change(); focusField(rows[0], 'type'); });

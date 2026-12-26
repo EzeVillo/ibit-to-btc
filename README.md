@@ -176,21 +176,22 @@ The local integration doesn't start measuring the public site until it's publish
 
 ## Average cost
 
-The average-cost page has one row per purchase or group of purchases. Each row has a type, an optional name, a quantity and an average price, always in USD. Types can be repeated: BTC, satoshis and IBIT in both versions, plus the IBIT CEDEAR in Argentina.
+The average-cost page has one row per purchase or group of purchases. Each row has a type, an optional name and three numbers: quantity, average price and total paid, always in USD. Two are enough: the third is calculated and shown in its own field. Types can be repeated: BTC, satoshis and IBIT in both versions, plus the IBIT CEDEAR in Argentina.
 
 ```text
 BTC_per_CEDEAR = BTC_per_IBIT / ratio
 BTC = quantity × BTC_per_unit
-Paid = quantity × average_price
+Paid = quantity × average_price   (or the total entered)
 Average_cost_per_BTC = sum(Paid) / sum(BTC)
 ```
 
 - The price of BTC and satoshis is entered per 1 BTC; the others, per share or CEDEAR.
+- Only two of the three numbers are stored. Typing the total replaces the price and the other way round; the quantity entered is never discarded. The calculation does not carry over the rounding shown.
 - Prices are only in USD, in Argentina too: an average in pesos mixes pesos of different dates. The page asks to convert each purchase at that day's exchange rate and does not look up historical rates.
 - With a single purchase the quantity is optional, because its cost per BTC does not depend on it. With several, only complete rows are added up and the result says how many are missing.
 - BTC and satoshi rows do not need the fund report, so they are calculated even if it fails to load. IBIT and CEDEAR rows use the latest available report. If each share comes to represent less BTC because of the fund's fees, the cost per BTC goes up without new purchases.
 - The result is the cost per BTC of current exposure. It is not an exact BTC price to break even, and it does not reconstruct the price of BTC on the purchase dates.
-- Fees are only included if they're part of the price entered. Sales, other funds and imports are not supported.
+- Fees are only included if they're part of the price or total entered. Sales, other funds and imports are not supported.
 
 Rows are saved in the browser's localStorage, with a separate list per version because number formats and types differ. Damaged or invalid rows are discarded when loading. If the browser blocks storage, the page says so and keeps calculating. Removing a row or deleting everything can be undone until the next edit. The list can be downloaded as CSV, with semicolons in Argentina and commas in the international version.
 

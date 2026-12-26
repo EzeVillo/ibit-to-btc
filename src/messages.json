@@ -604,24 +604,24 @@
     "en": "Use a decimal point, up to 2 decimal places and no thousands separators."
   },
   "costCommaError": {
-    "es": "Usá coma decimal para el precio promedio. Ejemplo: 4,37. No uses puntos ni separadores de miles.",
-    "en": "Use a decimal comma for the average price. Example: 4,37. Do not use dots or thousands separators."
+    "es": "Usá coma decimal. Ejemplo: 4,37. No uses puntos ni separadores de miles.",
+    "en": "Use a decimal comma. Example: 4,37. Do not use dots or thousands separators."
   },
   "costDotError": {
-    "es": "Usá punto decimal para el precio promedio. Ejemplo: 4.37. No uses comas ni separadores de miles.",
-    "en": "Use a decimal point for the average price. Example: 4.37. Do not use commas or thousands separators."
+    "es": "Usá punto decimal. Ejemplo: 4.37. No uses comas ni separadores de miles.",
+    "en": "Use a decimal point. Example: 4.37. Do not use commas or thousands separators."
   },
   "costPrecision": {
-    "es": "El precio promedio admite hasta 2 decimales.",
-    "en": "The average price allows up to 2 decimal places."
+    "es": "Los montos en USD admiten hasta 2 decimales.",
+    "en": "USD amounts allow up to 2 decimal places."
   },
   "costMaximum": {
-    "es": "El precio promedio máximo es 10³⁰ (un 1 seguido de 30 ceros).",
-    "en": "The maximum average price is 10³⁰ (1 followed by 30 zeros)."
+    "es": "El monto máximo es 10³⁰ (un 1 seguido de 30 ceros).",
+    "en": "The maximum amount is 10³⁰ (1 followed by 30 zeros)."
   },
   "costZero": {
-    "es": "El precio promedio debe ser mayor que cero.",
-    "en": "The average price must be greater than zero."
+    "es": "El monto debe ser mayor que cero.",
+    "en": "The amount must be greater than zero."
   },
   "exceedsBtc": {
     "es": "La equivalencia supera el máximo de 21.000.000 BTC. Ingresá una cantidad dentro del límite.",
@@ -876,12 +876,12 @@
     "en": "Your purchases"
   },
   "holdingsHelpAr": {
-    "es": "Poné la cantidad que tenés hoy y tu precio promedio en dólares. Si compraste en pesos, usá el dólar del día de cada compra, no el de hoy.",
-    "en": "Enter the quantity you hold today and your average price in dollars. If you bought in pesos, use the exchange rate of each purchase date, not today’s."
+    "es": "Completá dos datos de cada compra: la cantidad que tenés hoy, el precio promedio o el total pagado, en dólares. El otro se calcula. Si compraste en pesos, usá el dólar del día de cada compra, no el de hoy.",
+    "en": "Fill in two details of each purchase: the quantity you hold today, the average price or the total paid, in dollars. The other one is calculated. If you bought in pesos, use the exchange rate of each purchase date, not today’s."
   },
   "holdingsHelpGlobal": {
-    "es": "Poné la cantidad que tenés hoy y tu precio promedio en USD.",
-    "en": "Enter the quantity you hold today and your average price in USD."
+    "es": "Completá dos datos de cada compra: la cantidad que tenés hoy, el precio promedio o el total pagado, en USD. El otro se calcula.",
+    "en": "Fill in two details of each purchase: the quantity you hold today, the average price or the total paid, in USD. The other one is calculated."
   },
   "holdingsClear": {
     "es": "Borrar todo",
@@ -910,6 +910,10 @@
   "csvPrice": {
     "es": "Precio promedio USD",
     "en": "Average price USD"
+  },
+  "csvPaid": {
+    "es": "Total pagado USD",
+    "en": "Total paid USD"
   },
   "holdingGroup": {
     "es": "Compra {number}",
@@ -967,6 +971,14 @@
     "es": "Precio promedio (USD por {unit})",
     "en": "Average price (USD per {unit})"
   },
+  "holdingPaid": {
+    "es": "Total pagado (USD)",
+    "en": "Total paid (USD)"
+  },
+  "holdingCalculated": {
+    "es": "{label}, calculado: {value}",
+    "en": "{label}, calculated: {value}"
+  },
   "holdingResult": {
     "es": "{btc} BTC a USD {cost} por BTC",
     "en": "{btc} BTC at USD {cost} per BTC"
@@ -976,12 +988,16 @@
     "en": "USD {cost} per BTC"
   },
   "holdingMissingPrice": {
-    "es": "Falta el precio promedio.",
-    "en": "The average price is missing."
+    "es": "Falta el precio promedio o el total pagado.",
+    "en": "The average price or the total paid is missing."
   },
   "holdingMissingQuantity": {
-    "es": "Falta la cantidad para sumarla con las demás.",
-    "en": "The quantity is missing to combine it with the others."
+    "es": "Falta la cantidad o el total pagado para sumarla con las demás.",
+    "en": "The quantity or the total paid is missing to combine it with the others."
+  },
+  "holdingMissingUnits": {
+    "es": "Falta la cantidad o el precio promedio.",
+    "en": "The quantity or the average price is missing."
   },
   "averageResultTitle": {
     "es": "Tu precio promedio por BTC",
@@ -996,8 +1012,8 @@
     "en": "Total paid"
   },
   "averageEnter": {
-    "es": "Ingresá un precio promedio para ver el resultado.",
-    "en": "Enter an average price to see the result."
+    "es": "Ingresá un precio promedio, o una cantidad y lo que pagaste, para ver el resultado.",
+    "en": "Enter an average price, or a quantity and what you paid, to see the result."
   },
   "averageOwnData": {
     "es": "Calculado solo con los datos que ingresaste.",
@@ -1036,8 +1052,8 @@
     "en": "We convert each purchase to BTC and dollars, add everything up and divide the total paid by the total BTC. This way, a large purchase weighs more than a small one. With a single purchase, the quantity is not needed."
   },
   "averageMethodUsd": {
-    "es": "El precio de BTC y de los satoshis se ingresa por 1 BTC. El resultado incluye comisiones solo si están en el precio que ingresás.",
-    "en": "The price of BTC and satoshis is entered per 1 BTC. The result includes fees only if they are part of the price you enter."
+    "es": "El precio de BTC y de los satoshis se ingresa por 1 BTC. El resultado incluye comisiones solo si están en el precio o en el total pagado que ingresás. Si vendiste una parte, usá la cantidad que te queda y el precio promedio: el total pagado incluiría lo que ya vendiste.",
+    "en": "The price of BTC and satoshis is entered per 1 BTC. The result includes fees only if they are part of the price or the total paid you enter. If you sold part of it, use the quantity you have left and the average price: the total paid would include what you already sold."
   },
   "averageReferenceTitle": {
     "es": "Qué no indica el resultado",
@@ -1068,15 +1084,15 @@
     "en": "What do I enter if I bought in pesos?"
   },
   "faqPesosAnswer": {
-    "es": "Pasá cada compra a dólares con la cotización de ese día y usá ese precio. Un promedio en pesos mezcla pesos de fechas distintas, que no valían lo mismo. Con el dólar de hoy el resultado queda distorsionado.",
-    "en": "Convert each purchase to dollars at that day’s exchange rate and use that price. An average in pesos mixes pesos from different dates, which were not worth the same. Using today’s rate distorts the result."
+    "es": "Pasá cada compra a dólares con la cotización de ese día y usá ese valor. Un promedio en pesos mezcla pesos de fechas distintas, que no valían lo mismo. Con el dólar de hoy el resultado queda distorsionado.",
+    "en": "Convert each purchase to dollars at that day’s exchange rate and use that value. An average in pesos mixes pesos from different dates, which were not worth the same. Using today’s rate distorts the result."
   },
   "faqStorageQuestion": {
     "es": "¿Dónde quedan guardadas mis compras?",
     "en": "Where are my purchases saved?"
   },
   "faqStorageAnswer": {
-    "es": "Solo en el navegador de este dispositivo. No tenemos cuentas ni recibimos tus cantidades, precios o nombres. Si borrás los datos del navegador, se pierden: podés descargar una copia en CSV. Cualquiera que use este navegador puede verlas.",
-    "en": "Only in this device’s browser. There are no accounts and we do not receive your quantities, prices or names. If you clear your browser data, they are lost: you can download a CSV copy. Anyone using this browser can see them."
+    "es": "Solo en el navegador de este dispositivo. No tenemos cuentas ni recibimos tus cantidades, montos o nombres. Si borrás los datos del navegador, se pierden: podés descargar una copia en CSV. Cualquiera que use este navegador puede verlas.",
+    "en": "Only in this device’s browser. There are no accounts and we do not receive your quantities, amounts or names. If you clear your browser data, they are lost: you can download a CSV copy. Anyone using this browser can see them."
   }
 }

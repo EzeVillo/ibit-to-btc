@@ -184,6 +184,23 @@ describe('compras en pesos', () => {
     expect(view.paid!.eq('60')).toBe(true);
     expect(only(inPesos('btc', '0.0005', '', '50000', '0')).status).toBe('missingRate');
   });
+  it('promedia cada tipo en su unidad, juntando BTC con satoshis', () => {
+    const { types, paid, btc } = calculateAverageCost([
+      inPesos('cedear', '100', '6400', '', '1600'), holding('cedear', '300', '5'), inPesos('btc', '0.001', '', '96000', '1600'), holding('sats', '300000', '80000'),
+    ], rates, 'ar');
+    // (400 + 1500) / 400 CEDEAR; (60 + 240) / 0,004 BTC
+    expect(types.map(({ type, units, price }) => [type, units.toString(), price.toString()])).toEqual([['btc', '0.004', '75000'], ['cedear', '400', '4.75']]);
+    expect(Decimal.sum(...types.map(type => type.paid)).eq(paid!)).toBe(true);
+    expect(Decimal.sum(...types.map(type => type.btc)).eq(btc!)).toBe(true);
+  });
+  it('muestra el promedio por tipo solo si agrega algo al resultado', () => {
+    const types = (...purchases: Holding[]) => calculateAverageCost(purchases, rates, 'ar').types.map(({ type }) => type);
+    expect(types(holding('cedear', '100', '5'))).toEqual([]);
+    expect(types(holding('btc', '1', '60000'), holding('sats', '1000', '70000'))).toEqual([]);
+    expect(types(holding('cedear', '100', '5'), holding('cedear', '50', '4'))).toEqual(['cedear']);
+    expect(types(holding('cedear', '100', '5'), holding('btc', '', '60000'))).toEqual([]);
+    expect(types(holding('ibit', '10', '50'), holding('btc', '0.01', '60000'))).toEqual(['btc', 'ibit']);
+  });
   it('alcanza con el precio en pesos y el dólar si es la única compra', () => {
     expect(calculateAverageCost([inPesos('btc', '', '100000000', '', '1600')], rates, 'ar').costPerBtc!.eq('62500')).toBe(true);
   });

@@ -386,6 +386,16 @@ describe('saved purchases', () => {
     select(0, 'cedear'); enter(field(0, 'quantity'), '100');
     expect(field(0, 'bitcoin').parentElement!.hidden).toBe(true);
     expect(note(0)).toBe('Falta el dólar de ese momento.');
+    enter(field(0, 'paid'), ''); enter(field(0, 'price'), '6400'); enter(field(0, 'dollar'), '1600');
+    expect(note(0)).toContain('Pagaste USD 400,00 (USD 4,00 por CEDEAR)');
+    expect(byId('cost-types').hidden).toBe(true);
+    click('holding-add'); fill(1, 'btc', '0.01', '60000');
+    expect(byId('cost-types').hidden).toBe(false);
+    expect([...byId('cost-types-list').children].map(row => row.textContent)).toEqual(['Por BTCUSD 60.000,00', 'Por CEDEARUSD 4,00']);
+    const csv = holdingsCsv(loadHoldings('ar'), 'ar', fixture().ar!).trim().split('\r\n').map(line => line.replaceAll('"', '').split(';'));
+    expect(csv.slice(3).map(line => line.slice(0, 5))).toEqual([['Total BTC', 'BTC', '0,01', '60000,00', '600,00'], ['Total CEDEAR', 'CEDEAR', '100', '4,00', '400,00'], ['Total', '', '', '', '1000,00']]);
+    expect(new Set(csv.map(line => line.length)).size).toBe(1);
+    rows()[1].querySelector<HTMLButtonElement>('.holding-remove')!.click();
     currency(0, 'usd');
     expect(rateBox().hidden).toBe(true); expect(saved()![0]).not.toHaveProperty('pesos');
   });
@@ -437,6 +447,8 @@ describe('saved purchases', () => {
       ['Nombre', 'Tipo', 'Cantidad', 'Precio promedio USD', 'Total pagado USD', 'Bitcoin (BTC)', 'Precio por BTC USD', 'Valor hoy USD', 'Ganancia USD', 'Ganancia %'],
       ['', 'CEDEAR', '100', '5,04', '504,00', '0,0056', '90000,00', '294,00', '-210,00', '-41,67'],
       ['', 'BTC', '0,01', '60000', '600,00', '0,01', '60000,00', '600,00', '0,00', '0,00'],
+      ['Total BTC', 'BTC', '0,01', '60000,00', '600,00', '0,01', '60000,00', '600,00', '0,00', '0,00'],
+      ['Total CEDEAR', 'CEDEAR', '100', '5,04', '504,00', '0,0056', '90000,00', '294,00', '-210,00', '-41,67'],
       ['Total', '', '', '', '1104,00', '0,0156', '70769,23', '894,00', '-210,00', '-19,02'],
     ]);
     expect(cost()).toBe('70.769,23');

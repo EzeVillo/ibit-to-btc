@@ -983,6 +983,10 @@
     "es": "Total",
     "en": "Total"
   },
+  "csvTotalType": {
+    "es": "Total {type}",
+    "en": "Total {type}"
+  },
   "csvTotalOmitted": {
     "es": "Total (sin sumar: {count})",
     "en": "Total (not included: {count})"
@@ -1142,6 +1146,14 @@
   "totalPaid": {
     "es": "Total pagado",
     "en": "Total paid"
+  },
+  "typesTitle": {
+    "es": "Tu promedio por tipo",
+    "en": "Your average by type"
+  },
+  "typePrice": {
+    "es": "Por {unit}",
+    "en": "Per {unit}"
   },
   "valueToday": {
     "es": "Valor hoy",

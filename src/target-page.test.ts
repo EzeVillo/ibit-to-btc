@@ -93,6 +93,7 @@ describe('price-target page', () => {
     withIbitAt('67.2'); // Bitcoin at USD 120000.
     await boot(market);
     expect(bitcoin().value).toBe('150000'); expect(result()).toContain('+25');
+    expect(document.title).toContain(market === 'ar' ? 'USD 150.000, 200.000 o 1 millón' : '$150K, $200K or $1 Million');
     withIbitAt('78.4'); await refresh(); // Bitcoin at USD 140000, less than 10% below 150000.
     expect(bitcoin().value).toBe('200000');
     enter(bitcoin(), '100000'); withIbitAt('112'); await refresh(); // Bitcoin at USD 200000.

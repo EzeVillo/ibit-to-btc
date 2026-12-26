@@ -5,6 +5,7 @@ import { loadEnv } from 'vite';
 import { ratesEndpoint } from '../src/rates-endpoint.ts';
 import { faqEntries, staticPageMarkup } from '../src/content.ts';
 import { PAGES, pageMeta, pagePath } from '../src/page.ts';
+import { pageTitle } from '../src/page-title.ts';
 import analytics from '../src/analytics-config.json' with { type: 'json' };
 
 const escape = text => text.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -95,7 +96,9 @@ export async function buildPages({ distDirectory, siteUrl, production, gatewayUr
     const url = pagePath(pageName, market);
     const globalPath = pagePath(pageName, 'global');
     const meta = pageMeta(pageName, market);
-    const title = escape(messages[meta.title][lang]);
+    const title = escape(pageTitle(pageName, market));
+    // Link previews do not run the page, so theirs cannot name prices that Bitcoin may have passed.
+    const socialTitle = pageName === 'target' ? escape(plain(messages[meta.heading][lang])) : title;
     const description = escape(messages[meta.description][lang]);
     const socialImage = market === 'ar' ? 'og-ibit-ar.png' : 'og-ibit.png';
     const socialImageAlt = market === 'ar' ? 'CEDEAR · IBIT ↔ BTC · sats · ARS · USD' : 'IBIT ↔ BTC · sats · USD';
@@ -112,7 +115,7 @@ export async function buildPages({ distDirectory, siteUrl, production, gatewayUr
     <meta property="og:site_name" content="IBIT to BTC" />
     <meta property="og:locale" content="${market === 'ar' ? 'es_AR' : 'en_US'}" />
     <meta property="og:url" content="${origin}${url}" />
-    <meta property="og:title" content="${title}" />
+    <meta property="og:title" content="${socialTitle}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:image" content="${origin}/${socialImage}" />
     <meta property="og:image:type" content="image/png" />
@@ -120,7 +123,7 @@ export async function buildPages({ distDirectory, siteUrl, production, gatewayUr
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="${socialImageAlt}" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${title}" />
+    <meta name="twitter:title" content="${socialTitle}" />
     <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="${origin}/${socialImage}" />
     <meta name="twitter:image:alt" content="${socialImageAlt}" />

@@ -67,9 +67,11 @@ describe('deployment at the application root', () => {
       const meta = name => document.querySelector(`meta[property="${name}"], meta[name="${name}"]`)?.content;
       expect(meta('og:url')).toBe(`https://ibit.ezevillo.com${path}`);
       expect(meta('og:locale')).toBe(locale);
-      expect(meta('og:title')).toBe(document.title);
+      const isTarget = html === target || html === targetAr;
+      if (isTarget) expect(document.title).toMatch(locale === 'es_AR' ? 'USD 100.000, 200.000 o 1 millón' : '$100K, $200K or $1 Million');
+      expect(meta('og:title')).toBe(isTarget ? document.querySelector('h1').textContent : document.title);
       expect(meta('og:description')).toBe(meta('description'));
-      expect(meta('twitter:title')).toBe(document.title);
+      expect(meta('twitter:title')).toBe(meta('og:title'));
       expect(meta('twitter:description')).toBe(meta('description'));
       const imageName = locale === 'es_AR' ? 'og-ibit-ar.png' : 'og-ibit.png';
       expect(meta('og:image')).toBe(`https://ibit.ezevillo.com/${imageName}`);

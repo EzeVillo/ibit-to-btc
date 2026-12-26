@@ -1216,12 +1216,12 @@
     "en": "Average cost: {value} USD per BTC."
   },
   "targetPageTitleAr": {
-    "es": "Precio del CEDEAR de IBIT si Bitcoin llega a USD 100.000, 200.000 o 1 millón",
-    "en": "IBIT CEDEAR Price if Bitcoin Hits $100K, $200K or $1 Million"
+    "es": "Precio del CEDEAR de IBIT si Bitcoin llega a USD {prices}",
+    "en": "IBIT CEDEAR Price if Bitcoin Hits {prices}"
   },
   "targetPageTitleGlobal": {
-    "es": "Precio de IBIT si Bitcoin llega a USD 100.000, 200.000 o 1 millón",
-    "en": "IBIT Price if Bitcoin Hits $100K, $200K or $1 Million"
+    "es": "Precio de IBIT si Bitcoin llega a USD {prices}",
+    "en": "IBIT Price if Bitcoin Hits {prices}"
   },
   "targetPageDescriptionAr": {
     "es": "Poné un precio de Bitcoin y mirá cuánto valdría el CEDEAR de IBIT en dólares MEP, o al revés. Con una tabla de USD 50.000 a 1 millón.",

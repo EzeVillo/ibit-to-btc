@@ -7,6 +7,7 @@ import { translator } from './src/i18n.ts';
 import { html } from './src/view.ts';
 import { staticPageMarkup } from './src/content.ts';
 import { pageFromPath, pageMeta } from './src/page.ts';
+import { pageTitle } from './src/page-title.ts';
 
 function ratesApi(): Plugin {
   const apiMiddleware: Connect.NextHandleFunction = async (req, res, next) => {
@@ -31,10 +32,10 @@ function localizedHtml(): Plugin {
       const market = marketFromPath(path);
       const page = pageFromPath(path);
       const t = translator(market);
-      const { title, description, noscript } = pageMeta(page, market);
+      const { description, noscript } = pageMeta(page, market);
       return (context.server ? source.replace('<div id="app"></div>', `<div id="app">${staticPageMarkup(market, page)}</div>`) : source)
         .replaceAll('__APP_LANG__', market === 'ar' ? 'es-AR' : 'en')
-        .replaceAll('__APP_TITLE__', html(t(title)))
+        .replaceAll('__APP_TITLE__', html(pageTitle(page, market)))
         .replaceAll('__APP_DESCRIPTION__', html(t(description)))
         .replaceAll('__APP_NOSCRIPT__', html(t(noscript)));
     },

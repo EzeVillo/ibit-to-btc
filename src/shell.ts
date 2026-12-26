@@ -4,6 +4,7 @@ import { icon } from './icons';
 import type { Market } from './market';
 import { pageMeta, pagePath } from './page';
 import type { Page } from './page';
+import { pageTitle } from './page-title';
 
 export function headerMarkup(market: Market, page: Page): string {
   const t = translator(market);
@@ -26,9 +27,9 @@ export function dataBarMarkup(market: Market): string {
 
 export function setDocumentMeta(market: Market, page: Page): void {
   const t = translator(market);
-  const { title, description } = pageMeta(page, market);
+  const { description } = pageMeta(page, market);
   document.documentElement.lang = market === 'ar' ? 'es-AR' : 'en';
-  document.title = t(title);
+  document.title = pageTitle(page, market);
   document.querySelector<HTMLMetaElement>('meta[name="description"]')!.content = t(description);
 }
 

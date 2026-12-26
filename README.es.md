@@ -118,7 +118,7 @@ npm run preview
 - ARS: último precio de referencia de la especie **IBIT** (CEDEAR en pesos).
 - USD MEP: último precio de referencia de **IBITD** (el CEDEAR con liquidación en dólares locales). Internamente corresponde a `asset: usd` y `cedearUsd`.
 - USD CCL: último precio de referencia de **IBITC** (el CEDEAR con liquidación en dólares cable). Corresponde a `asset: usd_ccl` y `cedearUsdCcl`.
-- Cotizaciones locales: API pública de Data912. Es un proveedor de datos de referencia, sin garantía de tiempo real ni fecha/hora de la última operación. La UI lo indica y no presenta la hora de consulta como hora de mercado.
+- Cotizaciones locales: API pública de Data912. Es un proveedor de datos de referencia, sin garantía de tiempo real ni fecha/hora de la última operación. La UI muestra por separado la hora de consulta y la del último movimiento, que se detecta cuando cambia el precio o la cantidad de operaciones entre dos consultas. Avisa si una cotización pasa más de una hora sin moverse con el mercado abierto (tres para CCL, que opera menos). BYMA informa si hay rueda y en qué horario.
 
 «¿Cómo se calcula?» explica que las operaciones de IBIT en bolsa transfieren cuotas entre compradores y vendedores, mientras que la creación y el rescate cambian tanto los activos del fondo como las cuotas en circulación. Las entradas de dinero no aumentan por sí mismas los BTC por cuota. Los BTC y sats por cuota tienden a disminuir gradualmente por las comisiones y gastos del fondo; los sats por CEDEAR siguen esa variación según el ratio CEDEAR/IBIT. La equivalencia se toma del informe disponible y el precio de mercado de IBIT puede tener una prima o descuento respecto de sus activos.
 
@@ -150,7 +150,7 @@ Se usa el precio del CEDEAR en cada especie, sin consultar un tipo de cambio gen
 
 - Frontend: Vite + TypeScript, HTML semántico y CSS. Tipografías alojadas con la aplicación.
 - Cálculos: Decimal.js con 50 dígitos de precisión. En Argentina, el redondeo de monedas a CEDEAR enteros afecta todos los resultados; la internacional no redondea las cuotas. El redondeo visual restante solo afecta su presentación.
-- Actualización privada preparada para Cloudflare: `refresh/worker.ts`; Sólo un programador activo, cada 15 minutos, sin URL pública. Consulta alternative.me, iShares y Data912 una vez cada uno, sin reintentos automáticos. El CSV de iShares se comparte entre mercados.
+- Actualización privada preparada para Cloudflare: `refresh/worker.ts`; Sólo un programador activo, cada 15 minutos, sin URL pública. Consulta alternative.me, iShares, Data912 y el horario de BYMA una vez cada uno, sin reintentos automáticos. El CSV de iShares se comparte entre mercados.
 - Datos: un snapshot validado de ambos mercados en Cloudflare KV, conservando los últimos valores válidos y sus fechas.
 - API pública: Worker de Cloudflare, caché de respuestas de 30 segundos, parámetros normalizados y límite de 60 solicitudes por minuto por IP y ubicación de Cloudflare. CORS restringe navegadores al origen configurado, pero no autentica bots o clientes sin `Origin`.
 - Coordinación: un Durable Object con SQLite, compatible con Workers Free, une las lecturas simultáneas de KV entre todas las instancias y regiones. Su caché persiste entre reinicios; ante fallos de KV se espera un minuto antes de intentar otra lectura y se conserva el snapshot válido anterior.

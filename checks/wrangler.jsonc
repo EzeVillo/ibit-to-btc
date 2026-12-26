@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "ibit-checks",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-08",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "services": [{ "binding": "GATEWAY", "service": "ibit-rates-gateway" }],
+  // Ratio: Monday to Friday at 22:15 UTC, 19:15 in Argentina: BYMA and Wall Street have closed all year round.
+  // Rates: five minutes after each refresh cycle (RATES_CRON in worker.ts).
+  "triggers": { "crons": ["15 22 * * MON-FRI", "5,20,35,50 * * * *"] }
+}

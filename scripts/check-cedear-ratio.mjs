@@ -2,6 +2,7 @@ import { appendFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { manualCedearRatio } from '../server/cedear-ratio.ts';
+import { issuesClient, ownIssues } from './github-issues.mjs';
 
 /**
  * CEDEARs per IBIT share from the latest official closes: IBIT in dollars, converted to pesos with the exchange
@@ -16,7 +17,6 @@ export const TITLES = {
   mismatch: 'Puede haber cambiado el ratio del CEDEAR de IBIT',
   unavailable: 'No se pudo controlar el ratio del CEDEAR de IBIT',
 };
-const BOT = 'github-actions[bot]';
 
 /**
  * Closing price by date, leaving out a session that has not finished. Yahoo sometimes leaves the latest close
@@ -48,9 +48,9 @@ export function evaluateRatio({ value, day }, loaded) {
   return { status: 'mismatch', message: `${detail} y está cargado ${cedearRatio}. El ratio nuevo parece ser ${Math.round(value)}:1. Puede ser una falsa alarma: confirmalo en Comafi y, si cambió, actualizá server/cedear-ratio.ts (docs/gateway-deployment.md).` };
 }
 
-/** One open issue per problem. Issues written by other people are never counted or closed. */
+/** One open issue per problem. */
 export function planIssues(status, openIssues) {
-  const own = openIssues.filter(issue => issue.user?.login === BOT && !issue.pull_request);
+  const own = ownIssues(openIssues);
   const titled = title => own.filter(issue => issue.title === title).map(issue => issue.number);
   return {
     create: TITLES[status] && !titled(TITLES[status]).length ? TITLES[status] : null,
@@ -59,22 +59,11 @@ export function planIssues(status, openIssues) {
   };
 }
 
-async function reportIssues({ status, message }, { GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_API_URL = 'https://api.github.com' }) {
-  const api = async (path, method = 'GET', body) => {
-    const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/issues${path}`, {
-      method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15_000),
-      headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${GITHUB_TOKEN}` },
-    });
-    if (!response.ok) throw new Error(`GitHub respondió HTTP ${response.status} al gestionar el aviso.`);
-    return response.json();
-  };
-  const plan = planIssues(status, await api(`?state=open&per_page=100&creator=${encodeURIComponent(BOT)}`));
-  const owner = GITHUB_REPOSITORY.split('/')[0];
-  if (plan.create) await api('', 'POST', { title: plan.create, body: `@${owner} ${message}`, assignees: [owner] });
-  for (const number of plan.close) {
-    await api(`/${number}/comments`, 'POST', { body: message });
-    await api(`/${number}`, 'PATCH', { state: 'closed' });
-  }
+async function reportIssues({ status, message }, env) {
+  const issues = issuesClient(env);
+  const plan = planIssues(status, await issues.list());
+  if (plan.create) await issues.open(plan.create, message);
+  for (const number of plan.close) await issues.close(number, message);
 }
 
 async function readCloses(symbol) {

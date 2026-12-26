@@ -25,6 +25,9 @@ describe('stored rates snapshots', () => {
     const old = fixture();
     expect(validateSnapshot(old)).toEqual(old);
     expect(() => validateSnapshot({ ...old, global: { ...old.global, holdingsFetchedAt: 'invalid' } })).toThrow();
+    const quote = (extra: object) => validateSnapshot({ ...old, ar: { ...old.ar, cedearArs: { ...old.ar!.cedearArs, ...extra } } });
+    expect(quote({ quotedAt: old.ar!.fetchedAt, operations: 0 }).ar!.cedearArs!.quotedAt).toBe(old.ar!.fetchedAt);
+    for (const invalid of [{ quotedAt: 'invalid' }, { quotedAt: '2026-10-08T17:00:01Z' }, { operations: -1 }, { idleChecks: 0.5 }]) expect(() => quote(invalid)).toThrow();
     expect(() => validateSnapshot({ ...old, global: { ...old.global, refreshFailures: ['cedearRatio'] } })).toThrow();
   });
   it.each([null, {}, { version: 2, ar: null, global: null }, { version: 1, global: null },

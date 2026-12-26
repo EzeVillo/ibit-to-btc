@@ -3,6 +3,7 @@ import { fixture } from '../shared/test-fixtures';
 import { GLOBAL_SOURCES, SOURCES } from '../src/rates';
 import { manualCedearRatio } from './cedear-ratio';
 import { refreshRates } from './refresh-rates';
+import { BYMA_SESSION_URL } from './byma-session';
 import { BITCOIN_PRICE_URL } from './sources';
 import { cloudflareSnapshotStore } from './snapshot-store';
 
@@ -15,6 +16,7 @@ function providers(fail?: string) {
     if (url === SOURCES.holdings) return new Response(csv);
     if (url === SOURCES.quotes) return Response.json(['IBIT', 'IBITD', 'IBITC'].map(symbol => ({ symbol, c: 50 })));
     if (url === BITCOIN_PRICE_URL) return Response.json({ data: { 1: { symbol: 'BTC', quotes: { USD: { price: 100000 } }, last_updated: Math.floor(Date.now() / 1000) } } });
+    if (url === BYMA_SESSION_URL) return Response.json({ isWorkingDay: true, marketOpeningTime: '10:30:00', marketClosingTime: '17:00:00' });
     throw new Error('Unexpected provider URL');
   });
   vi.stubGlobal('fetch', fetch); return fetch;
@@ -25,7 +27,8 @@ describe('private refresh cycle', () => {
     const fetch = providers();
     const store = { read: vi.fn().mockResolvedValue(null), write: vi.fn().mockResolvedValue(undefined) };
     const result = await refreshRates(store);
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(result.snapshot.ar!.sessionSource).toBe('byma');
     expect(fetch.mock.calls.filter(([url]) => url === GLOBAL_SOURCES.holdings)).toHaveLength(1);
     expect(store.write).toHaveBeenCalledTimes(1);
     expect(result.arUpdated).toBe(true); expect(result.globalUpdated).toBe(true);
@@ -52,7 +55,21 @@ describe('private refresh cycle', () => {
     const result = await refreshRates({ read: async () => fixture(), write: async () => {} });
     expect(result.snapshot.global!.ibitUsd).toEqual(fixture().global!.ibitUsd);
     expect(result.quotesUpdated.global).toBe(false);
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+  it('keeps refreshing every source when BYMA does not answer', async () => {
+    providers(BYMA_SESSION_URL);
+    const { snapshot } = await refreshRates({ read: async () => fixture(), write: async () => {} });
+    expect(snapshot.ar!.refreshFailures).toEqual([]);
+    expect(snapshot.ar!.sessionSource).toBe('estimated');
+    expect(snapshot.ar!.sessionCheckedAt).toBeUndefined();
+    providers();
+    const answered = await refreshRates({ read: async () => snapshot, write: async () => {} });
+    const checkedAt = answered.snapshot.ar!.sessionCheckedAt;
+    expect(checkedAt).toBeDefined();
+    providers(BYMA_SESSION_URL);
+    const failed = await refreshRates({ read: async () => answered.snapshot, write: async () => {} });
+    expect(failed.snapshot.ar!.sessionCheckedAt).toBe(checkedAt);
   });
   it('keeps a failed fund report with its date while refreshing all quotes', async () => {
     providers(SOURCES.holdings);

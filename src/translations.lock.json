@@ -316,12 +316,16 @@
     "en": "229f454a820075abb547ffe55abadb3c075f9ba371db5cc6387ddf3840585142"
   },
   "data912Detail": {
-    "es": "3ec05d97f2ec9d3badfffc2e9f6974e61772cff9ba6c37b5898308cb0f22c26a",
-    "en": "cec98caa643408afe9b98cc5bbfcceaba614a7d84febb2963c16809cc10645e0"
+    "es": "06c40153e953eaa1767e8217af0bd18c8142f9d0a35203678055df713ba16395",
+    "en": "7451bb6878ccb369b5937074112812512de50cfabcc615a0d2a2faf5c9e3fb6c"
+  },
+  "quoteMoved": {
+    "es": "ffedb1ae2e9185433ceab584448e0abe481448aeca397250982a990d918ba160",
+    "en": "168591f09c03097dd33746942b5c1133bd31f19e5c03820f204ad3dfbc196aa3"
   },
   "globalQuoteDetail": {
-    "es": "301f1bf14e654695517a6d75e0007078754cc565d51fe60ba63429c3ccf7fa8a",
-    "en": "7bb2793097e3f67859dbde1490ad9e0c6d8436657b79e7e1bd2384f6e72fb19e"
+    "es": "0eeab9d28f9723a1eaf16c8a17480e37c3e3a5c1ba940a0b85a039b7d76e381e",
+    "en": "721cd4fb5a6c3b92985766da2f867259580da687c36ca5c6f7d798444093c87d"
   },
   "globalQuoteUnavailable": {
     "es": "3b09f7c09a01ef074d707b08daea862e30ceee69a9e0603cdfb096b65dff16a4",
@@ -506,6 +510,10 @@
   "oldQuote": {
     "es": "b81521c014cad60eb7c0848238cede33d674d557dc3cb74a77cb9a21873283b5",
     "en": "b996006b8982ae213d2e8a2c6d2c0b50c6b1d28333c286650c3eaf8aa88041b8"
+  },
+  "oldCedearQuote": {
+    "es": "6fe5093a37c05ef022d3b96d7b9c233acc523a1dbabecc2794d25bcf7adf11ae",
+    "en": "5bcd702a4e9f8db9c53a3c718816c0168178febb293ab24d96151be585ea4441"
   },
   "partialQuotes": {
     "es": "e481163fd644cd6736502e8c6cbe86ca3a50a4a564a7a396049bff89f215dd85",

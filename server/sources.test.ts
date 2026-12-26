@@ -38,6 +38,31 @@ describe('fuentes oficiales', () => {
     expect(result.cedearUsd!.price).toBe('5.09');
     expect(result.cedearUsdCcl!.price).toBe('4.93');
   });
+  it('detecta el último movimiento por precio u operaciones, aunque Data912 no informe su hora', () => {
+    const read = (c: number, q_op: number | null, time: string, previous?: ReturnType<typeof parseQuotes>) =>
+      parseQuotes([{ symbol: 'IBIT', c, q_op }], `2026-10-06T${time}:00Z`, previous);
+    const first = read(7825, 10, '15:00');
+    expect(first.cedearArs).toEqual({ price: '7825', fetchedAt: '2026-10-06T15:00:00Z', operations: 10, idleChecks: 0 });
+    const same = read(7825, 10, '15:15', first);
+    expect(same.cedearArs).not.toHaveProperty('quotedAt');
+    const traded = read(7825, 11, '15:30', same);
+    expect(traded.cedearArs!.quotedAt).toBe('2026-10-06T15:30:00Z');
+    const still = read(7825, 11, '15:45', traded);
+    expect(still.cedearArs).toMatchObject({ quotedAt: '2026-10-06T15:30:00Z', fetchedAt: '2026-10-06T15:45:00Z' });
+    // The counter restarts with each session: that is not a movement, but its first trade is.
+    const restarted = read(7825, 0, '16:00', still);
+    expect(restarted.cedearArs!.quotedAt).toBe('2026-10-06T15:30:00Z');
+    expect(read(7825, 1, '16:15', restarted).cedearArs!.quotedAt).toBe('2026-10-06T16:15:00Z');
+    expect(read(7830, null, '16:15', restarted).cedearArs!.quotedAt).toBe('2026-10-06T16:15:00Z');
+  });
+  it('cuenta las consultas sin movimiento solo con el mercado abierto', () => {
+    const read = (c: number, open: boolean, previous?: ReturnType<typeof parseQuotes>) => parseQuotes([{ symbol: 'IBIT', c, q_op: 5 }], '2026-10-06T15:00:00Z', previous, open);
+    const idle = read(7825, true, read(7825, true, read(7825, true)));
+    expect(idle.cedearArs!.idleChecks).toBe(2);
+    const closed = read(7825, false, idle);
+    expect(closed.cedearArs!.idleChecks).toBe(2);
+    expect(read(7830, true, closed).cedearArs!.idleChecks).toBe(0);
+  });
   it('no inventa CCL cuando IBITC no está disponible', () => {
     const result = parseQuotes([{ symbol: 'IBIT', c: 7825 }, { symbol: 'IBITD', c: 5.09 }], '2026-10-06T17:00:00Z');
     expect(result.cedearUsd!.price).toBe('5.09');

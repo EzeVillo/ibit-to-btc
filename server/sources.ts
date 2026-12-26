@@ -1,7 +1,8 @@
 import Decimal from 'decimal.js';
 import { GLOBAL_SOURCES, SOURCES, validateGlobalRates, validateRates } from '../src/rates.ts';
-import type { AnyRates, GlobalRates, Rates, RefreshFailure } from '../src/rates.ts';
+import type { AnyRates, CedearQuote, GlobalRates, Rates, RefreshFailure } from '../src/rates.ts';
 import type { RatesSnapshot } from '../shared/snapshot.ts';
+import { fetchSession } from './byma-session.ts';
 import { manualCedearRatio } from './cedear-ratio.ts';
 
 /** Quoted CSV fields are necessary because issuer numbers contain commas. */
@@ -111,36 +112,49 @@ export async function fetchGlobalRates(holdingsRequest = getSource(GLOBAL_SOURCE
     fetchedAt: holdings.holdingsFetchedAt, sources: GLOBAL_SOURCES });
 }
 
-export function parseQuotes(value: unknown, fetchedAt: string): Pick<Rates, 'cedearUsd' | 'cedearUsdCcl' | 'cedearArs'> {
+type CedearQuotes = Pick<Rates, 'cedearUsd' | 'cedearUsdCcl' | 'cedearArs'>;
+
+export function parseQuotes(value: unknown, fetchedAt: string, previous?: CedearQuotes, marketOpen = false): CedearQuotes {
   if (!Array.isArray(value)) throw new Error('El proveedor no devolvió cotizaciones válidas.');
   const entries: unknown[] = value;
-  function quote(symbol: string): Rates['cedearArs'] {
+  function quote(symbol: string, last?: CedearQuote | null): CedearQuote | null {
     const entry = entries.find(row => row && typeof row === 'object' && 'symbol' in row && row.symbol === symbol);
     if (!entry || typeof entry !== 'object' || !('c' in entry) || typeof entry.c !== 'number' || !Number.isFinite(entry.c) || entry.c <= 0 || entry.c > 1_000_000_000) return null;
-    return { price: String(entry.c), fetchedAt };
+    const price = String(entry.c);
+    const count = 'q_op' in entry ? entry.q_op : undefined;
+    const operations = typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : undefined;
+    // The count returns to zero before each session, which is not a trade.
+    const moved = last && (price !== last.price || (operations && last.operations !== undefined && operations !== last.operations));
+    const quotedAt = moved ? fetchedAt : last?.quotedAt;
+    const idleChecks = moved ? 0 : (last?.idleChecks ?? 0) + (last && marketOpen ? 1 : 0);
+    return { price, fetchedAt, idleChecks, ...(quotedAt && { quotedAt }), ...(operations !== undefined && { operations }) };
   }
-  return { cedearUsd: quote('IBITD'), cedearUsdCcl: quote('IBITC'), cedearArs: quote('IBIT') };
+  return { cedearUsd: quote('IBITD', previous?.cedearUsd), cedearUsdCcl: quote('IBITC', previous?.cedearUsdCcl), cedearArs: quote('IBIT', previous?.cedearArs) };
 }
 
 export async function fetchRates(holdingsRequest = getSource(SOURCES.holdings), previous?: Rates): Promise<Rates> {
   const refreshFailures: RefreshFailure[] = [];
-  const [holdings, quotes] = await Promise.all([
+  const session = fetchSession();
+  const [holdings, quotes, { source: sessionSource }] = await Promise.all([
     readHoldings(holdingsRequest, previous, refreshFailures),
-    getSource(SOURCES.quotes).then(text => parseQuotes(JSON.parse(text), new Date().toISOString()))
+    getSource(SOURCES.quotes).then(async text => parseQuotes(JSON.parse(text), new Date().toISOString(), previous, (await session).open))
       .catch(() => ({ cedearUsd: null, cedearUsdCcl: null, cedearArs: null })),
+    session,
   ]);
   for (const key of ['cedearArs', 'cedearUsd', 'cedearUsdCcl'] as const) if (!quotes[key]) refreshFailures.push(key);
   return validateRates({
     ...holdings,
     ...manualCedearRatio(),
     ...quotes,
+    sessionSource,
+    sessionCheckedAt: sessionSource === 'byma' ? new Date().toISOString() : previous?.sessionCheckedAt,
     refreshFailures,
     fetchedAt: holdings.holdingsFetchedAt,
     sources: SOURCES,
   });
 }
 
-/** A scheduled cycle queries each of the three providers once; failures stay isolated by market. */
+/** A scheduled cycle queries each of the three providers and the BYMA session once; failures stay isolated by market. */
 export async function collectRates(previous?: RatesSnapshot | null) {
   const holdings = getSource(SOURCES.holdings);
   const [ar, global] = await Promise.allSettled([fetchRates(holdings, previous?.ar ?? undefined), fetchGlobalRates(holdings, previous?.global ?? undefined)]);

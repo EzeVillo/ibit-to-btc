@@ -316,12 +316,16 @@
     "en": "Bitcoin price: data from alternative.me"
   },
   "data912Detail": {
-    "es": "IBIT: ARS {price}. Data912 ofrece referencias diferidas y no informa la fecha ni la hora de la última operación.",
-    "en": "IBIT: ARS {price}. Data912 provides delayed references and does not report the date or time of the last trade."
+    "es": "Última consulta a Data912: {checkedAt}. Ofrece referencias diferidas y no informa la hora de las operaciones: el último movimiento es el que detectamos al consultar cada 15 minutos.",
+    "en": "Data912 last checked: {checkedAt}. It provides delayed references and does not report trade times: the last movement is the one we detect when checking every 15 minutes."
+  },
+  "quoteMoved": {
+    "es": "último movimiento: {quotedAt}",
+    "en": "last movement: {quotedAt}"
   },
   "globalQuoteDetail": {
-    "es": "IBIT: valor estimado de USD {price}. Precio de Bitcoin del {date}. Fuente: alternative.me. Consultamos cada 15 minutos; no prometemos tiempo real.",
-    "en": "IBIT: estimated value of USD {price}. Bitcoin price as of {date}. Source: alternative.me. We refresh every 15 minutes; real-time data is not guaranteed."
+    "es": "IBIT: valor estimado de USD {price} (precio de Bitcoin: {quotedAt}). Última consulta a alternative.me: {checkedAt}. Consultamos cada 15 minutos; no prometemos tiempo real.",
+    "en": "IBIT: estimated value of USD {price} (Bitcoin price: {quotedAt}). alternative.me last checked: {checkedAt}. We refresh every 15 minutes; real-time data is not guaranteed."
   },
   "globalQuoteUnavailable": {
     "es": "No pudimos obtener el precio de Bitcoin para estimar el valor de IBIT en USD. Podés seguir convirtiendo IBIT, BTC y satoshis con el informe del fondo.",
@@ -506,6 +510,10 @@
   "oldQuote": {
     "es": "El precio de Bitcoin con el que estimamos IBIT es del {quotedAt}, aunque alternative.me haya respondido después. Las conversiones en USD usan ese precio.",
     "en": "The Bitcoin price we use to estimate IBIT is from {quotedAt}, even though alternative.me responded later. USD conversions use that price."
+  },
+  "oldCedearQuote": {
+    "es": "La cotización de {asset} en {currency} no se mueve desde el {quotedAt}, aunque Data912 respondió después. Las conversiones que incluyen {currency} usan ese precio: {currency} {price}.",
+    "en": "The {asset} quote in {currency} has not moved since {quotedAt}, even though Data912 responded later. Conversions involving {currency} use that price: {currency} {price}."
   },
   "partialQuotes": {
     "es": "No hay cotización para {currencies}. Podés seguir convirtiendo los activos y monedas con datos disponibles.",

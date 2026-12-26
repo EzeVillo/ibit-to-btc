@@ -8,7 +8,7 @@ import { isGlobalRates } from './rates';
 import type { AnyRates } from './rates';
 import type { RatesFailure, RatesLoadError } from './rates-client';
 import { assetInfo } from './view';
-import { BITCOIN_PRICE_MAX_AGE_MS, STALE_AFTER_MS } from '../shared/snapshot';
+import { BITCOIN_PRICE_MAX_AGE_MS, STALE_AFTER_MS, isCedearQuoteStuck } from '../shared/snapshot';
 import { localeFor } from './market';
 
 const ZONES: Record<Market, { timeZone: string; label: string }> = {
@@ -30,16 +30,20 @@ export function sourceQuoteWarning(rates: AnyRates | null, source: Asset, market
   return translator(market)('sourceQuoteUnavailable', { currency: assetInfo(market)[source].label });
 }
 
+export function timestampLabel(timestamp: string, market: Market): string {
+  const zone = ZONES[market];
+  return new Intl.DateTimeFormat(localeFor(market), {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: zone.timeZone, hourCycle: 'h23',
+  }).format(new Date(timestamp)) + ` ${zone.label}`;
+}
+
 /** Rebuild from the retained data so a failed refresh cannot hide existing warnings. */
 export function ratesWarnings(rates: AnyRates | null, market: Market, error: RatesLoadError | null = null): string[] {
   const t = translator(market);
   const warnings: string[] = [];
   if (error) warnings.push(ratesFailureMessage(error, market), t(rates ? 'retryWithData' : 'retry'));
   if (!rates) return warnings;
-  const zone = ZONES[market];
-  const checkedAt = (timestamp: string) => new Intl.DateTimeFormat(localeFor(market), {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: zone.timeZone, hourCycle: 'h23',
-  }).format(new Date(timestamp)) + ` ${zone.label}`;
+  const checkedAt = (timestamp: string) => timestampLabel(timestamp, market);
   const reportDate = new Intl.DateTimeFormat(localeFor(market), { dateStyle: 'medium', timeZone: 'UTC' })
     .format(new Date(`${rates.asOf}T12:00:00Z`));
   const outdated = (timestamp: string) => Date.now() - Date.parse(timestamp) > STALE_AFTER_MS;
@@ -60,6 +64,9 @@ export function ratesWarnings(rates: AnyRates | null, market: Market, error: Rat
         asset: `CEDEAR ${info[currency].subtitle}`, currency: info[currency].label, price,
         provider: 'Data912', checkedAt: checkedAt(quote.fetchedAt),
       }));
+    } else if (quoteKey !== 'ibitUsd' && quote && 'idleChecks' in quote && quote.quotedAt && isCedearQuoteStuck(quoteKey, quote)) {
+      warnings.push(t('oldCedearQuote', { asset: `CEDEAR ${info[currency].subtitle}`, currency: info[currency].label,
+        price: formatAmount(new Decimal(quote.price), currency, market).text, quotedAt: checkedAt(quote.quotedAt) }));
     }
   }
   if (isGlobalRates(rates)) {

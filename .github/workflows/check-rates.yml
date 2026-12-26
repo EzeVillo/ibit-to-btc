@@ -1,0 +1,28 @@
+name: Controlar cotizaciones
+on:
+  schedule:
+    # Cada hora, para cerrar los avisos resueltos y como respaldo. GitHub puede demorarlo varias horas:
+    # el control puntual lo hace Cloudflare cada 15 minutos (checks/worker.ts) e inicia este workflow si algo falla.
+    - cron: '25 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: rates-check
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run rates:check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VITE_RATES_API_URL: https://ibit-rates-gateway.ezevillodev.workers.dev/api/rates

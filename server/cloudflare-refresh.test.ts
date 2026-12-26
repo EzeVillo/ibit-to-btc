@@ -4,6 +4,7 @@ import worker, { refresh } from '../refresh/worker.ts';
 import { fixture } from '../shared/test-fixtures.ts';
 import { SNAPSHOT_KEY } from '../shared/snapshot.ts';
 import { SOURCES } from '../src/rates.ts';
+import { BYMA_SESSION_URL } from './byma-session.ts';
 import { BITCOIN_PRICE_URL } from './sources.ts';
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -16,6 +17,7 @@ describe('Cloudflare private scheduled refresh', () => {
       if (url === SOURCES.holdings) return new Response(csv);
       if (url === SOURCES.quotes) return Response.json(['IBIT', 'IBITD', 'IBITC'].map(symbol => ({ symbol, c: 50 })));
       if (url === BITCOIN_PRICE_URL) return Response.json({ data: { 1: { symbol: 'BTC', quotes: { USD: { price: 100000 } }, last_updated: Math.floor(Date.now() / 1000) } } });
+      if (url === BYMA_SESSION_URL) return Response.json({ isWorkingDay: true, marketOpeningTime: '10:30:00', marketClosingTime: '17:00:00' });
       throw new Error('Unexpected network request');
     });
     vi.stubGlobal('fetch', fetch);
@@ -29,7 +31,7 @@ describe('Cloudflare private scheduled refresh', () => {
     const { env, fetch, get, put } = setup();
     await worker.scheduled({} as ScheduledController, env);
     expect(get).toHaveBeenCalledWith(SNAPSHOT_KEY, 'json');
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(4);
     expect(put).toHaveBeenCalledTimes(1);
     const [key, value] = put.mock.calls[0];
     expect(key).toBe(SNAPSHOT_KEY);
@@ -39,7 +41,7 @@ describe('Cloudflare private scheduled refresh', () => {
   it('retains the previous report while refreshing other providers without retrying', async () => {
     const { env, fetch, put } = setup(SOURCES.holdings);
     await refresh(env);
-    expect(fetch).toHaveBeenCalledTimes(3); expect(put).toHaveBeenCalledOnce();
+    expect(fetch).toHaveBeenCalledTimes(4); expect(put).toHaveBeenCalledOnce();
     const stored = JSON.parse(put.mock.calls[0][1]);
     expect(stored.ar.holdingsFetchedAt).toBe(fixture().ar!.fetchedAt);
     expect(stored.ar.refreshFailures).toEqual(['holdings']);

@@ -82,6 +82,16 @@ describe('actionable rates feedback', () => {
     expect(at('2026-10-20T10:59:00Z')).toContain('responded later');
     expect(at('2026-10-20T11:50:00Z')).not.toContain('Bitcoin');
   });
+  it('warns about an Argentine quote that stopped moving even if the provider responded', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-06T17:05:00Z'));
+    const at = (quotedAt: string, idleChecks = 5) => ratesWarnings({ ...ar, cedearArs: { price: '5000', fetchedAt: ar.fetchedAt, quotedAt, idleChecks } }, 'ar').join(' ');
+    expect(at('2026-10-06T15:30:00Z')).toMatch(/CEDEAR IBIT en ARS no se mueve desde el 6 .+ 12:30 UTC-3/);
+    expect(at('2026-10-06T15:30:00Z')).toContain('ARS 5.000,00');
+    expect(at('2026-10-06T15:30:00Z', 4)).not.toContain('no se mueve');
+    vi.setSystemTime(new Date('2026-10-06T18:00:00Z'));
+    expect(at('2026-10-06T15:30:00Z')).toContain('volver a verificar');
+    expect(at('2026-10-06T15:30:00Z')).not.toContain('no se mueve');
+  });
   it('explains that entering values is allowed but results need source data', () => {
     expect(ratesWarnings(null, 'ar', new RatesLoadError('offline')).join(' ')).toContain('Podés ingresar');
     expect(ratesWarnings(null, 'global', new RatesLoadError('offline')).join(' ')).toContain('enter amounts');

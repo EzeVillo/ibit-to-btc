@@ -1,5 +1,5 @@
 import { GLOBAL_SOURCES, validateGlobalRates, validateRates } from '../src/rates.ts';
-import type { GlobalRates, Rates } from '../src/rates.ts';
+import type { CedearQuote, GlobalRates, Rates } from '../src/rates.ts';
 
 export const SNAPSHOT_KEY = 'rates:v1';
 export const SNAPSHOT_CACHE_MS = 30_000;
@@ -7,6 +7,19 @@ export const RETRY_MS = 60_000;
 export const STALE_AFTER_MS = 30 * 60_000;
 /** Bitcoin always trades: an older price means that the provider stopped updating it. */
 export const BITCOIN_PRICE_MAX_AGE_MS = 60 * 60_000;
+
+export type CedearQuoteKey = 'cedearArs' | 'cedearUsd' | 'cedearUsdCcl';
+
+/**
+ * Checks, one every 15 minutes, with the market open and no movement: one hour, or three for IBITC.
+ * In 59 sessions until December 2026, IBITC went over an hour without trades on nine days, but never over two and a half.
+ */
+const MAX_IDLE_CHECKS: Record<CedearQuoteKey, number> = { cedearArs: 4, cedearUsd: 4, cedearUsdCcl: 12 };
+
+/** The provider answers, but with a price that should have changed by now. */
+export function isCedearQuoteStuck(key: CedearQuoteKey, quote: CedearQuote): boolean {
+  return quote.quotedAt !== undefined && (quote.idleChecks ?? 0) > MAX_IDLE_CHECKS[key];
+}
 
 export interface RatesSnapshot {
   version: 1;

@@ -5,9 +5,9 @@ import Decimal from 'decimal.js';
 import { assetsFor, convert, currenciesFor, formatAmount, getAmountInputRules, getCurrencyQuote, getMaxAmount, getMonetaryRounding, inputAmount, inputDecimalPlaces, inputFormatHint, isCurrencyAsset, parseAmount } from './conversion';
 import type { Amounts, Asset } from './conversion';
 import { GLOBAL_SOURCES, isGlobalRates } from './rates';
-import type { AnyRates } from './rates';
+import type { AnyRates, CedearQuote } from './rates';
 import { requestRates, RatesLoadError } from './rates-client';
-import { ratesFailureMessage, ratesWarnings, sourceQuoteWarning } from './rates-feedback';
+import { ratesFailureMessage, ratesWarnings, sourceQuoteWarning, timestampLabel } from './rates-feedback';
 import { registerConversionTool } from './webmcp';
 import { averageCostMarkup, createAverageCostUI } from './average-cost-ui';
 import { bindNumericInput } from './numeric-input';
@@ -248,12 +248,15 @@ async function loadRates(): Promise<void> {
     lastRefresh = Date.now();
     if (isGlobalRates(rates)) {
       statusEl.textContent = t('statusGlobal', { date: dateLabel(rates.asOf) });
-      const quoteDate = rates.ibitUsd ? new Intl.DateTimeFormat(localeFor(market), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(rates.ibitUsd.quotedAt)) + ' UTC' : '';
-      text('#market-detail', rates.ibitUsd ? t('globalQuoteDetail', { price: format(new Decimal(rates.ibitUsd.price), 'usd').text, date: quoteDate }) : t('globalQuoteUnavailable'));
+      text('#market-detail', rates.ibitUsd ? t('globalQuoteDetail', { price: format(new Decimal(rates.ibitUsd.price), 'usd').text, quotedAt: timestampLabel(rates.ibitUsd.quotedAt, market), checkedAt: timestampLabel(rates.ibitUsd.fetchedAt, market) }) : t('globalQuoteUnavailable'));
     } else {
       statusEl.textContent = t('statusAr', { ratio: rates.cedearRatio, date: dateLabel(rates.asOf) });
       const ratio = rates.cedearRatio.split(':'); text('#cedear-method', t('cedearMethodLoaded', { cedears: ratio[0], shares: ratio[1] }));
-      text('#market-detail', [rates.cedearUsd ? `IBITD (MEP): USD ${format(new Decimal(rates.cedearUsd.price), 'usd').text}.` : t('notAvailable', { asset: 'IBITD (MEP)' }), rates.cedearUsdCcl ? `IBITC (CCL): USD ${format(new Decimal(rates.cedearUsdCcl.price), 'usd_ccl').text}.` : t('notAvailable', { asset: 'IBITC (CCL)' }), rates.cedearArs ? t('data912Detail', { price: format(new Decimal(rates.cedearArs.price), 'ars').text }) : t('notAvailable', { asset: 'CEDEAR' })].join(' '));
+      const detail = (quote: CedearQuote | null, asset: Asset, name: string, currency: string) => !quote ? t('notAvailable', { asset: name })
+        : `${name}: ${currency} ${format(new Decimal(quote.price), asset).text}${quote.quotedAt ? ` (${t('quoteMoved', { quotedAt: timestampLabel(quote.quotedAt, market) })})` : ''}.`;
+      const checkedAt = [rates.cedearUsd, rates.cedearUsdCcl, rates.cedearArs].flatMap(quote => quote ? [quote.fetchedAt] : []).sort().at(-1);
+      text('#market-detail', [detail(rates.cedearUsd, 'usd', 'IBITD (MEP)', 'USD'), detail(rates.cedearUsdCcl, 'usd_ccl', 'IBITC (CCL)', 'USD'),
+        detail(rates.cedearArs, 'ars', 'IBIT', 'ARS'), ...checkedAt ? [t('data912Detail', { checkedAt: timestampLabel(checkedAt, market) })] : []].join(' '));
     }
     const answer = quickAnswer(rates, market, dateLabel(rates.asOf));
     text('#quick-answer', answer); document.querySelector<HTMLParagraphElement>('#quick-answer')!.hidden = !answer;

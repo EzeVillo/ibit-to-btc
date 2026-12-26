@@ -118,7 +118,7 @@ npm run preview
 - ARS: latest reference price of the **IBIT** ticker (the CEDEAR in pesos).
 - USD MEP: latest reference price of **IBITD** (the CEDEAR settled in local dollars). Internally it maps to `asset: usd` and `cedearUsd`.
 - USD CCL: latest reference price of **IBITC** (the CEDEAR settled in offshore "cable" dollars). It maps to `asset: usd_ccl` and `cedearUsdCcl`.
-- Local quotes: Data912's public API. It's a reference data provider, with no real-time guarantee and no date/time of the last trade. The UI says so and doesn't present the fetch time as the market time.
+- Local quotes: Data912's public API. It's a reference data provider, with no real-time guarantee and no date/time of the last trade. The UI shows the fetch time separately from the last movement, detected when the price or the number of trades changes between two checks. It warns when a quote goes more than an hour without moving while the market is open (three for CCL, which trades less). BYMA reports whether there is a session and its hours.
 
 "How is it calculated?" explains that IBIT trades on the exchange move shares between buyers and sellers, while creations and redemptions change both the fund's assets and the shares outstanding. Inflows don't by themselves increase BTC per share. BTC and sats per share tend to decrease gradually because of the fund's fees and expenses; sats per CEDEAR follow that change according to the CEDEAR/IBIT ratio. The equivalence comes from the available report, and IBIT's market price can trade at a premium or discount to its assets.
 
@@ -150,7 +150,7 @@ The CEDEAR price of each ticker is used, without fetching a generic exchange rat
 
 - Frontend: Vite + TypeScript, semantic HTML and CSS. Fonts are hosted with the app.
 - Calculations: Decimal.js with 50 digits of precision. In Argentina, rounding currencies to whole CEDEARs affects every result; the international version doesn't round shares. Any remaining visual rounding only affects presentation.
-- Private refresh set up for Cloudflare: `refresh/worker.ts`; only one active scheduler, every 15 minutes, with no public URL. It queries alternative.me, iShares and Data912 once each, with no automatic retries. The iShares CSV is shared between markets.
+- Private refresh set up for Cloudflare: `refresh/worker.ts`; only one active scheduler, every 15 minutes, with no public URL. It queries alternative.me, iShares, Data912 and BYMA's trading hours once each, with no automatic retries. The iShares CSV is shared between markets.
 - Data: one validated snapshot for both markets in Cloudflare KV, keeping the last valid values and their dates.
 - Public API: a Cloudflare Worker, 30-second response cache, normalized parameters and a limit of 60 requests per minute per IP and Cloudflare location. CORS restricts browsers to the configured origin, but doesn't authenticate bots or clients without `Origin`.
 - Coordination: a SQLite-backed Durable Object, compatible with Workers Free, merges simultaneous KV reads across all instances and regions. Its cache persists across restarts; when KV fails it waits a minute before trying another read and keeps the previous valid snapshot.

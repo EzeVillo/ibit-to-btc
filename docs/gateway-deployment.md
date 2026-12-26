@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-  Cron[Worker privado cada 15 min] --> Sources[alternative.me, iShares y Data912]
+  Cron[Worker privado cada 15 min] --> Sources[alternative.me, iShares, Data912 y BYMA]
   Cron --> KV[Cloudflare KV: rates:v1]
   Browser[ibit.ezevillo.com] --> Gateway[Gateway público /api/rates]
   Gateway --> Cache[Caché de respuestas]
@@ -68,7 +68,7 @@ ratio está cargado a mano en `server/cedear-ratio.ts`. Solo se toca cuando camb
 la página muestra la relación, sin fecha ni aviso de antigüedad.
 
 El workflow «Controlar ratio del CEDEAR» (`npm run ratio:check` en local) lo calcula de
-lunes a viernes dos veces: a las 19:15 de Argentina lo inicia el Worker `ibit-ratio-check`
+lunes a viernes dos veces: a las 19:15 de Argentina lo inicia el Worker `ibit-checks`
 y a las 20:45 el horario del propio workflow, por si algo falla o los precios se demoran. Los CEDEAR operan [hasta las 18:00](https://www.byma.com.ar/mercado/horarios) y el cierre oficial de Wall Street es a
 las 17:00 o a las 18:00 según la época del año, así que a esa hora ya cerraron los dos:
 
@@ -91,8 +91,9 @@ cierra cuando el problema se resuelve. Solo falla la ejecución si no pudo compl
 no pudo gestionar el aviso. El control nunca cambia el ratio ni afecta a la página.
 
 GitHub desactiva los workflows programados de un repositorio público tras 60 días sin
-actividad. Por eso `ibit-ratio-check` (`ratio-check/worker.ts`) lo habilita antes de
-iniciarlo. No comparte código, horario ni credenciales con el Worker de precios.
+actividad. Por eso `ibit-checks` (`checks/worker.ts`) lo habilita antes de
+iniciarlo, y mantiene habilitado también «Controlar cotizaciones». No comparte horario ni
+credenciales con el Worker de precios.
 
 Usa el secreto `GITHUB_ACTIONS_TOKEN`: un token *fine-grained* de GitHub limitado a este
 repositorio, con permiso «Actions: Read and write» y sin vencimiento. En el panel de
@@ -100,7 +101,7 @@ Cloudflare hay que cargarlo como **Secret**: una variable de tipo «Text» se bo
 siguiente publicación. Si falta o deja de servir, la ejecución figura como fallida en
 Cloudflare y continúa el control de las 20:45, sujeto a los 60 días.
 
-Para publicarlo, ejecutar «Publicar IBIT en Cloudflare» con `deploy_ratio_check` activado.
+Para publicarlo, ejecutar «Publicar IBIT en Cloudflare» con `deploy_checks` activado.
 
 Para actualizar el ratio:
 
@@ -109,6 +110,33 @@ Para actualizar el ratio:
 3. Ejecutar el workflow «Publicar IBIT en Cloudflare» con `deploy_refresh` activado:
    el push solo publica el frontend y el ratio lo escribe el Worker de actualización.
    El valor nuevo aparece en el siguiente ciclo del cron.
+
+## Aviso cuando fallan las cotizaciones
+
+El Worker `ibit-checks` también lee el gateway cada 15 minutos, cinco después de cada
+actualización. Si encuentra un problema, inicia el workflow «Controlar cotizaciones»
+(`npm run rates:check` en local), que vuelve a comprobarlo y abre un issue asignado al dueño
+del repositorio. Hay un issue por problema, sin repetir los que siguen abiertos:
+
+- Una fuente (iShares, alternative.me, Data912 o BYMA) falla dos ciclos seguidos: pasaron más de
+  30 minutos desde su última respuesta válida.
+- alternative.me responde con un precio de más de una hora.
+- Data912 responde, pero un CEDEAR lleva más de una hora con el mercado abierto sin moverse.
+  Para CCL son tres horas, porque opera poco: en 59 ruedas pasó más de una hora sin
+  operaciones en nueve días.
+- Todo está viejo y sin errores registrados: no se ejecuta `ibit-rates-refresh`.
+- El gateway no responde o entrega datos inválidos.
+
+El workflow también corre cada hora por su cuenta, para cerrar los avisos resueltos y como
+respaldo; GitHub puede demorarlo varias horas. Usa el mismo token que el control del ratio.
+Las reglas están en `shared/rates-health.ts`.
+
+Si el mercado está abierto lo informa BYMA (`server/byma-session.ts`): día de rueda y horario de
+apertura y cierre. Se prefirió a un calendario de feriados porque no siempre coinciden: el
+10/11/2026 no hubo rueda sin ser feriado y el 7/12/2026, día puente, sí hubo. Es la consulta que
+usa el sitio de datos abiertos de BYMA, sin documentación pública. Si falla, se supone una semana
+normal, el snapshot lo indica con `sessionSource: "estimated"` y el issue advierte que puede ser
+un feriado. No está comprobado que BYMA informe el cierre anticipado del 24 de diciembre.
 
 ## Caché y límites
 

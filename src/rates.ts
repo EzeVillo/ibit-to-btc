@@ -10,6 +10,17 @@ interface SourceFreshness {
   refreshFailures?: RefreshFailure[];
 }
 
+export interface CedearQuote {
+  price: string;
+  fetchedAt: string;
+  /** Data912 does not report trade times: this is the check that last detected a movement. Absent until the first one. */
+  quotedAt?: string;
+  /** Trades of the session, which reveal a movement even when the price is the same. */
+  operations?: number;
+  /** Checks in a row with the market open and without a movement. */
+  idleChecks?: number;
+}
+
 export interface Rates extends SourceFreshness {
   asOf: string;
   fetchedAt: string;
@@ -17,9 +28,13 @@ export interface Rates extends SourceFreshness {
   sharesOutstanding: string;
   cedearsPerShare: string;
   cedearRatio: string;
-  cedearUsd: { price: string; fetchedAt: string } | null;
-  cedearUsdCcl: { price: string; fetchedAt: string } | null;
-  cedearArs: { price: string; fetchedAt: string } | null;
+  cedearUsd: CedearQuote | null;
+  cedearUsdCcl: CedearQuote | null;
+  cedearArs: CedearQuote | null;
+  /** Whether BYMA confirmed if the market was open, or its usual schedule was assumed. */
+  sessionSource?: 'byma' | 'estimated';
+  /** Last valid answer from BYMA. */
+  sessionCheckedAt?: string;
   sources: { fund: string; holdings: string; cedear: string; quotes: string };
 }
 
@@ -126,6 +141,7 @@ export function validateRates(value: unknown): Rates {
     || data.sources.holdings !== SOURCES.holdings || data.sources.cedear !== SOURCES.cedear) {
     throw new Error('No se pudo verificar la fuente de las equivalencias.');
   }
+  if (data.sessionCheckedAt !== undefined && !validTimestamp(data.sessionCheckedAt)) throw new Error('La fecha de consulta a BYMA no es válida.');
   const btcPerShare = new Decimal(data.holdingsBtc!).div(data.sharesOutstanding!);
   if (!btcPerShare.gt(0) || btcPerShare.gte(1)) throw new Error('La equivalencia de IBIT no es válida.');
   const [cedearUnits, shareUnits] = data.cedearRatio.split(':');
@@ -137,7 +153,9 @@ export function validateRates(value: unknown): Rates {
     if (quote === null) continue;
     if (!quote || typeof quote.price !== 'string' || !/^\d+(?:\.\d+)?$/.test(quote.price)
       || !new Decimal(quote.price).gt(0) || new Decimal(quote.price).gt('1000000000')
-      || typeof quote.fetchedAt !== 'string' || !Number.isFinite(Date.parse(quote.fetchedAt))) {
+      || typeof quote.fetchedAt !== 'string' || !Number.isFinite(Date.parse(quote.fetchedAt))
+      || (quote.quotedAt !== undefined && (!validTimestamp(quote.quotedAt) || Date.parse(quote.quotedAt) > Date.parse(quote.fetchedAt)))
+      || [quote.operations, quote.idleChecks].some(count => count !== undefined && (!Number.isSafeInteger(count) || count < 0))) {
       throw new Error('La cotización del CEDEAR no es válida.');
     }
   }

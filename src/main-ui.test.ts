@@ -287,6 +287,22 @@ it('still rounds Argentine currency amounts to whole CEDEARs and shows the ratio
   expect(field('cedear-method').textContent).toBe('10 CEDEAR = 1 IBIT, según el programa de CEDEAR de Comafi.');
 });
 
+it('shows when the Argentine quotes were checked and when each one last moved', async () => {
+  await boot('ar');
+  expect(field('market-detail').textContent).toMatch(/IBIT: ARS 50,00\. Última consulta a Data912: 8 .+ 14:00 UTC-3\./);
+  expect(field('market-detail').textContent).not.toContain('último movimiento:');
+  const rates = fixture().ar!;
+  requestRates.mockResolvedValue({ ...rates, cedearArs: { ...rates.cedearArs, quotedAt: '2026-10-08T16:45:00Z' } });
+  field('refresh').click(); await vi.advanceTimersByTimeAsync(0);
+  expect(field('market-detail').textContent).toMatch(/IBIT: ARS 50,00 \(último movimiento: 8 .+ 13:45 UTC-3\)\./);
+});
+
+it('shows the same two times in the international version', async () => {
+  requestRates.mockReset();
+  await boot('global');
+  expect(field('market-detail').textContent).toMatch(/USD 50\.00 \(Bitcoin price: Oct 8, 2026, 17:00 UTC\)\. alternative\.me last checked: Oct 8, 2026, 17:00 UTC\./);
+});
+
 it('starts a fresh market state after international -> Argentina -> international navigation', async () => {
   for (const market of ['global', 'ar', 'global', 'ar'] as const) {
     await boot(market, true);

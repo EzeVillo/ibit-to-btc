@@ -1,0 +1,258 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Holding, HoldingType } from './average-cost';
+import { holdingsCsv } from './average-cost-ui';
+import { holdingsKey, loadHoldings, MAX_HOLDINGS } from './holdings-storage';
+import type { Market } from './market';
+import { fixture } from '../shared/test-fixtures';
+
+const { requestRates } = vi.hoisted(() => ({ requestRates: vi.fn() }));
+vi.mock('./rates-client', async importOriginal => ({ ...await importOriginal<object>(), requestRates }));
+
+const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const rows = () => [...document.querySelectorAll<HTMLFieldSetElement>('.holding')];
+const field = <T extends HTMLInputElement | HTMLSelectElement = HTMLInputElement>(row: number, name: string) => rows()[row].querySelector<T>(`[data-field="${name}"]`)!;
+const note = (row: number) => rows()[row].querySelector('.holding-note')!.textContent;
+const cost = () => byId('cost-per-btc').textContent;
+const click = (id: string) => byId<HTMLButtonElement>(id).click();
+const saved = (market: Market = 'ar') => JSON.parse(localStorage.getItem(holdingsKey(market)) ?? 'null') as Holding[] | null;
+
+function enter(input: HTMLInputElement, value: string) {
+  input.value = value; input.setSelectionRange(value.length, value.length);
+  input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }));
+}
+function select(row: number, type: HoldingType) {
+  const input = field<HTMLSelectElement>(row, 'type');
+  input.value = type; input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function fill(row: number, type: HoldingType, quantity: string, price: string) {
+  select(row, type); enter(field(row, 'quantity'), quantity); enter(field(row, 'price'), price);
+}
+
+async function boot(market: Market = 'ar', analytics = false) {
+  vi.resetModules();
+  vi.stubGlobal('location', { hostname: analytics ? 'ibit.ezevillo.com' : 'localhost', pathname: market === 'ar' ? '/ar/precio-promedio/' : '/average-cost/', assign: vi.fn() });
+  document.head.innerHTML = '<meta name="description" content="">';
+  document.body.innerHTML = '<div id="app"></div>';
+  await import('./main');
+  await vi.advanceTimersByTimeAsync(0);
+}
+
+type ListenerArguments = [type: string, listener: EventListener, options?: boolean | AddEventListenerOptions];
+let listeners: Array<[EventTarget, ListenerArguments]>;
+beforeEach(() => {
+  vi.useFakeTimers(); localStorage.clear();
+  requestRates.mockReset(); requestRates.mockImplementation(async (market: Market) => fixture()[market]);
+  listeners = [];
+  for (const target of [document, window]) {
+    const add = target.addEventListener.bind(target);
+    vi.spyOn(target, 'addEventListener').mockImplementation(((...args: ListenerArguments) => { listeners.push([target, args]); add(...args); }) as typeof target.addEventListener);
+  }
+});
+afterEach(() => {
+  for (const [target, [type, listener, options]] of listeners) target.removeEventListener(type, listener, options);
+  delete window.ibitBeforeSend;
+  vi.clearAllTimers(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals();
+});
+
+describe('average-cost page', () => {
+  it('starts with one CEDEAR and calculates from its price alone', async () => {
+    await boot();
+    expect(document.title).toContain('Tu precio promedio de Bitcoin');
+    expect(document.documentElement.lang).toBe('es-AR');
+    expect(rows()).toHaveLength(1);
+    expect(field<HTMLSelectElement>(0, 'type').value).toBe('cedear');
+    expect(rows()[0].textContent).toContain('Cantidad (opcional)');
+    expect(cost()).toBe('—');
+    enter(field(0, 'price'), '4,48');
+    expect(cost()).toBe('80.000,00');
+    expect(note(0)).toBe('USD 80.000,00 por BTC');
+    expect(byId('cost-totals').hidden).toBe(true);
+    expect(byId('cost-result-note').textContent).toContain('informe de iShares');
+  });
+
+  it('combines repeated and mixed types and requires quantities once there are several', async () => {
+    await boot();
+    enter(field(0, 'price'), '5,04');
+    click('holding-add');
+    expect(document.activeElement).toBe(field(1, 'type'));
+    expect(field<HTMLSelectElement>(1, 'type').value).toBe('btc');
+    // An empty row does not interrupt the result.
+    expect(cost()).toBe('90.000,00');
+    fill(1, 'btc', '0.01', '60000');
+    expect(cost()).toBe('60.000,00');
+    expect(byId('cost-omitted').textContent).toContain('1 compra');
+    expect(note(0)).toContain('Falta la cantidad');
+    enter(field(0, 'quantity'), '100');
+    click('holding-add'); fill(2, 'btc', '0.005', '70000');
+    // (504 + 600 + 350) / (0,0056 + 0,01 + 0,005)
+    expect(cost()).toBe('70.582,52');
+    expect(byId('cost-omitted').hidden).toBe(true);
+    expect(byId('total-btc').textContent).toBe('0.02060000 BTC');
+    expect(byId('total-paid').textContent).toBe('USD 1.454,00');
+    vi.advanceTimersByTime(450);
+    expect(byId('cost-announcement').textContent).toContain('70.582,52');
+  });
+
+  it('uses English, USD per share and no CEDEAR in the international version', async () => {
+    await boot('global');
+    expect(document.querySelector('h1')!.textContent).toBe('Bitcoin average cost calculator');
+    expect([...field<HTMLSelectElement>(0, 'type').options].map(option => option.value)).toEqual(['btc', 'sats', 'ibit']);
+    fill(0, 'ibit', '2.5', '43.68');
+    expect(cost()).toBe('78,000.00');
+    expect(document.querySelector('#app')!.textContent).not.toMatch(/CEDEAR|MEP|CCL|Comafi|pesos|Ingresá|Compra/);
+  });
+
+  it('keeps valid numbers when correcting the type and drops a quantity that does not fit', async () => {
+    await boot();
+    fill(0, 'ibit', '2,5', '43,68');
+    select(0, 'btc');
+    expect([field(0, 'quantity').value, field(0, 'price').value]).toEqual(['2.5', '43,68']);
+    expect(field(0, 'quantity').lang).toBe('en-US');
+    select(0, 'cedear');
+    expect([field(0, 'quantity').value, field(0, 'price').value]).toEqual(['', '43,68']);
+    expect(field(0, 'quantity').inputMode).toBe('numeric');
+  });
+
+  it('rejects invalid text in its own row and keeps the previous value', async () => {
+    await boot();
+    click('holding-add'); enter(field(1, 'quantity'), '0.01');
+    enter(field(1, 'quantity'), '0.01x');
+    expect(field(1, 'quantity').value).toBe('0.01');
+    expect(rows()[1].querySelector<HTMLElement>('.input-format-feedback')!.hidden).toBe(false);
+    expect(rows()[0].querySelector<HTMLElement>('.input-format-feedback')!.hidden).toBe(true);
+  });
+
+  it('keeps the text being edited when a new report arrives', async () => {
+    await boot();
+    fill(0, 'cedear', '100', '4,48');
+    const price = field(0, 'price');
+    price.focus(); price.setSelectionRange(1, 2);
+    requestRates.mockResolvedValue({ ...fixture().ar, holdingsBtc: '28' });
+    click('refresh'); await vi.advanceTimersByTimeAsync(0);
+    expect(cost()).toBe('160.000,00');
+    expect(document.activeElement).toBe(price);
+    expect([price.value, price.selectionStart, price.selectionEnd]).toEqual(['4,48', 1, 2]);
+  });
+
+  it('still calculates Bitcoin purchases when the report cannot load', async () => {
+    requestRates.mockRejectedValue(new Error('down'));
+    await boot();
+    expect(byId('data-warning').hidden).toBe(false);
+    enter(field(0, 'price'), '4,48');
+    expect(cost()).toBe('—'); expect(note(0)).toContain('Esperá');
+    fill(0, 'btc', '0.01', '60000');
+    expect(cost()).toBe('60.000,00');
+  });
+
+  it('warns about the report but not about quotes this page does not use', async () => {
+    requestRates.mockResolvedValue({ ...fixture().ar, cedearArs: null, cedearUsd: null, refreshFailures: ['holdings'] });
+    await boot();
+    expect(byId('data-warning').textContent).toContain('informe de iShares');
+    expect(byId('data-warning').textContent).not.toMatch(/ARS|MEP|Data912/);
+  });
+});
+
+describe('saved purchases', () => {
+  it('restores them on the next visit, separately for each version', async () => {
+    await boot();
+    fill(0, 'cedear', '100', '5,04');
+    enter(field(0, 'name'), '<b>Broker</b>');
+    click('holding-add'); fill(1, 'btc', '0.01', '60000');
+    expect(saved()).toEqual([
+      { type: 'cedear', name: '<b>Broker</b>', quantity: '100', price: '5,04' }, { type: 'btc', name: '', quantity: '0.01', price: '60000' },
+    ]);
+    const result = cost();
+    await boot();
+    expect(rows()).toHaveLength(2);
+    expect(field(0, 'name').value).toBe('<b>Broker</b>');
+    expect(document.querySelector('.holding b')).toBeNull();
+    expect(cost()).toBe(result);
+    await boot('global');
+    expect(rows()).toHaveLength(1); expect(field(0, 'price').value).toBe('');
+  });
+
+  it('removes a purchase, restores it in place with Undo and drops Undo after another edit', async () => {
+    await boot();
+    fill(0, 'btc', '1', '10'); click('holding-add'); fill(1, 'btc', '2', '20'); click('holding-add'); fill(2, 'btc', '3', '30');
+    const remove = () => rows()[1].querySelector<HTMLButtonElement>('.holding-remove')!.click();
+    remove();
+    expect(saved()!.map(({ price }) => price)).toEqual(['10', '30']);
+    expect(document.activeElement).toBe(byId('holdings-undo'));
+    click('holdings-undo');
+    expect(rows().map((_, index) => field(index, 'price').value)).toEqual(['10', '20', '30']);
+    expect(saved()).toHaveLength(3);
+    remove(); enter(field(0, 'price'), '11');
+    expect(byId('holdings-undo').hidden).toBe(true);
+  });
+
+  it('deletes everything from the browser and can undo it', async () => {
+    await boot();
+    fill(0, 'btc', '1', '10'); click('holding-add'); fill(1, 'cedear', '2', '20');
+    const before = saved();
+    click('holdings-clear');
+    expect(localStorage.getItem(holdingsKey('ar'))).toBeNull();
+    expect(rows()).toHaveLength(1); expect(cost()).toBe('—');
+    expect(rows()[0].querySelector<HTMLButtonElement>('.holding-remove')!.hidden).toBe(true);
+    click('holdings-undo');
+    expect(saved()).toEqual(before); expect(rows()).toHaveLength(2);
+  });
+
+  it('says so when the browser blocks storage and keeps calculating', async () => {
+    await boot();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('blocked'); });
+    fill(0, 'btc', '1', '60000');
+    expect(cost()).toBe('60.000,00');
+    expect(byId('holdings-saved').textContent).toContain('no permite guardarlas');
+  });
+
+  it('shows the list saved by another tab', async () => {
+    await boot();
+    localStorage.setItem(holdingsKey('ar'), JSON.stringify([{ type: 'btc', name: 'Otra', quantity: '1', price: '50000' }]));
+    window.dispatchEvent(new StorageEvent('storage', { key: holdingsKey('ar') }));
+    expect(field(0, 'name').value).toBe('Otra'); expect(cost()).toBe('50.000,00');
+  });
+
+  it.each(['{', 'null', '{"a":1}', '[1,null,{"type":"doge","name":"","quantity":"1","price":"1"}]'])('ignores damaged data: %s', raw => {
+    localStorage.setItem(holdingsKey('ar'), raw);
+    expect(loadHoldings('ar')).toEqual([]);
+  });
+
+  it('discards rows with invalid numbers or types from the other version and limits the list', () => {
+    const good = { type: 'btc', name: '', quantity: '0.5', price: '1' };
+    localStorage.setItem(holdingsKey('global'), JSON.stringify([good, { ...good, type: 'cedear' }, { ...good, price: '1,5' }, { ...good, quantity: '-1' }]));
+    expect(loadHoldings('global')).toEqual([good]);
+    localStorage.setItem(holdingsKey('ar'), JSON.stringify(Array(MAX_HOLDINGS + 5).fill(good)));
+    expect(loadHoldings('ar')).toHaveLength(MAX_HOLDINGS);
+  });
+
+  it('exports what was typed, with the separators each spreadsheet expects', () => {
+    const list: Holding[] = [{ type: 'cedear', name: 'Mi "broker"; viejo', quantity: '100', price: '5,04' }];
+    expect(holdingsCsv(list, 'ar')).toBe('"Nombre (opcional)";"Tipo";"Cantidad";"Precio promedio USD"\r\n"Mi ""broker""; viejo";"CEDEAR";"100";"5,04"\r\n');
+    expect(holdingsCsv([{ ...list[0], type: 'ibit', price: '43.68' }], 'global')).toContain('"IBIT","100","43.68"');
+  });
+});
+
+it('opens the same page in the other version', async () => {
+  await boot();
+  const version = byId<HTMLSelectElement>('version-select');
+  version.value = 'global'; version.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(location.assign).toHaveBeenCalledWith('/average-cost/');
+  expect(version.value).toBe('ar');
+  expect([...document.querySelectorAll('.site-nav a')].map(link => [link.getAttribute('href'), link.getAttribute('aria-current')])).toEqual([['/ar/', null], ['/ar/precio-promedio/', 'page']]);
+});
+
+it('measures a user calculation once, without amounts, names or restored lists', async () => {
+  const track = vi.fn(); vi.stubGlobal('umami', { track });
+  localStorage.setItem(holdingsKey('ar'), JSON.stringify([{ type: 'btc', name: 'Privado', quantity: '0.0123', price: '61234' }]));
+  await boot('ar', true);
+  byId('ibit-analytics').dispatchEvent(new Event('load'));
+  click('refresh'); await vi.advanceTimersByTimeAsync(0);
+  expect(track).not.toHaveBeenCalled();
+  enter(field(0, 'price'), '61235');
+  click('holding-add'); fill(1, 'cedear', '100', '5'); enter(field(1, 'price'), '6');
+  expect(track.mock.calls).toEqual([
+    ['average_cost_used', { project: 'ibit-to-btc', market: 'ar' }],
+    ['average_cost_combined', { project: 'ibit-to-btc', market: 'ar' }],
+  ]);
+});

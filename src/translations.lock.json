@@ -331,26 +331,6 @@
     "es": "3b09f7c09a01ef074d707b08daea862e30ceee69a9e0603cdfb096b65dff16a4",
     "en": "2c1eba459fe9fca846eed07239e687b7eccebce66cfb18c30d0c2aa7fa52646f"
   },
-  "costTitle": {
-    "es": "ddab4f69a912c9f64c6dcf2c34fa7c486fc0060312ae30018bdd3f459feba066",
-    "en": "1e856057e6f6be61b70a4fb78d9b1550aded5f3513336116ac7521d02e2ccd5a"
-  },
-  "costIntro": {
-    "es": "75201eedfb2ab9645787d89678227281414717857c293237e592b8e281e29231",
-    "en": "0b5c445866c6213a01452a34738acda46cd87839c95bb09c2d1bb00cb68b0e66"
-  },
-  "costCurrency": {
-    "es": "45e8051ef7b0ac21b8facb9f8cb362d35a92f9a57b19b814a0746ccb39205f4f",
-    "en": "6cba777b42fb03cf4e597610247234158a2e306671f325eb40d15eccd55b98b6"
-  },
-  "mepCurrency": {
-    "es": "4c893b3c4c9cf47a8267aa9ceb88fdf7c29a1aa920db1c78f595eba3f15d2a6d",
-    "en": "cee175be28bd9e43cf038645294d7d5bfd4e2ec07e87c2f430c9305042136c2b"
-  },
-  "cclCurrency": {
-    "es": "7ae93f40b63be2f82a7844cad9aeee6ae064a95b5b98cb80994ccbd22d2318fd",
-    "en": "2291d82268aa420d0bb0c0bf508b6cf609963aa0e4b76a445d43bb7936f6be10"
-  },
   "usdCurrency": {
     "es": "6762d56e97ba60918858d94b99e8d4e2bbf7b78ca560aea8d985073d7c694aa2",
     "en": "df2534f0d186ad863c196004ed912627795578fab383badef157ca8ef09a9ec8"
@@ -359,61 +339,17 @@
     "es": "e8e587e0d5af9dbccfde0f142c040a899773c228e09ec8936a43ac573035c629",
     "en": "451ade98496b1cc6d22cc547cd7942c5d0dc22a9855d6c599a352818dd200f32"
   },
-  "costPrice": {
-    "es": "fae6da15d3367bf28cd0b815ec1576415c420496e5a25f92ef26bc23927e1f81",
-    "en": "c206f2f6221ea91a1cd9046a290edafbad49b393fed8eb8f1149e01f7299a03e"
-  },
   "costExample": {
     "es": "25ea38e01c78a3c2d3e1c13a897fc77b27313f9a0d030c564906ed7375d85a84",
     "en": "50ea76be4696374084104e5b66979d82beccd8d1e238aa6cfde9f6b35185e9d7"
-  },
-  "costHelpAr": {
-    "es": "070551329ecb8610047ef887d7a870161a8aa2ce4fa419bd1013d3e4a025eb27",
-    "en": "275f35d37c3dbe6b579a8ffc335e546c43f38fd19a564bedd3f2b2cdeba35339"
-  },
-  "costHelpGlobal": {
-    "es": "d386848174216491b066a297bb03fec498640cfaa8c619c1a3ea33975e656ff8",
-    "en": "e19175ba5bf1512064eb3d7c85b4cecc5a1414b936df8e881716ae57cf4a356b"
-  },
-  "costPerBtc": {
-    "es": "1ec72b4061a89cbf5f47a3b85e63c6a23613a9a2a2ee751f0f4f23f7a8cfd783",
-    "en": "abe6096298c65bf7c2689f8c7f54d83708b639503137f22d03f633685295ad3f"
   },
   "costResultUnit": {
     "es": "51a703cfc26577d0cb969bbdc98da269dd2691fa0e8df8a9154a243561766fe3",
     "en": "f15a5a9f9ef13f7c30dfe613215274a879875186389a3358291853bcf8cab2eb"
   },
-  "costEnter": {
-    "es": "293361ba37a54afeef30c3464febaf473c0da82d6bef60acf298216dae43ee18",
-    "en": "4f79fa355828aeb6d15050926f80f35ed09fa715a56189aa9d3c2ea5f0aed6ab"
-  },
-  "costCorrect": {
-    "es": "41085d6e6a55b14d81682d2fbfd0cb17551ec0ea79b57131e200118b6af64e19",
-    "en": "ac298b0ad222ad01ebdd75fb436e06453c91b17c3d002ef34343fb859999a46c"
-  },
   "costWait": {
     "es": "786c9093920dd9a51d59361a846419bcd58926fea8d68c9a8c90b9ceed8e2ae3",
     "en": "6630b6d6df036fd89615e066f59590a45f42355d8ecc4b761f47e2ca23123daf"
-  },
-  "costCalculated": {
-    "es": "2821d6eaf505ad1723be00096bb341d7debfa1c180a13fe2e3bd0cb0b432e271",
-    "en": "6485718c577e55a5ca00d665fe27ccd633786069b904c5c99cd0b658c92cb85a"
-  },
-  "costAnnouncement": {
-    "es": "2325c2abf894c2ac70321f86f66979437d434f98584b9fbecb4837273205bb58",
-    "en": "bfbdf2c998bef813e03783499941a6fc951a48f5b29120cadc0b49ad7510991a"
-  },
-  "costAnnouncementEmpty": {
-    "es": "e20985736fa3f813b82d5725d24db0b91d0ccf3529e212a486a65062887f3b80",
-    "en": "0bce8425edc0724b9fd394eba9837506936be8a4cb9670fb51d241cdf4ae4fb5"
-  },
-  "costMethodAr": {
-    "es": "d04bbfd0a7e8342c865f4891f32a33777faa2d709c43da3494e53b0e54c3f579",
-    "en": "e81b54e04423230e4ad888e12e88949a5b08aaccc469daa0107c7710b82ed2a5"
-  },
-  "costMethodGlobal": {
-    "es": "848eebf7af6a5bdc78c69878cd726ca5dd11cc322c54855d31537860312dc321",
-    "en": "42c378becf9f188b0083f5c44acf730f489a39e8a8cc2f9b59144d9394da7bdc"
   },
   "costFeesAr": {
     "es": "f0310f83c5ffda7439ca6da588390858bd023b7e3ee4d3dc232501f754ea4553",
@@ -422,14 +358,6 @@
   "costFeesGlobal": {
     "es": "7baac6ca1100e033c36e23329bf2e4073ba0f3e6ac6cc321101b177335ef4ca9",
     "en": "7a6ca42788013f3d5e63b1990fdde0dd64886bc44fa8e0b5d0bfd106fc47e11c"
-  },
-  "costHistory": {
-    "es": "23aa967dcf235b3d9191ff30af69579258dfdffaa66071a1bab4b8d363c4172c",
-    "en": "14bcb5ca16f248d094f2b1d969cb0a2009d22d6f43721167f0144a6198294fef"
-  },
-  "costIndependent": {
-    "es": "a9e055a022f0c559b549ac68dcfd71e01f46416cecce78e1a92a8e54709edbb4",
-    "en": "38ec803bc595e204528548f8c5a732abd2866a5e7f7071b4cf114806b0a23af1"
   },
   "costReferenceAr": {
     "es": "c6f9ae12a1b39e31273eec1194ad073a52141180d017f09d7c7d53d75110e7ab",
@@ -695,10 +623,6 @@
     "es": "5a35ee08c8c35bf00f00451f1d5d5ac185d68d8a2daaa7ce7e4b5981717c8b14",
     "en": "ed86ede93b0bc4e617cb9a4c66a2bda0c9a90bd4db3de65c9d5996ddf437bfa1"
   },
-  "costInvalid": {
-    "es": "9cc80f1f44f838ecf010beba509660b46eb77ed8649af7cec938031db4a8080c",
-    "en": "b1cdfbc56daee83d53f250bcc90d66f22f7a7c148a6d23eee3803389c659acf7"
-  },
   "exceedsBtc": {
     "es": "00267e6626929eec154eb9d7946f7f0a6d153705d7bee235818039ecf482fa82",
     "en": "a88ac580b05b50709453c5be925379d4c8aeb80c269c30be8f88eac804563b6a"
@@ -752,8 +676,8 @@
     "en": "2006b2bb9594deb9cf55bf91685f1178afadae96286ddcdb1a786afcabf6f008"
   },
   "pageDescriptionAr": {
-    "es": "442eda46e94d118f4741bd47bb7cc3f81d01aabf954b0422707703f34ef72c69",
-    "en": "057b0805b52bb1001d3f95ace94c43a6b4de8d528120aefd3eafb436d4608c24"
+    "es": "135d21507b7b7272c422d535b898f447b103f760c6c7e80467ef76561e449e42",
+    "en": "7a3f8965ddb39190323b77374d3fcc7ca761e81cf0b12280399e47459691c98e"
   },
   "pageDescriptionGlobal": {
     "es": "c18aa3cfe8ff97d28c0c54874595207a863d12fc405b39c91c65286669d17a01",
@@ -784,12 +708,12 @@
     "en": "02cb1f0662b7a397a5aec597c6a3a500bb94beddd9e2908c8e137f68175fa2b6"
   },
   "introAr": {
-    "es": "acadd95cad10b33cb67550050d124554b0ebdaf9c4d270a59d5947667712cf59",
-    "en": "b6a2661bd0e774f00d37a25cfa4ccb2de4736bc765dabcc828246101eda740ec"
+    "es": "e50de158e0533ec5487ebb9b5e45488ae143602d3b79f1f0ad21eee975add53b",
+    "en": "442b7b708d0019ddebedecbf8b066e7c33a0faca0cc8679b0d726361d0b1bbf4"
   },
   "introGlobal": {
-    "es": "f603cfc11a20fde3bc5e7978790ae464cf6b1caf0e4190d4cb7af0f2ac36bcae",
-    "en": "ffe6d6b0be929001e7dd1318bca673561d4cfe3ecb6c7ee875969638740621b4"
+    "es": "31ec11e495f4260982ecf790e44298618dde0c69777c541d26ee6fd10381a277",
+    "en": "1ec1e60600906acd4d25e653ea9278c301fde309746dccde1c29d10606cab274"
   },
   "staticPrompt": {
     "es": "6f86092f529438806e38a334a108fb7d121b00a19cd29ae42899052c769950e7",
@@ -831,17 +755,13 @@
     "es": "d9b2f545b04916062252aed8a7325d30f8ceca2f92aa4b7030553654432a91d2",
     "en": "6e7b6a0f04929084d0b0fc172a7f669fd02115197e1c81656bdd41fe3ba618ce"
   },
-  "faqCostQuestion": {
-    "es": "73cbdd7ba47a10c35e208f95d6f6170fbdd3e801ddca3d098797b8121e4d6e27",
-    "en": "29da21859389a3f84119a1b2cd90db6f204c575ed8cfea6780e51a54f5901880"
-  },
   "faqCostAnswerAr": {
-    "es": "6d20a47c5bee02e70b8b45ee819ff56b8693eda22bfe77fab9c7f37665f3946c",
-    "en": "e00fdb2f3c5c155a8d9104da4917b092ca02ba768b10eec6237f346994cd5aaf"
+    "es": "56e142cfe378aad0b8a0c0bda938b5b65ebbef0d53c278ee71dd1896c62d0e29",
+    "en": "fd9e3d8a8afb526f8b99e6d8c2ee405d4b2cfa66b817e680196113b40f76dfce"
   },
   "faqCostAnswerGlobal": {
-    "es": "401b598c6a0c0eece8b41eca72fe0d33a4baf383a5f0cc2eb01e4af64c94b581",
-    "en": "abb16f3b326990d28262f3161799a1a76b9eb056f7743edab6db8134a7931ef8"
+    "es": "c45005b338aeb23aacc67d6a1d20699c049cd46cb0ff94d5071dd9ed689e3c11",
+    "en": "a9a325a93305a33fd4c274d23b65e54b316d1e1a7c1d917efab9fa8279c3ddc7"
   },
   "faqWithdrawalQuestion": {
     "es": "f2aa8de746ab035b76e94eb00907989e9034b8bd576fcd64d9bab28aca3ee5fa",
@@ -856,8 +776,8 @@
     "en": "e543edb0ee2d30d4ed013cc635de40ff81725366fef3f71da9400e8c095c8a2e"
   },
   "privacyCalculations": {
-    "es": "d031d85aafb20436e02f6fc3962a03f1c11f1fa6b30425d2b162f8ed1dbb7ec6",
-    "en": "423f3f02cd4d061ccc7501883a73328dd4156ce40f356b84b3db1d0d62607759"
+    "es": "f230a5a0aea0ccefc7c2d98af9c27d848ca4448fa0250cd90f27e4be9f1a99f8",
+    "en": "2fcfb318897a78348c68b95f883e13eb94a2d83558ad068676b18b0c4d015b3f"
   },
   "privacyAnalytics": {
     "es": "4dacc1bc54f2fca0af0fe18df47078b6cacb7fe289ca3b24d7ad3caa631df913",
@@ -894,5 +814,269 @@
   "estimateRefreshFailed": {
     "es": "78aef77655bb522aca6790152148151d79afea1f3c5671661113049275f6b0f5",
     "en": "258cde36bd19de1c3ccfc7f79a8f9e49e34f9c653997ed30d406e78592d30ef7"
+  },
+  "navLabel": {
+    "es": "0bbc7f1e927d67314fa74100ae3fd332f5edcd0417b878c8a46728fd1fbdf01d",
+    "en": "9bae918add9affa51189bde5fefc7390ee2866831e894bb5f72b472a79d4ade8"
+  },
+  "navConverter": {
+    "es": "1d2f94c7615c1ddc01aea5fdfb64d19ca904538d5ba955edea7b5e797eb30cac",
+    "en": "e18a39d085eaa0e54f0b4a26155d7661d45b067b925f2da86b0ccac87cb85fde"
+  },
+  "navAverage": {
+    "es": "205d2ab46ec682c67f5f5248de1f141310b5fb73b2489685c89e3bcabf15d2cb",
+    "en": "a5f0b19f12b52ec4d37055651749e0e2822d5772da46634bc96390d8f9dd56ff"
+  },
+  "averageLinkText": {
+    "es": "cd07c9536f250bce1b1048179d040564705c911f218cb46dacaf2fe65157ee22",
+    "en": "453f975ad8411e35668e8ac351f533d0f032cc81fe602adf7496fc6dcd62f321"
+  },
+  "averageLink": {
+    "es": "83bc3a1819c1586b60f2f10b705487051e9c20a5148c0f8ea9f6d754cf42d78c",
+    "en": "50e0ad09438339402389611f743abb499a657efe54b29d6d7142c68c04be16c5"
+  },
+  "averagePageTitleAr": {
+    "es": "fb777754e016173aee58f1a1169a0b10c6a94c43c976135cff680da71a164abe",
+    "en": "35a3b06dd381a393583c003fb16e1598d89a691c4509d9b35b8c89b5b9d1634e"
+  },
+  "averagePageTitleGlobal": {
+    "es": "36c693050696490fed224cfd74dbd2912d205798d5285b73c13c108aff159446",
+    "en": "5947571f0b1ac716e21a257d4f7be7a773f90824a2b05b0a3cf51edcda09a48a"
+  },
+  "averagePageDescriptionAr": {
+    "es": "61ff812d00b48fda8b3e19eb96a431c50bfceb1a4768fa69d1f779f95d208fcf",
+    "en": "b78709e9996f83dbd2fd1047264b97def89ae26dea0e7069441500603c98c69d"
+  },
+  "averagePageDescriptionGlobal": {
+    "es": "34fc790bd129ea38ad3284c860391da2b9091ad8e586c0d50e77b3f6f38a87dd",
+    "en": "d7619110ce08965798ed691f592a2bb65bb420ee007b19ece41070c73269b369"
+  },
+  "averageNoscript": {
+    "es": "1fcfe7b2a38ac9ec5ec665a900cc5bb4aa4a4661661b61acce64e666c9978533",
+    "en": "79dcb4463b4afecf0c038315ddb9f0cb2eec3d93fe75b8a77024c802d7362a0f"
+  },
+  "averageEyebrow": {
+    "es": "2e8f03791bae904d46d942b0e5e283d33a0838845bdcf5fd55f0cfe8699f3099",
+    "en": "c861813371abe5d4168ae258a6faa8e628cd0f98fd75e8e3028a07f06e49960c"
+  },
+  "averageHeading": {
+    "es": "1c7c1e9c2262f84883b09d6080b7a5b6fcf1458ffd466905d42f2eed61470e4c",
+    "en": "154f4003e0133403578b82b375f9fa5b7855abf9aa2ecc274fb9189fcd8664ae"
+  },
+  "averageIntroAr": {
+    "es": "57aa8bb8202096945cbfd3108ae0f651dffb7f6335315130c96cc507452dd512",
+    "en": "8ede245f5f22f8314beab81b572e05574d9db148f823a0d864a24fb2f6987644"
+  },
+  "averageIntroGlobal": {
+    "es": "da80f01283f1a94df4f260b23307f0d59b081eede09277d83873f24835c49055",
+    "en": "1a7ea4169eef2d79f066305c3b9e75af271f6f53663d1c8a58619724ab3ca73b"
+  },
+  "holdingsTitle": {
+    "es": "d09d4a32c1e33cdc44372d78fa81f853eb720c09172693ae3a1e6f2f8b6a716e",
+    "en": "f2096359c6c7a541c3808d9ddbaa0a048fc0b49e7358f1cd7ccbf9b48409a58e"
+  },
+  "holdingsHelpAr": {
+    "es": "397841789037fbbc253266a0543cfa6f17e40c83fb3ee371ff85f55e178f3eb3",
+    "en": "1e0d0e3b996e767f2dfa372e2638b4c5535a35361af620fd0a00feee2d65bf5d"
+  },
+  "holdingsHelpGlobal": {
+    "es": "ee78902224a0bbe08df6bf4667de0d2494e5c9def05df45319a201aaffa7a91a",
+    "en": "7fe80dd9869955816397f3b9f4fcb0edfd7fae183b082e96812614a08964c682"
+  },
+  "holdingsClear": {
+    "es": "9dd1b873bf0ea34504a4fcb8069215a834ecc7b818ef6964d855fd7eea78cc6a",
+    "en": "978111835dfadd7a1327db1cd6613b6109d92a0dfe4c627f64eaeae6056bff21"
+  },
+  "holdingsCleared": {
+    "es": "bfd531610244b212573c6d1c805b49ad3b02d2161e2a6fa8a5871e0a90c23993",
+    "en": "0717772949dad8ebd650f2898745708bfe3f7b931f729f743201c1060e519cf2"
+  },
+  "holdingsSaved": {
+    "es": "4b4af15e914c52a7e22a128e8f3f7909281bc08b1e916df7b9600c1d365acf47",
+    "en": "cf8072aa2a21f57ea6e710ac02b13b69a12095f5b61dd4fb25c2edc6fef0bfca"
+  },
+  "holdingsNotSaved": {
+    "es": "4eb13cc78107f5cd6bbd55a541141f015f86a55c9504c07bf77bfceecb09a97c",
+    "en": "588edb42399614db02331425de4fdea2760c47676375aaa204276bff5732b571"
+  },
+  "holdingsExport": {
+    "es": "17a000019b84a1dda84016dfad22643983963548c43b03cfe0e8dfeff18f36c7",
+    "en": "a4023b89022f326cd127e8b0f386db6c2884c194fa1c61363610c24b5bd30bcf"
+  },
+  "csvFilename": {
+    "es": "405bd69dc6f04fb5f04d84bfadb71d5fb002592020a14e84e63d7476ed6bd06a",
+    "en": "d21fe422e44ef0fd66ce8fd6c01528774d23d36aea5e18d874163fa175e1b7fc"
+  },
+  "csvPrice": {
+    "es": "329310c101dc751cca7df5dee07a322549902e80e25cfba10453778f688b9432",
+    "en": "c0d1c7832c7964a3727fd326ea6d5badc49307f18094861ab2566de28206133a"
+  },
+  "holdingGroup": {
+    "es": "38ede5b67ebc83357d8e4aee51126472e60c833572957ebefcd26d68a4b69a22",
+    "en": "f05e4d945145e6a8295a54ef080f45c7e9a074f8111ce945da1c12dca90bd712"
+  },
+  "holdingAdd": {
+    "es": "957ade952be55e00af8f71710aec5c04588cecf0c6bfce0f61874c53ff094268",
+    "en": "3506634d1b6145224b265723cb2d3b87a56b83910455155b0b3ee4abe6549c8e"
+  },
+  "holdingRemove": {
+    "es": "f039f4a8c9759318cc3ee9c91607d97c020c8a45c6fb90b096c97f78118841da",
+    "en": "c3812fc4acb861d5182fc2b8155f327f736fbe5e5eb86a7bd7afcb6dc5497282"
+  },
+  "holdingRemoveLabel": {
+    "es": "75bd9c0c11e11bfeb52478fb88672f0c16eb9f749556695f720650c9a6e1c1b6",
+    "en": "ffd1369542f5d89dcb3349e0d146cfc519e65c218eb5b3a55d2c3b2d6930f462"
+  },
+  "holdingRemoved": {
+    "es": "7bb8c0513bc3670f7e12d10eac477b1e9a26ed853dfe95ae99a706d17a80b92f",
+    "en": "57a56947e77aef4916f18c7792bf192af9740076707b5721e697c81d7ddc08a0"
+  },
+  "undo": {
+    "es": "29fa864fd744397e68662957a145b49ade5c81b023f1e24d8ee693052ff2d6ae",
+    "en": "a8283ade31856f71220db0e6f60a257c6889dc4dad0f275f66ad44b9ed9bf8d5"
+  },
+  "holdingType": {
+    "es": "3868d2843d5924c192e2f8e32700b6df9b50769ab3dcf5839607c4657a1c4162",
+    "en": "baaddf70fb5d432b8bd948ef91d6f910124a6d138edae4d5f000c4610ddc8eae"
+  },
+  "holdingCedear": {
+    "es": "4ec79483783701cd5f28e172230178422ae89482910cfb068882f8f2b55b8a8e",
+    "en": "895e4b36497f0d59ff65752a8f898325e24955615bd5c1da21b79a58622161e8"
+  },
+  "holdingIbit": {
+    "es": "e3866fb48b580b4f0243c07adeac1040790635fa582ce202c7e82ca645d0cea6",
+    "en": "8c7440223891429542a5f5d4fd6eb3a9f1a82589e384cd5bbdd223a4d9c68776"
+  },
+  "holdingName": {
+    "es": "42bb5727b2fd10b3697705be7bd700df454610dd59c765b11451656e5f5fa91c",
+    "en": "e09b37bcc4f301f48329f9e0c5ee747acf821d692e9aac10abea5970ba70b1b4"
+  },
+  "holdingNameExample": {
+    "es": "89b18033a2e852b3ac24f3ce307aea16461503091c37330de4c3345551a0cc96",
+    "en": "4366a85aefc00c54ee2bae88e339806d87f46335d5a1fd0642664cd1a18c485a"
+  },
+  "holdingQuantity": {
+    "es": "8930e00fcc398a828c62ddfc8b9237e90da512814292e5f1c248d263abd1fc1d",
+    "en": "822bab8d41bca8d7976cd69963d93a335ee21fa46160c4b866e0df7ea4b33196"
+  },
+  "holdingQuantityOptional": {
+    "es": "dde5cbf374bac7c005671e62211f2e854cca201a0a8e9a1b6feb143c9593bddc",
+    "en": "8f695042cde32089c374443482081020fb78b1116b5bb9ac9677f3caa3d9b57e"
+  },
+  "holdingPrice": {
+    "es": "1e98806564c5980e122ccb1123741692b31476caed5e8678b7cbf819a4c713ef",
+    "en": "5e57e652f9ce3570374dffae2951da2db7aeeb37b29881930f05052c3f8d09ca"
+  },
+  "holdingResult": {
+    "es": "0831581c4fbe2d0adedfab0b295a63efed0a525285e1e17a0989af3f9d60b1f5",
+    "en": "cbd96b047dd945de7fd0e5c381ba65fb4f2d79b5396122fc2738b801f92184c6"
+  },
+  "holdingCost": {
+    "es": "c9057df9e74b46433f0c99f5195cd6261b59d6c724c75083d635fc38a3b4297c",
+    "en": "c212b74375a5e8704130359850597cc6a582d0cbb49de1e6f273cd1d9b988600"
+  },
+  "holdingMissingPrice": {
+    "es": "2166f86a1b2d0bf806b1d6e8e10ae06eb18cd6a84446490c9c6488707de22e74",
+    "en": "0c1e24f133d6f9bf4e561ff217c184b7a42a9cd81c6c71090be347a1c11748f2"
+  },
+  "holdingMissingQuantity": {
+    "es": "fccff6f457fc61d0bec53caed76191d63b3a91a52fb58fd8b3d87c12fc3d8677",
+    "en": "47bb9467dc404ea79225d595f22e5b4e273ff778c728e7fa50560548f6d179bf"
+  },
+  "averageResultTitle": {
+    "es": "339f36724c8616bf191df0ad454117f6f50fc6de5fc5169deb2607ee109634fe",
+    "en": "5a783ea17cda48e0f1c9e235ca773294c6f565662f7f1d81a30687e3741e663c"
+  },
+  "totalBtc": {
+    "es": "9b1bfaf7b8b21e60a421194e13f3ee1b9f2fd4fa68ca5b3268a04893c82917df",
+    "en": "f50249f7512a8f03d2b30906ba329ccbd77dce954c643b194e5e273a54c7893a"
+  },
+  "totalPaid": {
+    "es": "e7d162cfabb80ac0e61265831a7eeaeb7e13c00f7782f45a0a6e6e440ebeb58e",
+    "en": "76939cededba11f42a44271823f1b978394f99c2dd5b060c5c1b49850e64de3d"
+  },
+  "averageEnter": {
+    "es": "e33d9e9a0b04df6ffffecf224e30ffc100735bd1f372e997bc2fc21fbf0543d5",
+    "en": "8aba05657437f6d24b8b49e86d34d90f0cb73da2747e7a9515da256b32ceae75"
+  },
+  "averageOwnData": {
+    "es": "00e177b23290c9af320a05e24357c330f9433f76c9baf1b44bdd3f67199b02ee",
+    "en": "ace4488c6673e5e13ae598ecf73f1e7ef4e14a83684f7e31d54e7d5153184004"
+  },
+  "averageReport": {
+    "es": "8dd6c7484d58151ea91e2ddfb4e28a677276427c00cb6ad05f43799c34bca725",
+    "en": "628db4ed995c182a019ef5fcbe3926071aa13d6548c1f45e25951bc85ddd700a"
+  },
+  "averageOmittedOne": {
+    "es": "79806d78ef4795ad183a97ad6af96cbd59a4e340a029fdd10d997f76d438050c",
+    "en": "a7e997fcb705ba65a26bb69ce680f10c19878ba700d8dc4af99f903dc85a5faf"
+  },
+  "averageOmittedMany": {
+    "es": "428aae57ae979c2bd8d93d801c2ceafee653ab0a1aa8906a965ef91351ab6bf8",
+    "en": "89314a38abc0214f1ffe2930ef03447f3e33b8528120cf98dc88599a4b1b4e13"
+  },
+  "averageAnnouncement": {
+    "es": "e901ee8f7042803206f133c9e7da415ef6cb2d1dee845127c47a4667bc9dc05f",
+    "en": "112cdeb55b69fad7b1e62f9fd1e3e390b74d4f125542527538429c15b4a70c0a"
+  },
+  "averageStatusAr": {
+    "es": "d4016dd84b141d1d586ec70daadae6bfe50ccc8dedb24b68f00738de5494f9ef",
+    "en": "22b8fd8cab501c9838ff51c56f561c750fc3330e76b2579f25f328ba658fcb34"
+  },
+  "averageStatusGlobal": {
+    "es": "5ec96fdc52d6435dc7ffc998a777cb5625861da25204838263359340493b3622",
+    "en": "bc11abf9e200611f2c88fe4cd330b112d76ad7a7ecf8824b33c1a2f5b0aa79df"
+  },
+  "averageMethodTitle": {
+    "es": "205d2ab46ec682c67f5f5248de1f141310b5fb73b2489685c89e3bcabf15d2cb",
+    "en": "a5f0b19f12b52ec4d37055651749e0e2822d5772da46634bc96390d8f9dd56ff"
+  },
+  "averageMethod": {
+    "es": "9529b83206888c90df376b288c78534cddcc4e78b6bba7f8700e8ce726173dd7",
+    "en": "72251e65335315c0ffe34d036f3794e0a5873ae9cc69874ad8d65793eefe8a36"
+  },
+  "averageMethodUsd": {
+    "es": "147bba02f7e4810e93b1d4024c3393a5f29292349e65a03cbdf71d2f9fd2d911",
+    "en": "2aee4216352614751a8acd117cd67c7b622f4bf76a4865723b66c5b8adc40a40"
+  },
+  "averageReferenceTitle": {
+    "es": "737726544090e9e239a978d54ed3c1475a904617681d5766dc629fad81a59e39",
+    "en": "bd90849f3ceaa5279fd1f8a7ee203cf795e0c290181319cc04809aa8cdeacfed"
+  },
+  "averageFaqTitle": {
+    "es": "16d658e21c797c12da57781a11b1e8b9d13200158d43d9956a875d34e2b905e3",
+    "en": "ec5ede3a6227461a444d930cc5c20070fe226c5d67d7380459802ea08798b585"
+  },
+  "faqCombineQuestion": {
+    "es": "f044fc34f6974ee129ef99dee2bed3382b7f598b688488baf2172c2affd456f9",
+    "en": "166a63c79a1a057374e3f41716aedbccf11edded8349ec4e03a8493a7ad8c33e"
+  },
+  "faqCombineAnswer": {
+    "es": "cf81af959229acd7f27e2286030c0c0e91e9807b6a1a5cf1535d656a192568de",
+    "en": "bf4a11076f46f4628113498563b27db8361ffe5fc687ed2bb670859635237f2f"
+  },
+  "faqCostQuestionAr": {
+    "es": "52f0a0b6ef5e1f28060d7f90061c78135b836d00a41a640955556b785a0b390a",
+    "en": "fac73a3613161ac55286599723b2c766e87a9e30f0b1eabce1de5c34c650cdac"
+  },
+  "faqCostQuestionGlobal": {
+    "es": "fda5ff85c6d7eec5669f3c87d089f7720735712a851d86e7f02740a2f0fb5610",
+    "en": "296e8448b82919225f19e450940a377ff247cde9af57eceedb9b35f18fbe39b2"
+  },
+  "faqPesosQuestion": {
+    "es": "ff5aa0e4b90b57738b5119795e5d0912634b9b710be8da0722bdd0e14d2d8258",
+    "en": "69e670f1237ed22f4e34b0bb2012f05280240ba77e6cd91dd08c17ee122b30f7"
+  },
+  "faqPesosAnswer": {
+    "es": "eb47c5b75cc880114e83ff7ec15fb8b5cace4142a0c26ca621c516493370f83e",
+    "en": "2aa29f4b2a8b52b04929c3a9c9cc3bd5186dc0716fb7003930377696b985e54e"
+  },
+  "faqStorageQuestion": {
+    "es": "369e1433b519a0da78c1077411732a504fc0b094dc62f7b646b0e6cfeb039103",
+    "en": "932ea8d05b93d87f84f36fbd93a282ab903faca13aed37dbc8f93a77645be971"
+  },
+  "faqStorageAnswer": {
+    "es": "5402d1779eeb2e5fcafd8eb6b4cf5bf7464641a54d25b9a52d92f179ac7765fe",
+    "en": "6b0ad36ff6893e86372162893f4679b8ae254119e5e31c3d51e7c1875b46bb39"
   }
 }

@@ -1,5 +1,5 @@
 import config from './analytics-config.json' with { type: 'json' };
-import type { Asset, CurrencyAsset } from './conversion';
+import type { Asset } from './conversion';
 import type { Market } from './market';
 
 type Payload = Record<string, unknown>;
@@ -73,7 +73,8 @@ export function createUsageAnalytics(market: Market) {
 
   return {
     conversionUsed: (source: Asset) => once('calculator_used', { source }),
-    averageCostUsed: (currency: CurrencyAsset) => once('average_cost_used', { currency }),
+    averageCostUsed: () => once('average_cost_used'),
+    averageCostCombined: () => once('average_cost_combined'),
     methodologyOpened: () => once('methodology_opened'),
   };
 }

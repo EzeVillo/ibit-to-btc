@@ -331,26 +331,6 @@
     "es": "No pudimos obtener el precio de Bitcoin para estimar el valor de IBIT en USD. Podés seguir convirtiendo IBIT, BTC y satoshis con el informe del fondo.",
     "en": "We could not retrieve the Bitcoin price to estimate the value of IBIT in USD. You can still convert IBIT, BTC and satoshis using the fund report."
   },
-  "costTitle": {
-    "es": "Tu costo equivalente por BTC",
-    "en": "Your equivalent cost per BTC"
-  },
-  "costIntro": {
-    "es": "Calculalo a partir de tu precio promedio de compra.",
-    "en": "Calculate it from your average purchase price."
-  },
-  "costCurrency": {
-    "es": "Moneda de tu promedio",
-    "en": "Currency of your average price"
-  },
-  "mepCurrency": {
-    "es": "Dólares MEP",
-    "en": "MEP dollars"
-  },
-  "cclCurrency": {
-    "es": "Dólares CCL",
-    "en": "CCL dollars"
-  },
   "usdCurrency": {
     "es": "Dólares estadounidenses (USD)",
     "en": "US dollars (USD)"
@@ -359,61 +339,17 @@
     "es": "cuota de IBIT",
     "en": "IBIT share"
   },
-  "costPrice": {
-    "es": "Precio promedio por {unit}",
-    "en": "Average price per {unit}"
-  },
   "costExample": {
     "es": "Ej. {value}",
     "en": "e.g. {value}"
-  },
-  "costHelpAr": {
-    "es": "Ingresá el promedio por CEDEAR de tu broker, con comisiones si están incluidas. Los controles del conversor no modifican este promedio. Cada moneda conserva el suyo.",
-    "en": "Enter your broker’s average per CEDEAR, including fees if they are part of it. The converter controls do not change this average. Each currency keeps its own."
-  },
-  "costHelpGlobal": {
-    "es": "Ingresá el promedio en USD por cuota de IBIT de tu broker, con comisiones si están incluidas.",
-    "en": "Enter your broker’s USD average per IBIT share, including fees if they are part of it."
-  },
-  "costPerBtc": {
-    "es": "Costo por 1 BTC",
-    "en": "Cost per 1 BTC"
   },
   "costResultUnit": {
     "es": "{currency} por 1 BTC",
     "en": "{currency} per 1 BTC"
   },
-  "costEnter": {
-    "es": "Ingresá tu precio promedio para calcular la equivalencia.",
-    "en": "Enter your average price to calculate the equivalent."
-  },
-  "costCorrect": {
-    "es": "Corregí el precio promedio para calcular la equivalencia.",
-    "en": "Correct the average price to calculate the equivalent."
-  },
   "costWait": {
     "es": "Esperá a que se cargue el informe de IBIT para calcular la equivalencia.",
     "en": "Wait for the IBIT report to load to calculate the equivalent."
-  },
-  "costCalculated": {
-    "es": "Calculado con tu precio promedio y la equivalencia del informe de IBIT del {date}, en la moneda ingresada.",
-    "en": "Calculated using your average price and the equivalent from the IBIT report dated {date}, in the currency entered."
-  },
-  "costAnnouncement": {
-    "es": "Costo equivalente por BTC: {approximation}{value} {currency} por BTC.",
-    "en": "Equivalent cost per BTC: {approximation}{value} {currency} per BTC."
-  },
-  "costAnnouncementEmpty": {
-    "es": "Ingresá tu precio promedio y esperá los datos de IBIT.",
-    "en": "Enter your average price and wait for IBIT data."
-  },
-  "costMethodAr": {
-    "es": "Ingresá siempre el precio promedio por CEDEAR y elegí su moneda: ARS, USD MEP o USD CCL. El origen elegido en el conversor no cambia la unidad, la moneda ni el valor de tu promedio. Dividimos el precio por los BTC que representa cada CEDEAR para obtener el costo equivalente de 1 BTC, con el informe de IBIT que muestra la pantalla.",
-    "en": "Always enter the average price per CEDEAR and choose its currency: ARS, USD MEP or USD CCL. The source selected in the converter does not change your average’s unit, currency or value. We divide the price by the BTC represented by each CEDEAR to obtain the equivalent cost of 1 BTC, using the IBIT report shown on screen."
-  },
-  "costMethodGlobal": {
-    "es": "Ingresá siempre el precio promedio en USD por cuota de IBIT, independientemente del origen elegido en el conversor. Dividimos el precio por los BTC que representa cada cuota para obtener el costo equivalente de 1 BTC, con el informe de IBIT que muestra la pantalla.",
-    "en": "Always enter the average USD price per IBIT share, regardless of the source selected in the converter. We divide the price by the BTC represented by each share to obtain the equivalent cost of 1 BTC, using the IBIT report shown on screen."
   },
   "costFeesAr": {
     "es": "Para tu precio promedio por CEDEAR, usamos la equivalencia del informe más reciente disponible para mostrar tu costo por BTC de exposición actual. Si cada CEDEAR pasa a representar menos BTC por las comisiones y gastos del fondo, tu costo equivalente por BTC aumenta aunque no hagas nuevas compras. Tu precio promedio de compra sigue siendo el mismo.",
@@ -422,14 +358,6 @@
   "costFeesGlobal": {
     "es": "Cuando ingresás un precio promedio por cuota de IBIT, usamos la equivalencia del informe más reciente disponible para mostrar tu costo por BTC de exposición actual. Si cada cuota pasa a representar menos BTC por las comisiones y gastos del fondo, tu costo equivalente por BTC aumenta aunque no hagas nuevas compras. Tu precio promedio de compra sigue siendo el mismo.",
     "en": "When you enter an average price per IBIT share, we use the equivalent from the latest available report to show your cost per BTC of current exposure. If each share represents less BTC due to the fund’s fees and expenses, your equivalent cost per BTC increases even without new purchases. Your average purchase price stays the same."
-  },
-  "costHistory": {
-    "es": "Cambiar la cantidad no modifica el costo por BTC. El cálculo usa tu costo ingresado y la equivalencia del fondo; no reconstruye el precio de BTC ni el dólar de tus fechas de compra. El monto principal sigue convirtiéndose a cotizaciones actuales. Para calcular un promedio histórico, se necesitarían las compras y sus fechas.",
-    "en": "Changing the amount does not change the cost per BTC. The calculation uses your entered cost and the fund’s equivalent; it does not reconstruct BTC prices or exchange rates on your purchase dates. The main amount continues to convert at current quotes. Calculating a historical average would require purchases and their dates."
-  },
-  "costIndependent": {
-    "es": "Cada moneda conserva un promedio independiente.",
-    "en": "Each currency keeps an independent average."
   },
   "costReferenceAr": {
     "es": "Para un costo ingresado por CEDEAR, el resultado expresa el costo por BTC de exposición con ese informe. Es una referencia, no un precio exacto de BTC al que recuperarías tu inversión: también influyen la prima o descuento de IBIT, la cotización local del CEDEAR, la moneda y los costos de compra y venta.",
@@ -695,10 +623,6 @@
     "es": "El precio promedio debe ser mayor que cero.",
     "en": "The average price must be greater than zero."
   },
-  "costInvalid": {
-    "es": "El precio promedio no es válido.",
-    "en": "The average price is invalid."
-  },
   "exceedsBtc": {
     "es": "La equivalencia supera el máximo de 21.000.000 BTC. Ingresá una cantidad dentro del límite.",
     "en": "The equivalent exceeds the maximum of 21,000,000 BTC. Enter an amount within the limit."
@@ -752,8 +676,8 @@
     "en": "IBIT to BTC Calculator: How Many IBIT Shares per Bitcoin?"
   },
   "pageDescriptionAr": {
-    "es": "Calculá cuánto Bitcoin representan tus CEDEAR de IBIT y tu costo equivalente por BTC en pesos o dólares. Convertí a satoshis y consultá fuentes y fechas.",
-    "en": "Calculate the Bitcoin exposure of your IBIT CEDEARs and your equivalent cost per BTC in pesos or dollars. Convert to satoshis and check sources and dates."
+    "es": "Calculá cuánto Bitcoin representan tus CEDEAR de IBIT. Convertí a BTC, satoshis, pesos y dólares, y consultá las fuentes y fechas de los datos.",
+    "en": "Calculate the Bitcoin exposure of your IBIT CEDEARs. Convert to BTC, satoshis, pesos and dollars, and check the sources and dates of the data."
   },
   "pageDescriptionGlobal": {
     "es": "Mirá cuántas cuotas de IBIT equivalen a un Bitcoin y cuánto BTC representa cada cuota según el informe de iShares disponible. Convertí IBIT a BTC, sats y USD.",
@@ -784,12 +708,12 @@
     "en": "According to the iShares report of {date} and Comafi's ratio, 1 Bitcoin equals about {cedears} IBIT CEDEARs, and each CEDEAR represents {btc} BTC."
   },
   "introAr": {
-    "es": "Convertí CEDEAR de IBIT a BTC, satoshis, pesos o dólares. También podés calcular tu costo equivalente por BTC a partir del precio promedio de compra.",
-    "en": "Convert IBIT CEDEARs to BTC, satoshis, pesos or dollars. You can also calculate your equivalent cost per BTC from your average purchase price."
+    "es": "Convertí CEDEAR de IBIT a BTC, satoshis, pesos o dólares.",
+    "en": "Convert IBIT CEDEARs to BTC, satoshis, pesos or dollars."
   },
   "introGlobal": {
-    "es": "Convertí cuotas de IBIT, BTC, satoshis y USD. Consultá tu exposición a Bitcoin y calculá tu costo equivalente por BTC a partir del precio promedio de compra.",
-    "en": "Convert IBIT shares, BTC, satoshis and USD. Check your Bitcoin exposure and calculate your equivalent cost per BTC from your average purchase price."
+    "es": "Convertí cuotas de IBIT, BTC, satoshis y USD, y consultá tu exposición a Bitcoin.",
+    "en": "Convert IBIT shares, BTC, satoshis and USD, and check your Bitcoin exposure."
   },
   "staticPrompt": {
     "es": "Activá JavaScript para usar la calculadora. Podés consultar las preguntas frecuentes, la metodología y las fuentes sin activarlo.",
@@ -831,17 +755,13 @@
     "es": "Elegí BTC como origen e ingresá 1. Dividimos ese BTC por los BTC por cuota del informe disponible. La cantidad de cuotas puede ser fraccionaria: es una equivalencia, no una orden de compra ni una conversión a Bitcoin real.",
     "en": "Choose BTC as the source and enter 1. We divide that BTC by the BTC per share from the available report. The share count can be fractional: it is an equivalent, not a purchase order or a conversion into actual Bitcoin."
   },
-  "faqCostQuestion": {
-    "es": "¿Cómo calculo mi costo equivalente por Bitcoin?",
-    "en": "How do I calculate my equivalent cost per Bitcoin?"
-  },
   "faqCostAnswerAr": {
-    "es": "En Costo equivalente por BTC, ingresá tu precio promedio por CEDEAR y elegí ARS, USD MEP o USD CCL. Dividimos ese precio por los BTC que representa cada CEDEAR con el informe disponible. Es el costo por BTC de tu exposición actual: no reconstruye el precio de Bitcoin de tus fechas de compra ni incluye comisiones y spread de compra y venta.",
-    "en": "In Equivalent cost per BTC, enter your average price per CEDEAR and choose ARS, USD MEP or USD CCL. We divide that price by the BTC represented by each CEDEAR using the available report. This is the cost per BTC of your current exposure: it does not reconstruct Bitcoin prices on your purchase dates or include fees and trading spreads."
+    "es": "Elegí CEDEAR de IBIT e ingresá tu precio promedio en dólares. Lo dividimos por los BTC que representa hoy cada CEDEAR, según el último informe de iShares y el ratio. Es el costo por BTC de tu exposición actual: no reconstruye el precio de Bitcoin de tus fechas de compra.",
+    "en": "Choose IBIT CEDEAR and enter your average price in dollars. We divide it by the BTC each CEDEAR represents today, according to the latest iShares report and the ratio. This is the cost per BTC of your current exposure: it does not reconstruct Bitcoin prices on your purchase dates."
   },
   "faqCostAnswerGlobal": {
-    "es": "En Costo equivalente por BTC, ingresá tu precio promedio en USD por cuota de IBIT. Dividimos ese precio por los BTC por cuota del informe disponible. Es el costo por BTC de tu exposición actual: no reconstruye el precio de Bitcoin de tus fechas de compra ni incluye comisiones y spread de compra y venta.",
-    "en": "In Equivalent cost per BTC, enter your average USD price per IBIT share. We divide that price by the BTC per share from the available report. This is the cost per BTC of your current exposure: it does not reconstruct Bitcoin prices on your purchase dates or include fees and trading spreads."
+    "es": "Elegí IBIT e ingresá tu precio promedio en USD. Lo dividimos por los BTC que representa hoy cada cuota, según el último informe de iShares. Es el costo por BTC de tu exposición actual: no reconstruye el precio de Bitcoin de tus fechas de compra.",
+    "en": "Choose IBIT and enter your average price in USD. We divide it by the BTC each share represents today, according to the latest iShares report. This is the cost per BTC of your current exposure: it does not reconstruct Bitcoin prices on your purchase dates."
   },
   "faqWithdrawalQuestion": {
     "es": "¿Puedo retirar esos Bitcoin a una wallet?",
@@ -856,8 +776,8 @@
     "en": "Privacy and usage measurement"
   },
   "privacyCalculations": {
-    "es": "Las cantidades y los precios que ingresás se calculan en tu navegador y no se envían a la analítica. Solo guardamos tu elección manual de tema en el navegador.",
-    "en": "The amounts and prices you enter are calculated in your browser and are not sent to analytics. We only save your manual theme choice in your browser."
+    "es": "Las cantidades y los precios que ingresás se calculan en tu navegador y no se envían a la analítica. En este navegador guardamos tu elección manual de tema y las compras que cargues en Precio promedio, que podés borrar desde esa página.",
+    "en": "The amounts and prices you enter are calculated in your browser and are not sent to analytics. In this browser we save your manual theme choice and the purchases you enter in Average cost, which you can delete from that page."
   },
   "privacyAnalytics": {
     "es": "Usamos Umami para estimar visitas, visitantes y uso de la calculadora. Recibe datos técnicos de la conexión y el navegador, la página visitada, la procedencia y eventos de uso sin tus importes. No agregamos cookies de analítica ni un identificador propio. Los conteos son aproximados; cambiar de conexión o dispositivo puede alterar la identificación. Respetamos las señales Do Not Track y Global Privacy Control cuando están disponibles.",
@@ -894,5 +814,269 @@
   "estimateRefreshFailed": {
     "es": "No pudimos actualizar el precio de Bitcoin con alternative.me. Usamos un valor estimado de IBIT de USD {price}, consultado por última vez el {checkedAt}. Las conversiones que incluyen USD usan ese valor.",
     "en": "We could not refresh the Bitcoin price from alternative.me. We use an estimated IBIT value of USD {price}, last retrieved on {checkedAt}. Conversions involving USD use that value."
+  },
+  "navLabel": {
+    "es": "Secciones",
+    "en": "Sections"
+  },
+  "navConverter": {
+    "es": "Conversor",
+    "en": "Converter"
+  },
+  "navAverage": {
+    "es": "Precio promedio",
+    "en": "Average cost"
+  },
+  "averageLinkText": {
+    "es": "¿Compraste Bitcoin por varios lados?",
+    "en": "Bought Bitcoin in more than one place?"
+  },
+  "averageLink": {
+    "es": "Calculá tu precio promedio",
+    "en": "Calculate your average cost"
+  },
+  "averagePageTitleAr": {
+    "es": "Tu precio promedio de Bitcoin: BTC, CEDEAR e IBIT | IBIT to BTC",
+    "en": "Your average Bitcoin price: BTC, CEDEARs and IBIT | IBIT to BTC"
+  },
+  "averagePageTitleGlobal": {
+    "es": "Calculadora de costo promedio de Bitcoin: BTC e IBIT | IBIT to BTC",
+    "en": "Bitcoin Average Cost Calculator: BTC and IBIT | IBIT to BTC"
+  },
+  "averagePageDescriptionAr": {
+    "es": "Juntá tus compras de Bitcoin, satoshis, CEDEAR e IBIT y calculá tu precio promedio por BTC en dólares. Tus datos quedan en tu navegador.",
+    "en": "Combine your Bitcoin, satoshi, CEDEAR and IBIT purchases and calculate your average price per BTC in dollars. Your data stays in your browser."
+  },
+  "averagePageDescriptionGlobal": {
+    "es": "Juntá tus compras de Bitcoin, satoshis e IBIT y calculá tu costo promedio por BTC en USD. Tus datos quedan en tu navegador.",
+    "en": "Combine your Bitcoin, satoshi and IBIT purchases and calculate your average cost per BTC in USD. Your data stays in your browser."
+  },
+  "averageNoscript": {
+    "es": "Para calcular tu precio promedio de Bitcoin, activá JavaScript en tu navegador. Los cálculos se realizan en tu dispositivo.",
+    "en": "Enable JavaScript in your browser to calculate your average Bitcoin cost. Calculations run on your device."
+  },
+  "averageEyebrow": {
+    "es": "PRECIO PROMEDIO",
+    "en": "AVERAGE COST"
+  },
+  "averageHeading": {
+    "es": "Tu precio promedio de Bitcoin",
+    "en": "Bitcoin average cost calculator"
+  },
+  "averageIntroAr": {
+    "es": "Juntá lo que compraste por distintos lados, como BTC, CEDEAR o IBIT, y mirá cuánto pagaste en promedio por cada Bitcoin.",
+    "en": "Combine what you bought in different places, such as BTC, CEDEARs or IBIT, and see how much you paid on average for each Bitcoin."
+  },
+  "averageIntroGlobal": {
+    "es": "Juntá lo que compraste por distintos lados, como BTC o IBIT, y mirá cuánto pagaste en promedio por cada Bitcoin.",
+    "en": "Combine what you bought in different places, such as BTC or IBIT, and see how much you paid on average for each Bitcoin."
+  },
+  "holdingsTitle": {
+    "es": "Tus compras",
+    "en": "Your purchases"
+  },
+  "holdingsHelpAr": {
+    "es": "Poné la cantidad que tenés hoy y tu precio promedio en dólares. Si compraste en pesos, usá el dólar del día de cada compra, no el de hoy.",
+    "en": "Enter the quantity you hold today and your average price in dollars. If you bought in pesos, use the exchange rate of each purchase date, not today’s."
+  },
+  "holdingsHelpGlobal": {
+    "es": "Poné la cantidad que tenés hoy y tu precio promedio en USD.",
+    "en": "Enter the quantity you hold today and your average price in USD."
+  },
+  "holdingsClear": {
+    "es": "Borrar todo",
+    "en": "Delete all"
+  },
+  "holdingsCleared": {
+    "es": "Compras borradas.",
+    "en": "Purchases deleted."
+  },
+  "holdingsSaved": {
+    "es": "Se guardan solo en este navegador. No se envían a ningún lado.",
+    "en": "Saved only in this browser. They are not sent anywhere."
+  },
+  "holdingsNotSaved": {
+    "es": "Tu navegador no permite guardarlas: se pierden al cerrar la página.",
+    "en": "Your browser does not allow saving them: they are lost when you close the page."
+  },
+  "holdingsExport": {
+    "es": "Descargar CSV",
+    "en": "Download CSV"
+  },
+  "csvFilename": {
+    "es": "compras-bitcoin.csv",
+    "en": "bitcoin-purchases.csv"
+  },
+  "csvPrice": {
+    "es": "Precio promedio USD",
+    "en": "Average price USD"
+  },
+  "holdingGroup": {
+    "es": "Compra {number}",
+    "en": "Purchase {number}"
+  },
+  "holdingAdd": {
+    "es": "Agregar compra",
+    "en": "Add purchase"
+  },
+  "holdingRemove": {
+    "es": "Quitar",
+    "en": "Remove"
+  },
+  "holdingRemoveLabel": {
+    "es": "Quitar compra {number}",
+    "en": "Remove purchase {number}"
+  },
+  "holdingRemoved": {
+    "es": "Compra quitada.",
+    "en": "Purchase removed."
+  },
+  "undo": {
+    "es": "Deshacer",
+    "en": "Undo"
+  },
+  "holdingType": {
+    "es": "Tipo",
+    "en": "Type"
+  },
+  "holdingCedear": {
+    "es": "CEDEAR de IBIT",
+    "en": "IBIT CEDEAR"
+  },
+  "holdingIbit": {
+    "es": "IBIT (cuotas del ETF)",
+    "en": "IBIT (ETF shares)"
+  },
+  "holdingName": {
+    "es": "Nombre (opcional)",
+    "en": "Name (optional)"
+  },
+  "holdingNameExample": {
+    "es": "Ej. Binance",
+    "en": "e.g. Coinbase"
+  },
+  "holdingQuantity": {
+    "es": "Cantidad",
+    "en": "Quantity"
+  },
+  "holdingQuantityOptional": {
+    "es": "Cantidad (opcional)",
+    "en": "Quantity (optional)"
+  },
+  "holdingPrice": {
+    "es": "Precio promedio (USD por {unit})",
+    "en": "Average price (USD per {unit})"
+  },
+  "holdingResult": {
+    "es": "{btc} BTC a USD {cost} por BTC",
+    "en": "{btc} BTC at USD {cost} per BTC"
+  },
+  "holdingCost": {
+    "es": "USD {cost} por BTC",
+    "en": "USD {cost} per BTC"
+  },
+  "holdingMissingPrice": {
+    "es": "Falta el precio promedio.",
+    "en": "The average price is missing."
+  },
+  "holdingMissingQuantity": {
+    "es": "Falta la cantidad para sumarla con las demás.",
+    "en": "The quantity is missing to combine it with the others."
+  },
+  "averageResultTitle": {
+    "es": "Tu precio promedio por BTC",
+    "en": "Your average cost per BTC"
+  },
+  "totalBtc": {
+    "es": "Bitcoin total",
+    "en": "Total Bitcoin"
+  },
+  "totalPaid": {
+    "es": "Total pagado",
+    "en": "Total paid"
+  },
+  "averageEnter": {
+    "es": "Ingresá un precio promedio para ver el resultado.",
+    "en": "Enter an average price to see the result."
+  },
+  "averageOwnData": {
+    "es": "Calculado solo con los datos que ingresaste.",
+    "en": "Calculated only from the data you entered."
+  },
+  "averageReport": {
+    "es": "CEDEAR e IBIT se pasan a BTC con el informe de iShares del {date}.",
+    "en": "IBIT is converted to BTC using the iShares report dated {date}."
+  },
+  "averageOmittedOne": {
+    "es": "{count} compra todavía no está sumada. Revisá su aviso.",
+    "en": "{count} purchase is not included yet. Check its note."
+  },
+  "averageOmittedMany": {
+    "es": "{count} compras todavía no están sumadas. Revisá sus avisos.",
+    "en": "{count} purchases are not included yet. Check their notes."
+  },
+  "averageAnnouncement": {
+    "es": "Precio promedio: {value} USD por BTC.",
+    "en": "Average cost: {value} USD per BTC."
+  },
+  "averageStatusAr": {
+    "es": "Ratio {ratio} · Informe iShares del {date}",
+    "en": "Ratio {ratio} · iShares report dated {date}"
+  },
+  "averageStatusGlobal": {
+    "es": "Informe iShares del {date}",
+    "en": "iShares report dated {date}"
+  },
+  "averageMethodTitle": {
+    "es": "Precio promedio",
+    "en": "Average cost"
+  },
+  "averageMethod": {
+    "es": "Pasamos cada compra a BTC y a dólares, sumamos todo y dividimos el total pagado por el total de BTC. Así, una compra grande pesa más que una chica. Con una sola compra no hace falta la cantidad.",
+    "en": "We convert each purchase to BTC and dollars, add everything up and divide the total paid by the total BTC. This way, a large purchase weighs more than a small one. With a single purchase, the quantity is not needed."
+  },
+  "averageMethodUsd": {
+    "es": "El precio de BTC y de los satoshis se ingresa por 1 BTC. El resultado incluye comisiones solo si están en el precio que ingresás.",
+    "en": "The price of BTC and satoshis is entered per 1 BTC. The result includes fees only if they are part of the price you enter."
+  },
+  "averageReferenceTitle": {
+    "es": "Qué no indica el resultado",
+    "en": "What the result does not tell you"
+  },
+  "averageFaqTitle": {
+    "es": "Preguntas frecuentes sobre tu precio promedio",
+    "en": "Frequently asked questions about your average cost"
+  },
+  "faqCombineQuestion": {
+    "es": "¿Cómo calculo mi precio promedio si compré Bitcoin por varios lados?",
+    "en": "How do I calculate my average cost if I bought Bitcoin in several places?"
+  },
+  "faqCombineAnswer": {
+    "es": "Dividí todo lo que pagaste por todo el Bitcoin que compraste. No alcanza con promediar los precios. Por ejemplo, 0.01 BTC a USD 60000 y 0.005 BTC a USD 70000 suman USD 950 por 0.015 BTC: tu promedio es de unos USD 63333 por BTC, no USD 65000.",
+    "en": "Divide everything you paid by all the Bitcoin you bought. Averaging the prices is not enough. For example, 0.01 BTC at USD 60000 and 0.005 BTC at USD 70000 add up to USD 950 for 0.015 BTC: your average is about USD 63333 per BTC, not USD 65000."
+  },
+  "faqCostQuestionAr": {
+    "es": "¿Cómo paso el precio de mi CEDEAR de IBIT a precio por Bitcoin?",
+    "en": "How do I turn my IBIT CEDEAR price into a price per Bitcoin?"
+  },
+  "faqCostQuestionGlobal": {
+    "es": "¿Cómo paso el precio de mi cuota de IBIT a precio por Bitcoin?",
+    "en": "How do I turn my IBIT share price into a price per Bitcoin?"
+  },
+  "faqPesosQuestion": {
+    "es": "¿Qué pongo si compré en pesos?",
+    "en": "What do I enter if I bought in pesos?"
+  },
+  "faqPesosAnswer": {
+    "es": "Pasá cada compra a dólares con la cotización de ese día y usá ese precio. Un promedio en pesos mezcla pesos de fechas distintas, que no valían lo mismo. Con el dólar de hoy el resultado queda distorsionado.",
+    "en": "Convert each purchase to dollars at that day’s exchange rate and use that price. An average in pesos mixes pesos from different dates, which were not worth the same. Using today’s rate distorts the result."
+  },
+  "faqStorageQuestion": {
+    "es": "¿Dónde quedan guardadas mis compras?",
+    "en": "Where are my purchases saved?"
+  },
+  "faqStorageAnswer": {
+    "es": "Solo en el navegador de este dispositivo. No tenemos cuentas ni recibimos tus cantidades, precios o nombres. Si borrás los datos del navegador, se pierden: podés descargar una copia en CSV. Cualquiera que use este navegador puede verlas.",
+    "en": "Only in this device’s browser. There are no accounts and we do not receive your quantities, prices or names. If you clear your browser data, they are lost: you can download a CSV copy. Anyone using this browser can see them."
   }
 }

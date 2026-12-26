@@ -8,12 +8,15 @@ describe('Vite HTML at the application root', () => {
     try {
       await server.listen();
       const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-      for (const [path, language] of [['/', 'en'], ['/ar/', 'es-AR']]) {
+      for (const [path, language, heading] of [
+        ['/', 'en', 'How many IBIT shares equal one Bitcoin?'], ['/ar/', 'es-AR', '¿Cuánto Bitcoin representan tus CEDEAR de IBIT?'],
+        ['/average-cost/', 'en', 'Bitcoin average cost calculator'], ['/ar/precio-promedio/', 'es-AR', 'Tu precio promedio de Bitcoin'],
+      ]) {
         const page = await (await fetch(origin + path)).text();
         expect(page).toContain(`<html lang="${language}"`);
         expect(page).toContain('src="/theme.js"');
         expect(page).toContain('href="/favicon.svg"');
-        expect(page).toContain(language === 'es-AR' ? '¿Cuánto Bitcoin representan tus CEDEAR de IBIT?' : 'How many IBIT shares equal one Bitcoin?');
+        expect(page).toContain(`<h1 id="page-title">${heading}</h1>`);
         expect(page).toContain('class="faq"');
       }
       const theme = await fetch(origin + '/theme.js');

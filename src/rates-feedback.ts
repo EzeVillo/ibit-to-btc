@@ -37,8 +37,14 @@ export function timestampLabel(timestamp: string, market: Market): string {
   }).format(new Date(timestamp)) + ` ${zone.label}`;
 }
 
-/** Rebuild from the retained data so a failed refresh cannot hide existing warnings. */
-export function ratesWarnings(rates: AnyRates | null, market: Market, error: RatesLoadError | null = null): string[] {
+export function reportDateLabel(asOf: string, market: Market): string {
+  return new Intl.DateTimeFormat(localeFor(market), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${asOf}T12:00:00Z`));
+}
+
+const outdated = (timestamp: string) => Date.now() - Date.parse(timestamp) > STALE_AFTER_MS;
+
+/** Loading problems and the fund report, for pages that do not use quotes. */
+export function reportWarnings(rates: AnyRates | null, market: Market, error: RatesLoadError | null = null): string[] {
   const t = translator(market);
   const warnings: string[] = [];
   if (error) warnings.push(ratesFailureMessage(error, market), t(rates ? 'retryWithData' : 'retry'));
@@ -46,7 +52,6 @@ export function ratesWarnings(rates: AnyRates | null, market: Market, error: Rat
   const checkedAt = (timestamp: string) => timestampLabel(timestamp, market);
   const reportDate = new Intl.DateTimeFormat(localeFor(market), { dateStyle: 'medium', timeZone: 'UTC' })
     .format(new Date(`${rates.asOf}T12:00:00Z`));
-  const outdated = (timestamp: string) => Date.now() - Date.parse(timestamp) > STALE_AFTER_MS;
   const holdingsFetchedAt = rates.holdingsFetchedAt ?? rates.fetchedAt;
   if (rates.refreshFailures?.includes('holdings') || outdated(holdingsFetchedAt)) {
     warnings.push(t('holdingsRefreshFailed', { checkedAt: checkedAt(holdingsFetchedAt), reportDate,
@@ -54,6 +59,15 @@ export function ratesWarnings(rates: AnyRates | null, market: Market, error: Rat
     if (!isGlobalRates(rates)) warnings[warnings.length - 1] += ` ${t('holdingsCedearEffect')}`;
   }
   if (isStale(rates.asOf)) warnings.push(t('oldReport', { reportDate }));
+  return warnings;
+}
+
+/** Rebuild from the retained data so a failed refresh cannot hide existing warnings. */
+export function ratesWarnings(rates: AnyRates | null, market: Market, error: RatesLoadError | null = null): string[] {
+  const t = translator(market);
+  const warnings = reportWarnings(rates, market, error);
+  if (!rates) return warnings;
+  const checkedAt = (timestamp: string) => timestampLabel(timestamp, market);
   const info = assetInfo(market);
   for (const currency of currenciesFor(market)) {
     const quote = getCurrencyQuote(rates, currency);

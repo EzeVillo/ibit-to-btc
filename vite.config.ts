@@ -6,6 +6,7 @@ import { marketFromPath } from './src/market.ts';
 import { translator } from './src/i18n.ts';
 import { html } from './src/view.ts';
 import { staticPageMarkup } from './src/content.ts';
+import { pageFromPath, pageMeta } from './src/page.ts';
 
 function ratesApi(): Plugin {
   const apiMiddleware: Connect.NextHandleFunction = async (req, res, next) => {
@@ -28,12 +29,14 @@ function localizedHtml(): Plugin {
     transformIndexHtml(source, context) {
       const path = context.originalUrl?.split('?')[0] ?? context.path;
       const market = marketFromPath(path);
+      const page = pageFromPath(path);
       const t = translator(market);
-      return (context.server ? source.replace('<div id="app"></div>', `<div id="app">${staticPageMarkup(market)}</div>`) : source)
+      const { title, description, noscript } = pageMeta(page, market);
+      return (context.server ? source.replace('<div id="app"></div>', `<div id="app">${staticPageMarkup(market, page)}</div>`) : source)
         .replaceAll('__APP_LANG__', market === 'ar' ? 'es-AR' : 'en')
-        .replaceAll('__APP_TITLE__', html(t(market === 'ar' ? 'pageTitleAr' : 'pageTitleGlobal')))
-        .replaceAll('__APP_DESCRIPTION__', html(t(market === 'ar' ? 'pageDescriptionAr' : 'pageDescriptionGlobal')))
-        .replaceAll('__APP_NOSCRIPT__', html(t(market === 'ar' ? 'noscriptAr' : 'noscriptGlobal')));
+        .replaceAll('__APP_TITLE__', html(t(title)))
+        .replaceAll('__APP_DESCRIPTION__', html(t(description)))
+        .replaceAll('__APP_NOSCRIPT__', html(t(noscript)));
     },
   };
 }

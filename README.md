@@ -2,14 +2,16 @@
 
 **English** · [Español](README.es.md)
 
-Converts IBIT shares and IBIT CEDEARs to bitcoin, satoshis and their value in fiat. It also calculates the equivalent cost per BTC from your average purchase price.
+Converts IBIT shares and IBIT CEDEARs to bitcoin, satoshis and their value in fiat. A second page combines purchases held as BTC, satoshis, IBIT or CEDEARs into one average price per BTC.
 
 | Version | Address | Language | Available units |
 | --- | --- | --- | --- |
 | International | [ibit.ezevillo.com/](https://ibit.ezevillo.com/) | English | IBIT, BTC, satoshis and USD |
 | Argentina | [ibit.ezevillo.com/ar/](https://ibit.ezevillo.com/ar/) | Argentine Spanish | CEDEAR, IBIT, BTC, satoshis, ARS, USD MEP and USD CCL |
 
-The selector in the header navigates between those URLs. Each URL determines the version, with no redirects based on IP or language. Amounts and costs stay on the current page; the theme preference is shared across the domain.
+Each version has two pages, linked from the header: the converter and the average cost ([/average-cost/](https://ibit.ezevillo.com/average-cost/) and [/ar/precio-promedio/](https://ibit.ezevillo.com/ar/precio-promedio/)). `src/page.ts` defines their URLs and `src/main.ts` loads the one that matches.
+
+The version selector opens the same page in the other version. Each URL determines the version, with no redirects based on IP or language. Amounts are not carried over; the theme preference is shared across the domain.
 
 The interface shows the sources and dates of the data, rounding adjustments and warnings about stale data or update problems. It has light, dark and system themes, a responsive layout and keyboard navigation.
 
@@ -45,7 +47,7 @@ The USD value of IBIT is an estimate: BTC per share × Bitcoin price. BTC per sh
 4. Run `npm run check:production` to check both markets through the gateway. The command doesn't query providers or need their credentials: it validates the snapshot, the quotes, their update times and the age of the US report and quote.
 5. For Cloudflare, run `npm test`, `npm run build:cloudflare`, `npm run gateway:test` and `npm run cloudflare:check`. Publish the frontend and roll out `refresh/worker.ts` separately, following the migration guide. The production build checks that the gateway URL is HTTPS and points directly at the gateway; it doesn't depend on the providers being available.
 
-`npm run build` generates its own HTML for `/` and `/ar/`, including language, title, description, introduction, FAQ, methodology, sources and links between versions. That content can be read without JavaScript; the interactive controls need it enabled. The static content and the app share their presentation functions and translation catalog. The local build carries `noindex`; `npm run build:cloudflare` explicitly turns on production mode, requires the domain and an HTTPS gateway, and generates a per-page canonical, `en`, `es-AR` and `x-default` alternates, a sitemap and robots.
+`npm run build` generates its own HTML for each page and version, including language, title, description, introduction, FAQ, methodology, sources and links between versions. That content can be read without JavaScript; the interactive controls need it enabled. The static content and the app share their presentation functions and translation catalog. The local build carries `noindex`; `npm run build:cloudflare` explicitly turns on production mode, requires the domain and an HTTPS gateway, and generates a per-page canonical, `en`, `es-AR` and `x-default` alternates, a sitemap and robots.
 
 Each version has its own 1200 × 630 PNG social card:
 `public/og-ibit.png` for the international one and `public/og-ibit-ar.png` for Argentina.
@@ -79,8 +81,6 @@ The international version uses a decimal point in USD and the average price; Arg
 ## Behavior of the Argentine version
 
 Converter for **IBIT CEDEAR ↔ IBIT shares ↔ BTC ↔ satoshis ↔ ARS ↔ USD MEP ↔ USD CCL**. One editable amount and six results. Bitcoin can be expressed in BTC or in satoshis (sats).
-
-It also lets you add an average purchase price and calculate its equivalent per BTC, in the currency entered.
 
 ## Running it
 
@@ -160,7 +160,7 @@ The CEDEAR price of each ticker is used, without fetching a generic exchange rat
 - The interface tells apart an offline browser, connection problems, timeouts, server errors, unavailable essential sources and invalid responses. It says whether you can keep going with the last data or have to wait for the first load; warnings about old reports or quotes stay visible after an error.
 - If the quote for the selected currency disappears, the amount is kept and next to the field it shows how to retry or pick another available source and enter a new amount. It doesn't change the unit of the amount automatically. The warning goes away when the quote comes back or an available source is chosen.
 - Visits, browser retries and cache expirations only read stored data. They never trigger refreshes or provider calls. KV propagation and TTLs can delay a new snapshot becoming visible; the interface keeps the dates and warns if a refresh has gone more than 30 minutes without being confirmed.
-- Amounts entered stay in the browser's memory. Server storage holds only public market data, with no personal amounts or prices. Umami measures visits and usage events without the amounts entered; we don't add analytics cookies or identifiers of our own. Only the manual theme preference is stored in localStorage.
+- Converter amounts stay in the browser's memory. Purchases on the average-cost page are saved in that browser's localStorage and never sent. Server storage holds only public market data, with no personal amounts or prices. Umami measures visits and usage events without the amounts entered; we don't add analytics cookies or identifiers of our own. The manual theme preference is also stored in localStorage.
 
 ## Usage measurement
 
@@ -168,32 +168,33 @@ The Umami site of `ezevillo.com`, also used by Git Review, is reused with the `i
 
 The tracker only loads on the `ibit.ezevillo.com` hostname; localhost and previews don't send analytics. Do Not Track and Global Privacy Control are honored when available. The CSP only allows the `https://cloud.umami.is` script and the `https://gateway.umami.is` collector, besides the app's own resources and the quotes gateway.
 
-The `calculator_used`, `average_cost_used` and `methodology_opened` events are deduplicated per page load. The first two require valid user input and an available result; the converter also requires a positive BTC equivalent. The initial zero, automatic refreshes and each keystroke don't count as separate uses. Early events wait for the tracker to load and their errors don't interrupt the calculator. Events report the project, market and unit or currency, with no amounts, results or errors containing user text. The analytics URL keeps only known UTM parameters and excludes fragments; the referrer includes no parameters or fragments.
+The `calculator_used`, `average_cost_used`, `average_cost_combined` and `methodology_opened` events are deduplicated per page load. `average_cost_combined` means that at least two complete purchases were added up. All but the last require valid user input and an available result; the converter also requires a positive BTC equivalent. The initial zero, automatic refreshes and each keystroke don't count as separate uses. Early events wait for the tracker to load and their errors don't interrupt the calculator. Events report the project, market and unit or currency, with no amounts, results or errors containing user text. The analytics URL keeps only known UTM parameters and excludes fragments; the referrer includes no parameters or fragments.
 
 Visitors are a technical estimate, not an exact count of people. Umami's Retention report shows returning visits within its identification limits; check its availability and filters in the account before attributing its figures to the project. Search Console measures discovery on Google, not use inside the calculator. See [how to read the metrics and check the deployment](docs/medicion-uso.md) (in Spanish).
 
 The local integration doesn't start measuring the public site until it's published. It doesn't change Search Console records or recover visits from before the deployment.
 
-## Average purchase price
+## Average cost
 
-The separate equivalent-cost-per-BTC block, below the converter, always shows the average price input and its result:
-
-- **International:** cost in USD per IBIT share for every source. Selecting BTC, satoshis or USD in the converter doesn't change the unit or the value entered for the average.
-- **Argentina:** cost per CEDEAR for every source. The average's own selector accepts ARS, USD MEP and USD CCL; the result shows ARS or USD (for both MEP and CCL). Choosing CEDEAR, IBIT, BTC, satoshis or a currency in the converter doesn't change the unit, currency or value of the average.
-
-In Argentina, changing the currency inside the average block brings back a separate draft and doesn't convert historical costs at current exchange rates. The block only receives the fund report; it doesn't depend on the converter's source or amount.
+The average-cost page has one row per purchase or group of purchases. Each row has a type, an optional name, a quantity and an average price, always in USD. Types can be repeated: BTC, satoshis and IBIT in both versions, plus the IBIT CEDEAR in Argentina.
 
 ```text
 BTC_per_CEDEAR = BTC_per_IBIT / ratio
-Cost_per_BTC = Cost_per_CEDEAR / BTC_per_CEDEAR
-Cost_per_BTC = Cost_per_IBIT / BTC_per_IBIT
+BTC = quantity × BTC_per_unit
+Paid = quantity × average_price
+Average_cost_per_BTC = sum(Paid) / sum(BTC)
 ```
 
-The block only shows the cost per 1 BTC, in the currency entered. Results use the equivalence from IBIT's dated report, not currency quotes or the amount entered. The report date appears next to the cost per BTC. For an average price entered per CEDEAR or IBIT share, the latest available report is used to express the cost per BTC of current exposure. If each CEDEAR or share comes to represent less BTC because of the fund's fees and expenses, the equivalent cost per BTC goes up even without new purchases; the average purchase price stays the same. The main amount keeps converting at current quotes. The cost calculation doesn't reconstruct the price of BTC or the dollar on the purchase dates. That would require the trade history.
+- The price of BTC and satoshis is entered per 1 BTC; the others, per share or CEDEAR.
+- Prices are only in USD, in Argentina too: an average in pesos mixes pesos of different dates. The page asks to convert each purchase at that day's exchange rate and does not look up historical rates.
+- With a single purchase the quantity is optional, because its cost per BTC does not depend on it. With several, only complete rows are added up and the result says how many are missing.
+- BTC and satoshi rows do not need the fund report, so they are calculated even if it fails to load. IBIT and CEDEAR rows use the latest available report. If each share comes to represent less BTC because of the fund's fees, the cost per BTC goes up without new purchases.
+- The result is the cost per BTC of current exposure. It is not an exact BTC price to break even, and it does not reconstruct the price of BTC on the purchase dates.
+- Fees are only included if they're part of the price entered. Sales, other funds and imports are not supported.
 
-For a cost entered per CEDEAR or IBIT, the result expresses the cost per BTC of exposure with that report. The methodology makes clear that it's a reference and not an exact BTC price to break even: IBIT's premium or discount, the CEDEAR's local quote, the currency and buy and sell costs also matter.
+Rows are saved in the browser's localStorage, with a separate list per version because number formats and types differ. Damaged or invalid rows are discarded when loading. If the browser blocks storage, the page says so and keeps calculating. Removing a row or deleting everything can be undone until the next edit. The list can be downloaded as CSV, with semicolons in Argentina and commas in the international version.
 
-All fiat amounts are entered and shown with at most two decimals, including the average price. The average accepts a decimal point in the international version and a comma in Argentina. Each draft keeps the text entered; changing the source or refreshing the report doesn't modify it or accumulate rounding. The cost-per-BTC display warns when it rounds to two decimals. Fees are only included if they're part of the price entered. Each section has its own clear button: the converter's removes only the amount; the average price's removes all its currency drafts, without touching the converter. Costs stay in the browser's memory and are neither sent to the API nor kept in persistent storage.
+Prices accept up to two decimals, with a decimal point in the international version and a comma in Argentina. Quantities follow the converter's rules for each unit. Changing the type of a row keeps the numbers that are valid in the new format.
 
 ## Deployment
 
@@ -209,7 +210,7 @@ Visits only read stored snapshots and never query providers.
 - The 0.5 threshold is evaluated with decimal precision. Amounts below half a CEDEAR round to zero and show the remainder; rounding up may require extra money, which is shown in the source currency.
 - International: IBIT (up to six decimals) and USD (up to two) with a decimal point. Argentina: whole CEDEARs; IBIT, ARS, USD MEP and USD CCL with a decimal comma. BTC uses a decimal point in both input and results, with no thousands grouping, in both versions.
 - The amount and the average price set the keyboard according to the field's rules: numeric for integers and decimal for fractions, with English for a point and Argentine Spanish for a comma. If the device keyboard shows the other separator, a typed decimal key adapts to the field's format, also when `beforeinput` isn't cancelable or only `input` arrives. Complete values that are pasted, dragged, autofilled or sent by tools keep strict separator validation.
-- Each block keeps its own editing, errors, warnings and announcements. Typing, changing the source or clearing in the converter doesn't update the average price. The fund report updates both results but keeps the text and cursor of the fields, even while the keyboard is composing an input. The keyboard configuration only changes when the field's own rules change.
+- On the average-cost page each row keeps its own editing and warnings. A new fund report updates the results but keeps the text and cursor of the fields, even while the keyboard is composing an input. The keyboard configuration only changes when the field's own rules change.
 - The amount and the average price validate the complete value when typing or pasting, taking the selected text into account. They block letters, signs, symbols, negatives, scientific notation, internal spaces, wrong or repeated separators in complete values, too many decimals and values above the maximum. Each rejection keeps the previous value and shows a specific message; digits are never extracted and invalid input is never rounded. Outer spaces of a pasted number are trimmed; pasting only spaces doesn't delete the selection. Both fields share the formatting rules with their validation functions.
 - You can clear the field or start a fraction with the allowed separator, without errors for a number that's still incomplete. Autofill, dragging, keyboards that skip `beforeinput` and history changes are also checked on `input`; invalid input is reverted along with its selection. Text composition is validated when it ends. Browser tools keep strict validation.
 - Blocked-input warnings disappear after 5 seconds. A new invalid attempt restarts that timer; a valid edit, changing the source or currency, or clearing the field hides them immediately.

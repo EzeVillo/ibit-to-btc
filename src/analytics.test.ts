@@ -40,14 +40,16 @@ describe('project usage analytics', () => {
     expect(script.dataset.tag).toBe('ibit-to-btc');
     expect(script.dataset.domains).toBe('ibit.ezevillo.com');
     usage.conversionUsed('cedear'); usage.conversionUsed('btc');
-    usage.averageCostUsed('usd'); usage.averageCostUsed('ars');
+    usage.averageCostUsed(); usage.averageCostUsed();
+    usage.averageCostCombined();
     expect(track).not.toHaveBeenCalled();
     script.dispatchEvent(new Event('load'));
     usage.conversionUsed('ibit');
     usage.methodologyOpened(); usage.methodologyOpened();
     expect(track.mock.calls).toEqual([
       ['calculator_used', { project: 'ibit-to-btc', market: 'ar', source: 'cedear' }],
-      ['average_cost_used', { project: 'ibit-to-btc', market: 'ar', currency: 'usd' }],
+      ['average_cost_used', { project: 'ibit-to-btc', market: 'ar' }],
+      ['average_cost_combined', { project: 'ibit-to-btc', market: 'ar' }],
       ['methodology_opened', { project: 'ibit-to-btc', market: 'ar' }],
     ]);
   });
@@ -73,7 +75,7 @@ describe('project usage analytics', () => {
     vi.stubGlobal('umami', { track });
     document.querySelector('#ibit-analytics')!.dispatchEvent(new Event('load'));
     expect(() => usage.conversionUsed('ibit')).not.toThrow();
-    expect(() => usage.averageCostUsed('usd')).not.toThrow();
+    expect(() => usage.averageCostUsed()).not.toThrow();
     await Promise.resolve();
     document.querySelector('#ibit-analytics')!.dispatchEvent(new Event('error'));
     usage.methodologyOpened();
@@ -86,7 +88,7 @@ describe('project usage analytics', () => {
     usage.conversionUsed('cedear');
     document.querySelector('#ibit-analytics')!.dispatchEvent(new Event('error'));
     document.querySelector('#ibit-analytics')!.dispatchEvent(new Event('load'));
-    usage.averageCostUsed('usd');
+    usage.averageCostUsed();
     expect(track).not.toHaveBeenCalled();
   });
 });

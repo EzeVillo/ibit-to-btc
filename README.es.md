@@ -2,14 +2,16 @@
 
 [English](README.md) · **Español**
 
-Conversor de cuotas de IBIT y CEDEAR de IBIT a Bitcoin, satoshis y su valor en moneda. Incluye un cálculo del costo equivalente por BTC a partir del precio promedio de compra.
+Conversor de cuotas de IBIT y CEDEAR de IBIT a Bitcoin, satoshis y su valor en moneda. Una segunda página junta compras en BTC, satoshis, IBIT o CEDEAR en un solo precio promedio por BTC.
 
 | Versión | Dirección | Idioma | Unidades disponibles |
 | --- | --- | --- | --- |
 | Internacional | [ibit.ezevillo.com/](https://ibit.ezevillo.com/) | Inglés | IBIT, BTC, satoshis y USD |
 | Argentina | [ibit.ezevillo.com/ar/](https://ibit.ezevillo.com/ar/) | Español argentino | CEDEAR, IBIT, BTC, satoshis, ARS, USD MEP y USD CCL |
 
-El selector del encabezado navega entre esas URLs. Cada URL determina la versión, sin redirecciones por IP o idioma. Las cantidades y los costos permanecen en la página actual; la preferencia de tema se comparte en el mismo dominio.
+Cada versión tiene dos páginas, enlazadas desde el encabezado: el conversor y el precio promedio ([/ar/precio-promedio/](https://ibit.ezevillo.com/ar/precio-promedio/) y [/average-cost/](https://ibit.ezevillo.com/average-cost/)). `src/page.ts` define sus URLs y `src/main.ts` carga la que corresponde.
+
+El selector de versión abre la misma página en la otra versión. Cada URL determina la versión, sin redirecciones por IP o idioma. Las cantidades no pasan de una a otra; la preferencia de tema se comparte en el mismo dominio.
 
 La interfaz muestra las fuentes y fechas de los datos, los ajustes por redondeo y los avisos de antigüedad o problemas de actualización. Tiene temas claro, oscuro y de sistema, diseño responsive y navegación por teclado.
 
@@ -79,8 +81,6 @@ La internacional usa punto decimal en USD y precio promedio; Argentina usa coma.
 ## Comportamiento de la versión argentina
 
 Conversor de **CEDEAR de IBIT ↔ cuotas de IBIT ↔ BTC ↔ satoshis ↔ ARS ↔ USD MEP ↔ USD CCL**. Una cantidad editable y seis resultados. Bitcoin puede expresarse en BTC o en satoshis (sats).
-
-También permite agregar un precio promedio de compra y calcular su equivalente por BTC, en la moneda ingresada.
 
 ## Ejecutar
 
@@ -160,7 +160,7 @@ Se usa el precio del CEDEAR en cada especie, sin consultar un tipo de cambio gen
 - La interfaz distingue navegador sin conexión, problemas de conexión, timeout, errores del servidor, fuentes esenciales no disponibles y respuestas inválidas. Indica si se puede continuar con los últimos datos o si hay que esperar a la primera carga; los avisos de informes/cotizaciones antiguos permanecen visibles tras un error.
 - Si desaparece la cotización de la moneda seleccionada, conserva el importe y muestra junto al campo cómo reintentar o elegir otro origen disponible e ingresar una nueva cantidad. No cambia la unidad del importe automáticamente. El aviso desaparece cuando se recupera la cotización o se elige un origen disponible.
 - Las visitas, los reintentos del navegador y los vencimientos de caché solo leen datos guardados. Nunca disparan actualizaciones ni llamadas a proveedores. La propagación de KV y los TTL pueden retrasar la visibilidad de un snapshot nuevo; la interfaz conserva las fechas y avisa si una actualización lleva más de 30 minutos sin confirmarse.
-- Las cantidades ingresadas permanecen en memoria del navegador. El almacenamiento del servidor contiene solo datos públicos de mercado, sin cantidades ni precios personales. Umami mide visitas y eventos de uso sin los importes ingresados; no agregamos cookies de analítica ni identificadores propios. Solo se guarda la preferencia manual de tema en localStorage.
+- Las cantidades del conversor permanecen en memoria del navegador. Las compras de la página de precio promedio se guardan en el localStorage de ese navegador y nunca se envían. El almacenamiento del servidor contiene solo datos públicos de mercado, sin cantidades ni precios personales. Umami mide visitas y eventos de uso sin los importes ingresados; no agregamos cookies de analítica ni identificadores propios. La preferencia manual de tema también se guarda en localStorage.
 
 ## Medición de uso
 
@@ -168,32 +168,33 @@ Se reutiliza el sitio de Umami de `ezevillo.com`, también usado por Git Review,
 
 El tracker solo se carga en el hostname `ibit.ezevillo.com`; localhost y previews no envían analítica. Se respetan Do Not Track y Global Privacy Control cuando están disponibles. La CSP permite exclusivamente el script `https://cloud.umami.is` y el colector `https://gateway.umami.is`, además de los recursos propios y el gateway de cotizaciones.
 
-Los eventos `calculator_used`, `average_cost_used` y `methodology_opened` se deduplican por apertura de página. Los dos primeros requieren una entrada válida del usuario y un resultado disponible; el conversor también requiere una equivalencia positiva en BTC. El cero inicial, los refrescos automáticos y cada pulsación no se cuentan como usos independientes. Los eventos tempranos esperan la carga del tracker y sus errores no interrumpen la calculadora. Los eventos indican proyecto, mercado y unidad o moneda, sin importes, resultados ni errores con texto del usuario. La URL de analítica conserva solo los parámetros UTM conocidos y excluye fragmentos; la procedencia no incluye parámetros ni fragmentos.
+Los eventos `calculator_used`, `average_cost_used`, `average_cost_combined` y `methodology_opened` se deduplican por apertura de página. `average_cost_combined` indica que se sumaron al menos dos compras completas. Todos menos el último requieren una entrada válida del usuario y un resultado disponible; el conversor también requiere una equivalencia positiva en BTC. El cero inicial, los refrescos automáticos y cada pulsación no se cuentan como usos independientes. Los eventos tempranos esperan la carga del tracker y sus errores no interrumpen la calculadora. Los eventos indican proyecto, mercado y unidad o moneda, sin importes, resultados ni errores con texto del usuario. La URL de analítica conserva solo los parámetros UTM conocidos y excluye fragmentos; la procedencia no incluye parámetros ni fragmentos.
 
 Los visitantes son una estimación técnica, no un conteo exacto de personas. El informe Retention de Umami permite observar retornos con sus límites de identificación; verificar su disponibilidad y filtros en la cuenta antes de atribuir sus cifras al proyecto. Search Console mide descubrimiento en Google, no uso dentro de la calculadora. Ver [cómo leer las métricas y verificar la publicación](docs/medicion-uso.md).
 
 La integración local no empieza a medir el sitio público hasta que se publique. No modifica los registros de Search Console ni recupera visitas anteriores al despliegue.
 
-## Precio promedio de compra
+## Precio promedio
 
-El bloque independiente de costo equivalente por BTC, debajo del conversor, muestra siempre la entrada del precio promedio y su resultado:
-
-- **Internacional:** costo en USD por cuota de IBIT para todos los orígenes. Seleccionar BTC, satoshis o USD en el conversor no cambia la unidad ni el valor ingresado del promedio.
-- **Argentina:** costo por CEDEAR para todos los orígenes. El selector propio del promedio admite ARS, USD MEP y USD CCL; el resultado muestra ARS o USD (tanto para MEP como para CCL). Elegir CEDEAR, IBIT, BTC, satoshis o una moneda en el conversor no modifica la unidad, la moneda ni el valor del promedio.
-
-En Argentina, cambiar la moneda dentro del bloque del promedio recupera un borrador independiente y no convierte costos históricos con tipos de cambio actuales. El bloque recibe únicamente el informe del fondo; no depende del origen ni de la cantidad del conversor.
+La página de precio promedio tiene una fila por compra o grupo de compras. Cada fila lleva tipo, nombre opcional, cantidad y precio promedio, siempre en USD. Los tipos se pueden repetir: BTC, satoshis e IBIT en ambas versiones, y también CEDEAR de IBIT en Argentina.
 
 ```text
 BTC_por_CEDEAR = BTC_por_IBIT / ratio
-Costo_por_BTC = Costo_por_CEDEAR / BTC_por_CEDEAR
-Costo_por_BTC = Costo_por_IBIT / BTC_por_IBIT
+BTC = cantidad × BTC_por_unidad
+Pagado = cantidad × precio_promedio
+Precio_promedio_por_BTC = suma(Pagado) / suma(BTC)
 ```
 
-El bloque muestra únicamente el costo por 1 BTC, en la moneda ingresada. Los resultados usan la equivalencia del informe fechado de IBIT, y no las cotizaciones monetarias ni la cantidad ingresada. La fecha del informe aparece junto al costo por BTC. Para un precio promedio ingresado por CEDEAR o cuota de IBIT, se usa el informe más reciente disponible para expresar el costo por BTC de exposición actual. Si cada CEDEAR o cuota pasa a representar menos BTC por las comisiones y gastos del fondo, el costo equivalente por BTC aumenta aunque no haya nuevas compras; el precio promedio de compra sigue siendo el mismo. El monto principal continúa convirtiéndose a cotizaciones actuales. El cálculo de costo no reconstruye el precio de BTC ni el dólar en las fechas de compra. Para eso se necesitaría el historial de operaciones.
+- El precio de BTC y de los satoshis se ingresa por 1 BTC; los demás, por cuota o por CEDEAR.
+- Los precios van solo en USD, también en Argentina: un promedio en pesos mezcla pesos de fechas distintas. La página pide pasar cada compra al dólar de ese día y no consulta cotizaciones históricas.
+- Con una sola compra la cantidad es opcional, porque su costo por BTC no depende de ella. Con varias, se suman solo las filas completas y el resultado avisa cuántas faltan.
+- Las filas en BTC y satoshis no necesitan el informe del fondo, así que se calculan aunque no cargue. Las de IBIT y CEDEAR usan el informe más reciente disponible. Si cada cuota pasa a representar menos BTC por las comisiones del fondo, el costo por BTC aumenta sin nuevas compras.
+- El resultado es el costo por BTC de la exposición actual. No es un precio exacto de BTC para recuperar la inversión ni reconstruye el precio de BTC en las fechas de compra.
+- Las comisiones solo se incluyen si forman parte del precio ingresado. No se admiten ventas, otros fondos ni importaciones.
 
-Para un costo ingresado por CEDEAR o IBIT, el resultado expresa el costo por BTC de exposición con ese informe. La metodología aclara que es una referencia y no un precio exacto de BTC para recuperar la inversión: también influyen la prima o descuento de IBIT, la cotización local del CEDEAR, la moneda y los costos de compra y venta.
+Las filas se guardan en el localStorage del navegador, con una lista por versión porque cambian los formatos numéricos y los tipos. Al cargar se descartan las filas dañadas o inválidas. Si el navegador bloquea el almacenamiento, la página lo avisa y sigue calculando. Quitar una fila o borrar todo se puede deshacer hasta la siguiente edición. La lista se puede descargar en CSV, con punto y coma en Argentina y coma en la internacional.
 
-Todos los importes fiat se ingresan y muestran con un máximo de dos decimales, incluido el precio promedio. El promedio acepta punto decimal en la internacional y coma en Argentina. Cada borrador conserva el texto ingresado; cambiar de origen o actualizar el informe no lo modifica ni acumula redondeos. La presentación del costo por BTC avisa cuando redondea a dos decimales. Las comisiones solo se incluyen si forman parte del precio ingresado. Cada sección tiene su propio botón de limpieza: el del conversor elimina solo la cantidad; el del precio promedio elimina todos sus borradores de moneda, sin alterar el conversor. Los costos permanecen en memoria del navegador y no se envían a la API ni se guardan en almacenamiento persistente.
+Los precios admiten hasta dos decimales, con coma en Argentina y punto en la internacional. Las cantidades siguen las reglas del conversor para cada unidad. Cambiar el tipo de una fila conserva los números válidos en el formato nuevo.
 
 ## Despliegue
 
@@ -209,7 +210,7 @@ Las visitas sólo leen snapshots guardados y nunca consultan proveedores.
 - El umbral de 0,5 se evalúa con precisión decimal. Los montos menores a medio CEDEAR redondean a cero y muestran el sobrante; redondear hacia arriba puede requerir dinero adicional, que se indica en la moneda de origen.
 - Internacional: IBIT (hasta seis decimales) y USD (hasta dos) con punto decimal. Argentina: CEDEAR entero; IBIT, ARS, USD MEP y USD CCL con coma decimal. BTC usa punto decimal tanto en la entrada como en los resultados, sin agrupación de miles, en ambas versiones.
 - La cantidad y el precio promedio configuran el teclado según las reglas del campo: numérico para enteros y decimal para fracciones, con idioma inglés para punto y español argentino para coma. Si el teclado del dispositivo muestra el otro separador, una tecla decimal escrita se adapta al formato del campo, también cuando `beforeinput` no es cancelable o solo llega `input`. Los valores completos pegados, arrastrados, autocompletados o enviados por herramientas conservan la validación estricta del separador.
-- Cada bloque mantiene su propia edición, errores, avisos y anuncios. Escribir, cambiar de origen o limpiar en el conversor no actualiza el precio promedio. El informe del fondo actualiza ambos resultados, pero conserva el texto y el cursor de los campos, incluso mientras el teclado compone una entrada. La configuración del teclado solo se modifica cuando cambian las reglas del propio campo.
+- En la página de precio promedio cada fila mantiene su propia edición y sus avisos. Un informe nuevo del fondo actualiza los resultados, pero conserva el texto y el cursor de los campos, incluso mientras el teclado compone una entrada. La configuración del teclado solo se modifica cuando cambian las reglas del propio campo.
 - La cantidad y el precio promedio validan el valor completo al escribir o pegar, considerando el texto seleccionado. Bloquean letras, signos, símbolos, negativos, notación científica, espacios internos, separadores incorrectos en valores completos o repetidos, exceso de decimales y valores que superan el máximo. Cada rechazo conserva el valor anterior y muestra un mensaje específico; no se extraen dígitos ni se redondea una entrada inválida. Los espacios exteriores de un número pegado se recortan; pegar solo espacios no borra la selección. Los dos campos comparten las reglas de formato con sus funciones de validación.
 - Se puede borrar el campo o empezar una fracción con el separador permitido, sin mostrar errores por un número todavía incompleto. Autocompletado, arrastre, teclados que omiten `beforeinput` y cambios de historial se comprueban también en `input`; una entrada inválida se revierte junto con su selección. La composición de texto se valida al terminar. Las herramientas del navegador mantienen una validación estricta.
 - Los avisos de entrada bloqueada desaparecen después de 5 segundos. Un nuevo intento inválido reinicia ese plazo; editar correctamente, cambiar de origen o moneda y limpiar el campo los oculta de inmediato.

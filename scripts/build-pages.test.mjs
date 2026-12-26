@@ -35,20 +35,29 @@ describe('deployment at the application root', () => {
     const appDirectory = distDirectory;
     const page = await readFile(join(appDirectory, 'index.html'), 'utf8');
     const ar = await readFile(join(appDirectory, 'ar', 'index.html'), 'utf8');
+    const average = await readFile(join(appDirectory, 'average-cost', 'index.html'), 'utf8');
+    const averageAr = await readFile(join(appDirectory, 'ar', 'precio-promedio', 'index.html'), 'utf8');
     expect(page).toContain('<link rel="canonical" href="https://ibit.ezevillo.com/"');
     expect(ar).toContain('lang="es-AR"');
     expect(ar).toContain('<link rel="canonical" href="https://ibit.ezevillo.com/ar/"');
     expect(ar).toContain('hreflang="en" href="https://ibit.ezevillo.com/"');
     expect(ar).toContain('src="/assets/app.js"');
     expect(page).not.toContain('noindex');
-    for (const [html, path, locale] of [[page, '/', 'en_US'], [ar, '/ar/', 'es_AR']]) {
+    for (const [html, path, locale, heading, versions] of [
+      [page, '/', 'en_US', 'IBIT shares', ['/', '/ar/']], [ar, '/ar/', 'es_AR', 'CEDEAR de IBIT', ['/', '/ar/']],
+      [average, '/average-cost/', 'en_US', 'Bitcoin average cost calculator', ['/average-cost/', '/ar/precio-promedio/']],
+      [averageAr, '/ar/precio-promedio/', 'es_AR', 'Tu precio promedio de Bitcoin', ['/average-cost/', '/ar/precio-promedio/']],
+    ]) {
       const document = new JSDOM(html).window.document;
       expect(document.querySelectorAll('h1')).toHaveLength(1);
-      expect(document.querySelector('h1').textContent).toContain(locale === 'es_AR' ? 'CEDEAR de IBIT' : 'IBIT shares');
-      expect(document.querySelectorAll('.faq details')).toHaveLength(4);
+      expect(document.querySelector('h1').textContent).toContain(heading);
+      expect(document.querySelectorAll('.faq details').length).toBeGreaterThanOrEqual(3);
+      expect(document.querySelector('.site-nav [aria-current="page"]').getAttribute('href')).toBe(path);
+      expect(document.querySelector('link[rel="canonical"]').href).toBe(`https://ibit.ezevillo.com${path}`);
+      expect([...document.querySelectorAll('link[rel="alternate"]')].map(link => new URL(link.href).pathname)).toEqual([...versions, versions[0]]);
       expect(document.querySelector('.methodology-content').textContent).toContain('iShares');
       expect(document.querySelector('.privacy-details')).not.toBeNull();
-      expect([...document.querySelectorAll('.locale-links a')].map(a => a.getAttribute('href'))).toEqual(['/', '/ar/']);
+      expect([...document.querySelectorAll('.locale-links a')].map(a => a.getAttribute('href'))).toEqual(versions);
       expect(document.querySelectorAll('.locale-links [aria-current="page"]')).toHaveLength(1);
       expect(document.querySelector('script[src^="https://"]')).toBeNull();
       const meta = name => document.querySelector(`meta[property="${name}"], meta[name="${name}"]`)?.content;
@@ -83,7 +92,9 @@ describe('deployment at the application root', () => {
     expect(await readFile(join(appDirectory, 'assets', 'app.js'), 'utf8')).toBe('example bundle');
     expect(await readFile(join(appDirectory, 'theme.js'), 'utf8')).toBe('example theme');
     // Only the canonical variants, all permanent; never the old Netlify paths.
-    expect(await readFile(join(distDirectory, '_redirects'), 'utf8')).toBe('/index.html / 301\n/ar /ar/ 301\n/ar/index.html /ar/ 301\n');
+    expect(await readFile(join(distDirectory, '_redirects'), 'utf8')).toBe('/index.html / 301\n/ar /ar/ 301\n/ar/index.html /ar/ 301\n'
+      + '/average-cost /average-cost/ 301\n/average-cost/index.html /average-cost/ 301\n'
+      + '/ar/precio-promedio /ar/precio-promedio/ 301\n/ar/precio-promedio/index.html /ar/precio-promedio/ 301\n');
     const notFound = new JSDOM(await readFile(join(distDirectory, '404.html'), 'utf8')).window.document;
     expect(notFound.querySelector('meta[name="robots"]').content).toBe('noindex');
     expect(notFound.querySelector('link[rel="canonical"]')).toBeNull();
@@ -91,7 +102,7 @@ describe('deployment at the application root', () => {
     expect(notFound.querySelectorAll('h1')).toHaveLength(1);
     expect([...notFound.querySelectorAll('main a')].map(a => a.getAttribute('href'))).toEqual(['/', '/ar/']);
     const sitemap = await readFile(join(appDirectory, 'sitemap.xml'), 'utf8');
-    expect(sitemap).toContain('<loc>https://ibit.ezevillo.com/ar/</loc>');
+    for (const path of ['/', '/ar/', '/average-cost/', '/ar/precio-promedio/']) expect(sitemap).toContain(`<loc>https://ibit.ezevillo.com${path}</loc>`);
     expect(await readFile(join(distDirectory, 'robots.txt'), 'utf8')).toContain('Sitemap: https://ibit.ezevillo.com/sitemap.xml');
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain('/assets/*');
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain("connect-src 'self' https://rates.workers.dev");

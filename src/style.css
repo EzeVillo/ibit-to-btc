@@ -16,6 +16,10 @@ svg { width: 22px; height: 22px; flex-shrink: 0; }
 .brand-mark { width: 39px; height: 39px; background: var(--blue-solid); color: var(--on-blue); display: grid; place-items: center; border-radius: 12px; }
 .version-picker select { max-width: 220px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); font: inherit; font-size: 0.875rem; }
 [data-market="global"] .source-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.site-nav { display: flex; align-self: stretch; gap: 22px; margin-right: auto; margin-left: 12px; }
+.site-nav a { display: flex; align-items: center; border-block: 3px solid transparent; color: var(--muted); font-size: 0.875rem; text-decoration: none; white-space: nowrap; }
+.site-nav a:hover { color: var(--blue); }
+.site-nav a[aria-current="page"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--blue); }
 .brand-mark svg { width: 24px; height: 24px; }
 .brand-to { font-weight: 400; color: var(--muted); font-size: 1.0625rem; }
 .header-caption { color: var(--muted); font-size: 0.8125rem; }
@@ -65,28 +69,50 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
 .input-help { font-size: 0.75rem; color: var(--muted); line-height: 1.7; margin: 12px 0 0; }
 .input-format-feedback { color: var(--error); font-size: 0.875rem; line-height: 1.7; margin: 10px 0 0; }
 .input-error { color: var(--error); font-size: 0.875rem; line-height: 1.7; margin: 10px 0 0; }
-.average-cost { margin-top: 24px; padding: 26px 28px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.average-link { margin: 24px 0 0; padding: 18px 22px; border: 1px solid var(--accent-border); border-radius: 12px; background: var(--accent-surface); font-size: 0.875rem; line-height: 1.8; }
+.average-link a { font-weight: 600; }
+.average-card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 10px 42px var(--converter-shadow); }
+.average-cost { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; gap: 28px; padding: 26px 28px 28px; }
+.holdings-panel { min-width: 0; }
 .average-cost-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .average-cost-title-row .text-button { flex-shrink: 0; }
-.average-cost-heading h2 { margin: 0; font-size: 1.125rem; font-weight: 570; line-height: 1.6; letter-spacing: -.4px; }
-.average-cost-heading p { margin: 6px 0 12px; color: var(--muted); font-size: 0.875rem; line-height: 1.8; }
-.average-cost-workspace { display: grid; grid-template-columns: .92fr 1.25fr; gap: 28px; margin-top: 18px; }
-.average-cost-input { min-width: 0; }
-.cost-field:first-child { margin-top: 0; }
-.cost-field { margin-top: 15px; }
-.cost-field label { display: block; font-size: 0.875rem; line-height: 1.7; }
-.cost-field select, .cost-field input { display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 7px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); }
-.cost-field select { font-size: 1rem; }
-.cost-field input { font-family: 'IBM Plex Mono', monospace; font-size: 1.125rem; }
+.average-cost h2 { margin: 0; font-size: 1.125rem; font-weight: 570; line-height: 1.6; letter-spacing: -.4px; }
+.holding { position: relative; min-width: 0; margin: 16px 0 0; padding: 14px 18px 18px; border: 1px solid var(--line); border-radius: 12px; }
+.holding legend { float: left; padding: 0; font-size: 0.875rem; font-weight: 600; line-height: 36px; }
+.holding-remove { float: right; min-height: 36px; }
+.holding-fields { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; padding-top: 6px; }
+.cost-field { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.cost-field label { font-size: 0.8125rem; line-height: 1.6; }
+.cost-field select, .cost-field input { display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); font-size: 1rem; }
+.cost-field .number-input { font-family: 'IBM Plex Mono', monospace; }
+.cost-field input::placeholder { color: var(--placeholder); }
 .cost-field input:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-.cost-field input[aria-invalid=true] { border-color: var(--error); }
-.cost-unit { display: block; font-size: 0.75rem; color: var(--muted); line-height: 1.7; margin-top: 7px; }
+.holding-note { min-height: 1.7em; margin: 12px 0 0; color: var(--muted); font-size: 0.8125rem; line-height: 1.7; overflow-wrap: anywhere; }
+.holding-note.holding-incomplete, .cost-omitted { color: var(--warning-ink); }
+.undo-notice { display: flex; align-items: center; gap: 12px; font-size: 0.875rem; line-height: 1.7; }
+.undo-notice:has(button:not([hidden])) { margin-top: 14px; }
+.link-button { min-height: 36px; padding: 6px 0; border: 0; background: transparent; color: var(--blue); font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.link-button:hover { color: var(--ink); }
+.link-button:disabled { color: var(--muted); text-decoration: none; }
+.add-holding { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 16px; border: 1px dashed var(--accent-border); border-radius: 12px; background: var(--accent-surface); color: var(--blue); font-size: 0.875rem; font-weight: 600; }
+.add-holding:hover { border-color: var(--blue); }
+.add-holding:disabled { opacity: .5; }
+.add-holding svg { width: 18px; height: 18px; }
+.holdings-storage { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; }
+.holdings-storage .cost-help { margin: 0; }
 .cost-help { font-size: 0.75rem; color: var(--muted); line-height: 1.8; margin: 10px 0 0; }
-.average-cost-result { min-width: 0; align-self: start; background: var(--pale-blue); border: 1px solid var(--accent-border); border-radius: 12px; padding: 20px; }
-.average-cost-result h3 { margin: 0; font-size: 0.875rem; font-weight: 550; line-height: 1.8; }
+.average-cost-title-row + .cost-help { margin-top: 6px; font-size: 0.875rem; }
+.average-cost-result { min-width: 0; position: sticky; top: 20px; background: var(--pale-blue); border: 1px solid var(--accent-border); border-radius: 12px; padding: 20px; }
+.average-cost .average-cost-result h2 { font-size: 0.875rem; line-height: 1.8; letter-spacing: 0; }
 .average-cost-value { display: flex; align-items: baseline; gap: 7px; margin: 12px 0 4px; font-family: 'IBM Plex Mono', monospace; font-size: clamp(1.625rem, 3vw, 2rem); color: var(--blue); letter-spacing: -1px; line-height: 1.5; }
 .average-cost-value output { min-width: 0; overflow-wrap: anywhere; }
 .cost-result-unit { margin: 0; color: var(--muted); font-size: 0.75rem; line-height: 1.8; }
+.cost-totals { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.8125rem; line-height: 1.7; }
+.cost-totals div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.cost-totals div + div { margin-top: 6px; }
+.cost-totals dt { color: var(--muted); }
+.cost-totals dd { margin: 0; font-family: 'IBM Plex Mono', monospace; overflow-wrap: anywhere; }
+.cost-omitted { margin: 14px 0 0; font-size: 0.8125rem; line-height: 1.7; }
 .source-explanation { margin-top: auto; padding-top: 32px; display: flex; align-items: flex-start; gap: 10px; }
 .explanation-icon { margin-top: 3px; color: var(--blue); }
 .explanation-icon svg { width: 18px; height: 18px; }
@@ -155,14 +181,14 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
   .option-copy { display: block; }
   .conversion-workspace { grid-template-columns: .9fr 1.2fr; }
   .input-panel, .results-panel { padding-left: 23px; padding-right: 23px; }
-  .average-cost { padding-left: 23px; padding-right: 23px; }
-  .average-cost-workspace { gap: 23px; }
+  .average-cost { padding-left: 23px; padding-right: 23px; gap: 23px; }
+  .site-header { height: auto; min-height: 88px; flex-wrap: wrap; padding-block: 14px 0; }
+  .site-nav { order: 1; width: 100%; height: 44px; margin: 0; }
   .result-header { display: block; }
   .use-source { margin-top: 6px; }
 }
 @media (max-width: 700px) {
   .site-header, .main { padding-inline: 18px; }
-  .site-header { height: 64px; }
   .brand { font-size: 1.1875rem; gap: 9px; }
   .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
   .header-caption { display: none; }
@@ -188,10 +214,12 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
   .source-explanation p { max-width: none; font-size: 0.75rem; }
   .results-panel { border-left: 0; border-top: 1px solid var(--line); padding: 22px 18px 15px; }
   .results-panel .panel-heading { margin-bottom: 17px; }
-  .average-cost { margin-top: 20px; padding: 20px 18px; }
-  .average-cost-heading h2 { font-size: 1rem; }
-  .average-cost-workspace { grid-template-columns: 1fr; gap: 20px; }
-  .average-cost-result { padding: 17px; }
+  .average-card { border-radius: 16px; }
+  .average-cost { grid-template-columns: minmax(0, 1fr); padding: 20px 18px; gap: 20px; }
+  .average-cost-result { position: static; padding: 17px; }
+  .holding { padding: 10px 14px 14px; }
+  .cost-field:has([data-field="type"], [data-field="name"]) { grid-column: 1 / -1; }
+  .average-link { margin-top: 20px; padding: 16px 18px; }
   .result-card { position: relative; padding: 14px 13px 48px; }
   .use-source { position: absolute; bottom: 7px; left: 13px; }
   .result-value { font-size: 1.125rem; letter-spacing: -.8px; margin-top: 12px; }
@@ -215,7 +243,7 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
 }
 
 @media (max-width: 700px) {
-  .site-header { height: auto; min-height: 88px; flex-wrap: wrap; gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+  .site-header { gap: 10px; }
   .header-actions { gap: 8px; flex-wrap: wrap; }
   .version-picker select { max-width: 190px; font-size: 0.8125rem; }
 }

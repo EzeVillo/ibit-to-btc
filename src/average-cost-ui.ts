@@ -1,82 +1,243 @@
-import { AverageCostModel, costFormatHint, formatCost, getCostInputRules, getCostUnit } from './average-cost';
-import type { CurrencyAsset } from './conversion';
-import type { AnyRates } from './rates';
-import { bindNumericInput } from './numeric-input';
-import { createTransientFeedback } from './transient-feedback';
-import { localeFor } from './market';
-import type { Market } from './market';
+import { calculateAverageCost, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor } from './average-cost';
+import type { AverageCostView, Holding, HoldingType, HoldingView } from './average-cost';
+import { formatAmount, getAmountInputRules } from './conversion';
+import { holdingsKey, loadHoldings, MAX_HOLDINGS, MAX_NAME_LENGTH, saveHoldings } from './holdings-storage';
 import { translator } from './i18n';
+import { icon } from './icons';
+import type { Market } from './market';
+import { bindNumericInput, numericInputError } from './numeric-input';
+import type { NumericInputRules } from './numeric-input';
+import type { AnyRates } from './rates';
+import { reportDateLabel } from './rates-feedback';
+import { createTransientFeedback } from './transient-feedback';
+
+const ANNOUNCEMENT_DELAY_MS = 450;
 
 export function averageCostMarkup(market: Market): string {
   const t = translator(market);
-  const unit = market === 'ar' ? 'CEDEAR' : t('ibitUnit');
-  return `<section class="average-cost" aria-labelledby="average-cost-title">
-    <div class="average-cost-heading"><div class="average-cost-title-row"><h2 id="average-cost-title">${t('costTitle')}</h2><button id="cost-clear" class="text-button" type="button">${t('clear')}</button></div><p>${t('costIntro')}</p></div>
-    <div id="average-cost-workspace" class="average-cost-workspace">
-      <div id="average-cost-fields" class="average-cost-input">
-        ${market === 'ar' ? `<div class="cost-field"><label for="cost-currency">${t('costCurrency')}</label><select id="cost-currency"><option value="ars">ARS</option><option value="usd" selected>${t('mepCurrency')}</option><option value="usd_ccl">${t('cclCurrency')}</option></select></div>` : ''}
-        <div class="cost-field"><label id="cost-price-label" for="cost-price">${t('costPrice', { unit })}</label><input id="cost-price" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="cost-price-unit cost-price-help cost-price-error cost-format-feedback" /><span id="cost-price-unit" class="cost-unit">${market === 'ar' ? 'USD MEP' : 'USD'} / ${unit}</span></div>
-        <p id="cost-price-error" class="input-error" role="alert" hidden></p><p id="cost-format-feedback" class="input-format-feedback" role="status" hidden></p>
-        <p id="cost-price-help" class="cost-help">${costFormatHint(market)}</p><p class="cost-help">${t(market === 'ar' ? 'costHelpAr' : 'costHelpGlobal')}</p>
-      </div>
-      <section id="average-cost-result" class="average-cost-result" aria-labelledby="cost-result-title">
-        <h3 id="cost-result-title">${t('costPerBtc')}</h3><div class="average-cost-value"><span id="cost-approximation" class="approximation" aria-label="${t('approximately')}" hidden>≈</span><output id="cost-per-btc">—</output></div>
-        <p id="cost-result-unit" class="cost-result-unit">${t('costResultUnit', { currency: 'USD' })}</p><p id="cost-result-note" class="cost-help">${t('costEnter')}</p>
-        <div id="cost-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-      </section>
-    </div>
-  </section>`;
+  return `<div class="average-cost">
+    <section class="holdings-panel" aria-labelledby="holdings-title">
+      <div class="average-cost-title-row"><h2 id="holdings-title">${t('holdingsTitle')}</h2><button id="holdings-clear" class="text-button" type="button">${t('holdingsClear')}</button></div>
+      <p class="cost-help">${t(market === 'ar' ? 'holdingsHelpAr' : 'holdingsHelpGlobal')}</p>
+      <div id="holdings"></div>
+      <div class="undo-notice"><span id="holdings-undo-text" role="status"></span><button id="holdings-undo" class="link-button" type="button" hidden>${t('undo')}</button></div>
+      <button id="holding-add" class="add-holding" type="button">${icon('plus')}<span>${t('holdingAdd')}</span></button>
+      <div class="holdings-storage"><p id="holdings-saved" class="cost-help">${t('holdingsSaved')}</p><button id="holdings-export" class="link-button" type="button">${t('holdingsExport')}</button></div>
+    </section>
+    <section class="average-cost-result" aria-labelledby="cost-result-title">
+      <h2 id="cost-result-title">${t('averageResultTitle')}</h2>
+      <div class="average-cost-value"><span id="cost-approximation" class="approximation" aria-label="${t('approximately')}" hidden>≈</span><output id="cost-per-btc">—</output></div>
+      <p class="cost-result-unit">${t('costResultUnit', { currency: 'USD' })}</p>
+      <dl id="cost-totals" class="cost-totals" hidden><div><dt>${t('totalBtc')}</dt><dd id="total-btc"></dd></div><div><dt>${t('totalPaid')}</dt><dd id="total-paid"></dd></div></dl>
+      <p id="cost-omitted" class="cost-omitted" hidden></p>
+      <p id="cost-result-note" class="cost-help"></p>
+      <div id="cost-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    </section>
+  </div>`;
 }
 
-export function createAverageCostUI(root: HTMLElement, market: Market = 'ar', onCalculate?: (currency: CurrencyAsset) => void) {
-  const t = translator(market);
-  const model = new AverageCostModel(market);
-  const unit = getCostUnit(market) === 'cedear' ? 'CEDEAR' : t('ibitUnit');
-  const currencyLabels: Record<CurrencyAsset, string> = { ars: 'ARS', usd: market === 'ar' ? 'USD MEP' : 'USD', usd_ccl: 'USD CCL' };
-  const price = root.querySelector<HTMLInputElement>('#cost-price')!;
-  const currency = root.querySelector<HTMLSelectElement>('#cost-currency');
-  const feedback = createTransientFeedback(root.querySelector<HTMLElement>('#cost-format-feedback')!);
-  let rates: AnyRates | null = null;
-  let announcementTimer: ReturnType<typeof setTimeout> | undefined;
-  const text = (selector: string, value: string) => { root.querySelector<HTMLElement>(selector)!.textContent = value; };
+/** Keep a typed number when it also fits the new format; only its separator may change. */
+function adaptNumber(value: string, rules: NumericInputRules): string {
+  const adapted = rules.separator ? value.replace(/[.,]/, rules.separator) : value;
+  return numericInputError(adapted, rules, true) ? '' : adapted;
+}
 
-  function render(restoreInput = false) {
-    const label = currencyLabels[model.currency];
-    const resultLabel = model.currency === 'ars' ? 'ARS' : 'USD';
-    const view = model.view(rates);
-    if (view.equivalents) onCalculate?.(model.currency);
-    if (currency) currency.value = model.currency;
-    // Rates updates must not overwrite text still being composed by the keyboard.
-    // Only this section's currency selector and clear action replace its draft.
-    if (restoreInput && price.value !== view.input) price.value = view.input;
-    priceGuard.sync();
-    const example = market === 'global' ? '43.68' : model.currency === 'ars' ? '6552' : '4,37';
-    price.placeholder = t('costExample', { value: example });
-    price.setAttribute('aria-invalid', String(Boolean(view.error)));
-    text('#cost-price-label', t('costPrice', { unit }));
-    text('#cost-price-unit', `${label} / ${unit}`);
-    const error = root.querySelector<HTMLElement>('#cost-price-error')!;
-    error.hidden = !view.error; error.textContent = view.error;
-    const formatted = view.equivalents ? formatCost(view.equivalents.btc, market) : null;
-    text('#cost-per-btc', formatted?.text ?? '—');
-    root.querySelector<HTMLElement>('#cost-approximation')!.hidden = !formatted?.approximate || formatted.text.startsWith('<');
-    text('#cost-result-unit', t('costResultUnit', { currency: resultLabel }));
-    const date = rates ? new Intl.DateTimeFormat(localeFor(market), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${rates.asOf}T12:00:00Z`)) : '';
-    text('#cost-result-note', view.error ? t('costCorrect') : !view.hasPrice ? t('costEnter') : !rates ? t('costWait') : t('costCalculated', { date }));
-    clearTimeout(announcementTimer);
-    if (view.hasPrice || view.error) announcementTimer = setTimeout(() => {
-      text('#cost-announcement', formatted ? t('costAnnouncement', { approximation: formatted.approximate ? `${t('approximately')} ` : '', value: formatted.text, currency: resultLabel }) : view.error || t('costAnnouncementEmpty'));
-    }, 450);
-    else text('#cost-announcement', '');
+export function holdingsCsv(holdings: Holding[], market: Market): string {
+  const t = translator(market);
+  // Spreadsheets using a decimal comma expect semicolons between columns.
+  const delimiter = market === 'ar' ? ';' : ',';
+  const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
+  const header = [t('holdingName'), t('holdingType'), t('holdingQuantity'), t('csvPrice')];
+  return [header, ...holdings.map(({ name, type, quantity, price }) => [name, type.toUpperCase(), quantity, price])]
+    .map(cells => cells.map(cell).join(delimiter)).join('\r\n') + '\r\n';
+}
+
+type FormattedValue = ReturnType<typeof formatAmount>;
+interface Row { holding: Holding; element: HTMLFieldSetElement; render: (index: number, view: HoldingView, only: boolean) => void }
+interface UsageEvents { onCalculate?: () => void; onCombine?: () => void }
+
+export function createAverageCostUI(root: HTMLElement, market: Market, events: UsageEvents = {}) {
+  const t = translator(market);
+  const element = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!;
+  const list = element<HTMLDivElement>('holdings');
+  const addButton = element<HTMLButtonElement>('holding-add');
+  const undoButton = element<HTMLButtonElement>('holdings-undo');
+  const undoText = element('holdings-undo-text');
+  const typeNames: Record<HoldingType, string> = { btc: 'BTC', sats: 'Satoshis', cedear: t('holdingCedear'), ibit: t('holdingIbit') };
+  const priceUnits: Record<HoldingType, string> = { btc: 'BTC', sats: 'BTC', cedear: 'CEDEAR', ibit: t('ibitUnit') };
+  let rows: Row[] = [];
+  let nextId = 1;
+  let rates: AnyRates | null = null;
+  let undo: (() => void) | null = null;
+  let edited = false;
+  let announcementTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const emptyHolding = (type: HoldingType): Holding => ({ type, name: '', quantity: '', price: '' });
+  /** One sign for the whole text, however many of its values are rounded. */
+  const approximately = (text: string, ...values: FormattedValue[]) => `${values.some(value => value.approximate && !value.text.startsWith('<')) ? '≈ ' : ''}${text}`;
+  const holdings = () => rows.map(row => row.holding);
+
+  function createRow(holding: Holding): Row {
+    const id = `holding-${nextId++}`;
+    const fieldset = document.createElement('fieldset');
+    fieldset.className = 'holding';
+    fieldset.innerHTML = `<legend></legend>
+      <button class="text-button holding-remove" type="button">${t('holdingRemove')}</button>
+      <div class="holding-fields">
+        <div class="cost-field"><label for="${id}-type">${t('holdingType')}</label><select id="${id}-type" data-field="type">${holdingTypesFor(market).map(type => `<option value="${type}">${typeNames[type]}</option>`).join('')}</select></div>
+        <div class="cost-field"><label for="${id}-name">${t('holdingName')}</label><input id="${id}-name" data-field="name" type="text" maxlength="${MAX_NAME_LENGTH}" autocomplete="off" placeholder="${t('holdingNameExample')}" /></div>
+        <div class="cost-field"><label for="${id}-quantity" data-label="quantity"></label><input id="${id}-quantity" class="number-input" data-field="quantity" type="text" autocomplete="off" spellcheck="false" aria-describedby="${id}-feedback ${id}-note" /></div>
+        <div class="cost-field"><label for="${id}-price" data-label="price"></label><input id="${id}-price" class="number-input" data-field="price" type="text" autocomplete="off" spellcheck="false" aria-describedby="${id}-feedback ${id}-note" /></div>
+      </div>
+      <p id="${id}-feedback" class="input-format-feedback" role="status" hidden></p>
+      <p id="${id}-note" class="holding-note"></p>`;
+    const part = <T extends HTMLElement>(selector: string) => fieldset.querySelector<T>(selector)!;
+    const type = part<HTMLSelectElement>('[data-field="type"]');
+    const name = part<HTMLInputElement>('[data-field="name"]');
+    const quantity = part<HTMLInputElement>('[data-field="quantity"]');
+    const price = part<HTMLInputElement>('[data-field="price"]');
+    const remove = part<HTMLButtonElement>('.holding-remove');
+    const note = part('.holding-note');
+    const feedback = createTransientFeedback(part('.input-format-feedback'));
+    const quantityRules = () => getAmountInputRules(holding.type, market);
+    // User text is assigned as a value, never as HTML.
+    type.value = holding.type; name.value = holding.name; quantity.value = holding.quantity; price.value = holding.price;
+
+    const row: Row = {
+      holding, element: fieldset,
+      render(index, view, only) {
+        part('legend').textContent = t('holdingGroup', { number: index + 1 });
+        part('[data-label="quantity"]').textContent = t(rows.length === 1 ? 'holdingQuantityOptional' : 'holdingQuantity');
+        part('[data-label="price"]').textContent = t('holdingPrice', { unit: priceUnits[holding.type] });
+        price.placeholder = t('costExample', { value: examplePrice(holding.type) });
+        remove.hidden = rows.length === 1;
+        remove.setAttribute('aria-label', t('holdingRemoveLabel', { number: index + 1 }));
+        note.textContent = noteFor(view, only);
+        note.classList.toggle('holding-incomplete', view.status === 'missingPrice' || (view.status === 'missingQuantity' && !only));
+      },
+    };
+    const accept = () => { feedback.hide(); change(); };
+    const quantityGuard = bindNumericInput(quantity, { rules: quantityRules, onReject: feedback.show, onAccept: () => { holding.quantity = quantity.value; accept(); } });
+    bindNumericInput(price, { rules: () => getCostInputRules(market), onReject: feedback.show, onAccept: () => { holding.price = price.value; accept(); } });
+    name.addEventListener('input', () => { holding.name = name.value; change(); });
+    type.addEventListener('change', () => {
+      holding.type = type.value as HoldingType;
+      holding.quantity = quantity.value = adaptNumber(quantity.value, quantityRules());
+      quantityGuard.sync(); accept();
+    });
+    remove.addEventListener('click', () => removeRow(row));
+    return row;
   }
 
-  function clear() { model.clear(); feedback.hide(); render(true); }
-  if (currency) currency.addEventListener('change', () => { model.currency = currency.value as CurrencyAsset; feedback.hide(); render(true); });
-  const priceGuard = bindNumericInput(price, { rules: () => getCostInputRules(market), onAccept: () => { model.setPrice(price.value); feedback.hide(); render(); }, onReject: feedback.show });
-  root.querySelector<HTMLButtonElement>('#cost-clear')!.addEventListener('click', () => { clear(); price.focus(); });
-  render();
-  return {
-    update(newRates: AnyRates | null) { rates = newRates; render(); },
-    clear,
-  };
+  function examplePrice(type: HoldingType): string {
+    if (type === 'cedear') return '4,37';
+    return type === 'ibit' ? (market === 'ar' ? '43,68' : '43.68') : '78000';
+  }
+
+  /** The quantity is only needed to combine this purchase with others. */
+  function noteFor(view: HoldingView, only: boolean): string {
+    if (view.status === 'empty') return '';
+    if (view.status === 'missingPrice') return t('holdingMissingPrice');
+    if (view.status === 'waiting') return t('costWait');
+    if (view.status === 'missingQuantity' && !only) return t('holdingMissingQuantity');
+    if (!view.costPerBtc) return t('costWait');
+    const cost = formatCost(view.costPerBtc, market);
+    if (!view.btc) return approximately(t('holdingCost', { cost: cost.text }), cost);
+    const btc = formatAmount(view.btc, 'btc', market);
+    return approximately(t('holdingResult', { btc: btc.text, cost: cost.text }), btc, cost);
+  }
+
+  function resultNote(view: AverageCostView): string {
+    if (!view.costPerBtc) return t(view.waiting ? 'costWait' : 'averageEnter');
+    return view.usesReport && rates ? t('averageReport', { date: reportDateLabel(rates.asOf, market) }) : t('averageOwnData');
+  }
+
+  function render(): void {
+    const view = calculateAverageCost(holdings(), rates, market);
+    const filled = view.rows.filter(row => row.status !== 'empty').length;
+    rows.forEach((row, index) => row.render(index, view.rows[index], filled === 1));
+    addButton.disabled = rows.length >= MAX_HOLDINGS;
+    element<HTMLButtonElement>('holdings-export').disabled = filled === 0;
+    const cost = view.costPerBtc && formatCost(view.costPerBtc, market);
+    element('cost-per-btc').textContent = cost?.text ?? '—';
+    element('cost-approximation').hidden = !cost?.approximate || cost.text.startsWith('<');
+    element('cost-totals').hidden = !view.btc;
+    if (view.btc && view.paid) {
+      const btc = formatAmount(view.btc, 'btc', market);
+      const paid = formatCost(view.paid, market);
+      element('total-btc').textContent = approximately(`${btc.text} BTC`, btc);
+      element('total-paid').textContent = approximately(`USD ${paid.text}`, paid);
+    }
+    const omitted = view.omitted ? t(view.omitted === 1 ? 'averageOmittedOne' : 'averageOmittedMany', { count: view.omitted }) : '';
+    element('cost-omitted').textContent = omitted; element('cost-omitted').hidden = !omitted;
+    element('cost-result-note').textContent = resultNote(view);
+    clearTimeout(announcementTimer);
+    announcementTimer = setTimeout(() => {
+      element('cost-announcement').textContent = cost && edited ? `${t('averageAnnouncement', { value: approximately(cost.text, cost) })} ${omitted}`.trim() : '';
+    }, ANNOUNCEMENT_DELAY_MS);
+    // Restored purchases and automatic refreshes are not a new use.
+    if (edited && view.costPerBtc) events.onCalculate?.();
+    if (edited && view.rows.filter(row => row.status === 'complete').length > 1) events.onCombine?.();
+  }
+
+  function setUndo(message: string, action: (() => void) | null): void {
+    undo = action; undoText.textContent = message; undoButton.hidden = !action;
+  }
+
+  function change(): void {
+    edited = true;
+    setUndo('', null);
+    save(); render();
+  }
+
+  function save(): void {
+    element('holdings-saved').textContent = t(saveHoldings(market, holdings()) ? 'holdingsSaved' : 'holdingsNotSaved');
+  }
+
+  function replaceRows(next: Holding[]): void {
+    rows = (next.length ? next : [emptyHolding(defaultHoldingType(market))]).map(createRow);
+    list.replaceChildren(...rows.map(row => row.element));
+  }
+
+  const focusField = (row: Row, field: string) => row.element.querySelector<HTMLElement>(`[data-field="${field}"]`)!.focus();
+
+  function removeRow(row: Row): void {
+    const index = rows.indexOf(row);
+    rows.splice(index, 1); row.element.remove(); change();
+    setUndo(t('holdingRemoved'), () => {
+      rows.splice(index, 0, row);
+      list.insertBefore(row.element, rows[index + 1]?.element ?? null);
+      change(); focusField(row, 'type');
+    });
+    undoButton.focus();
+  }
+
+  addButton.addEventListener('click', () => {
+    const row = createRow(emptyHolding('btc'));
+    rows.push(row); list.append(row.element); change(); focusField(row, 'type');
+  });
+  element('holdings-clear').addEventListener('click', () => {
+    const previous = holdings();
+    const hadData = previous.some(({ name, quantity, price }) => name || quantity || price);
+    replaceRows([]); change();
+    if (!hadData) { focusField(rows[0], 'type'); return; }
+    setUndo(t('holdingsCleared'), () => { replaceRows(previous); change(); focusField(rows[0], 'type'); });
+    undoButton.focus();
+  });
+  undoButton.addEventListener('click', () => undo?.());
+  element('holdings-export').addEventListener('click', () => {
+    // The byte order mark lets spreadsheets read accents correctly.
+    const url = URL.createObjectURL(new Blob([`\uFEFF${holdingsCsv(holdings(), market)}`], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = t('csvFilename'); link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  // Another tab saved its list: show it instead of overwriting it with the next edit here.
+  window.addEventListener('storage', event => {
+    if (event.key !== holdingsKey(market) && event.key !== null) return;
+    replaceRows(loadHoldings(market)); setUndo('', null); render();
+  });
+
+  replaceRows(loadHoldings(market)); render();
+  return { update(newRates: AnyRates) { rates = newRates; render(); } };
 }

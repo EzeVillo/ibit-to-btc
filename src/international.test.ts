@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { assetsFor, convert, currenciesFor, formatAmount, getAmountInputRules, inputAmount, parseAmount } from './conversion';
 import { GLOBAL_SOURCES, validateGlobalRates } from './rates';
 import type { GlobalRates } from './rates';
-import { AverageCostModel, getCostUnit, parseAverageCost } from './average-cost';
+import { calculateAverageCost, parseAverageCost } from './average-cost';
 import { marketFromPath } from './market';
 import { translator } from './i18n';
 import { averageCostMarkup } from './average-cost-ui';
-import { methodologyMarkup } from './view';
+import { averageMethodologyMarkup, methodologyMarkup } from './view';
+import { pageFromPath, pagePath, PAGES } from './page';
 
 const rates: GlobalRates = {
   market: 'global', asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z', holdingsBtc: '56', sharesOutstanding: '100000',
@@ -16,6 +17,14 @@ const rates: GlobalRates = {
 };
 
 describe('international market', () => {
+  it('gives every page its own URL per market and recognizes it without the trailing slash', () => {
+    for (const page of PAGES) for (const market of ['global', 'ar'] as const) {
+      const path = pagePath(page, market);
+      expect([pageFromPath(path), marketFromPath(path)]).toEqual([page, market]);
+    }
+    expect(pageFromPath('/ar/precio-promedio')).toBe('average'); expect(pageFromPath('/average-cost')).toBe('average');
+    expect(pageFromPath('/average-cost-other/')).toBe('converter');
+  });
   it('uses explicit URLs and exposes only IBIT, BTC, sats and USD', () => {
     expect(marketFromPath('/')).toBe('global'); expect(marketFromPath('/ar/')).toBe('ar'); expect(marketFromPath('/ar')).toBe('ar');
     expect(marketFromPath('/arbitrary')).toBe('global');
@@ -97,30 +106,10 @@ describe('localized numbers with the same strict validations', () => {
 
 describe('global average purchase cost and copy', () => {
   it('uses USD per IBIT share and the fund report, independently of the market quote', () => {
-    const model = new AverageCostModel('global'); model.setPrice('43.68');
-    expect(getCostUnit('global')).toBe('ibit');
-    expect(model.view(rates).equivalents!.btc.eq(78000)).toBe(true);
-    expect(model.view({ ...rates, ibitUsd: null, quoteStatus: 'unavailable' }).equivalents!.btc.eq(78000)).toBe(true);
-    expect(model.view(rates).equivalents!.cedear).toBeNull();
-    expect(model.view(rates).input).toBe('43.68');
-    model.clear(); expect(model.view(rates).hasPrice).toBe(false);
-  });
-  it('keeps the average price per IBIT share when editing and refreshing rates', () => {
-    const model = new AverageCostModel('global');
-    model.setPrice('43.68');
-    expect(model.view(null)).toMatchObject({ input: '43.68', hasPrice: true });
-    expect(model.view(rates).input).toBe('43.68');
-    expect(model.view(rates).equivalents!.btc.eq(78000)).toBe(true);
-    model.setPrice('44.80');
-    expect(model.view(rates).equivalents!.ibit.eq('44.8')).toBe(true);
-    expect(model.view(rates).equivalents!.btc.eq(80000)).toBe(true);
-    model.view({ ...rates, holdingsBtc: '28' });
-    expect(model.view(rates).input).toBe('44.80');
-  });
-  it('retains the original purchase price when the exposure report changes', () => {
-    const model = new AverageCostModel('global'); model.setPrice('43.68');
-    expect(model.view({ ...rates, holdingsBtc: '28' }).equivalents!.btc.eq(156000)).toBe(true);
-    expect(model.view(rates).input).toBe('43.68');
+    const purchase = [{ type: 'ibit' as const, name: '', quantity: '', price: '43.68' }];
+    expect(calculateAverageCost(purchase, rates, 'global').costPerBtc!.eq(78000)).toBe(true);
+    expect(calculateAverageCost(purchase, { ...rates, ibitUsd: null, quoteStatus: 'unavailable' }, 'global').costPerBtc!.eq(78000)).toBe(true);
+    expect(calculateAverageCost(purchase, { ...rates, holdingsBtc: '28' }, 'global').costPerBtc!.eq(156000)).toBe(true);
   });
   it('rejects zero and excess average-price precision', () => {
     expect(() => parseAverageCost('0', 'global')).toThrow('greater than zero');
@@ -128,10 +117,9 @@ describe('global average purchase cost and copy', () => {
   });
   it('renders the shared English text and only the relevant global methodology', () => {
     expect(translator('global')('clear')).toBe('Clear'); expect(translator('ar')('clear')).toBe('Limpiar');
-    const markup = methodologyMarkup('global') + averageCostMarkup('global');
+    const markup = methodologyMarkup('global') + averageMethodologyMarkup('global') + averageCostMarkup('global');
     expect(markup).not.toMatch(/CEDEAR|MEP|CCL|Comafi|ARS|Ingresá|Calculá|cotización/);
-    expect(markup).toContain('href="https://alternative.me/crypto/"'); expect(markup).toContain('Average price per IBIT share');
-    expect(markup).not.toContain('price per BTC');
+    expect(markup).toContain('href="https://alternative.me/crypto/"'); expect(markup).toContain('Your average cost per BTC');
   });
 });
 

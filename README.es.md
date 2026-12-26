@@ -204,7 +204,7 @@ Los precios admiten hasta dos decimales, con coma en Argentina y punto en la int
 
 ## Precio objetivo
 
-La página de precio objetivo responde cuánto valdría una cuota de IBIT, o su CEDEAR en Argentina, con otro precio de Bitcoin, y al revés. Escribir en un campo calcula el otro; una tabla muestra precios de USD 50.000 a 1 millón. El ejemplo inicial es el primer precio de la tabla que esté al menos 10 % por encima del actual, y cambia solo con la cotización. El título también sigue a Bitcoin: nombra un precio hasta que Bitcoin lo supera en un 10 %. Lo actualiza el navegador; el HTML publicado empieza en USD 100.000.
+La página de precio objetivo responde cuánto valdría una cuota de IBIT, o su CEDEAR en Argentina, con otro precio de Bitcoin, y al revés. Escribir en un campo calcula el otro; una tabla muestra precios de USD 50.000 a 1 millón. El ejemplo inicial es el primer precio de la tabla que esté al menos 10 % por encima del actual, y cambia solo con la cotización. El título también sigue a Bitcoin: nombra un precio hasta que Bitcoin lo supera en un 10 %. El precio se elige al construir el sitio y no vuelve atrás; el Worker `ibit-checks` lo controla de lunes a viernes y publica de nuevo `main` solo si tiene que cambiar.
 
 ```text
 Internacional: IBIT = Bitcoin_objetivo × BTC_por_IBIT

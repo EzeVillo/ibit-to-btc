@@ -71,7 +71,6 @@ describe('average-cost page', () => {
 
   it('starts with one CEDEAR and calculates from its price alone', async () => {
     await boot();
-    expect(document.title).toContain('Tu precio promedio de Bitcoin');
     expect(document.documentElement.lang).toBe('es-AR');
     expect(rows()).toHaveLength(1);
     expect(field<HTMLSelectElement>(0, 'type').value).toBe('cedear');

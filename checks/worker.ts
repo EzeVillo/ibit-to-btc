@@ -1,9 +1,13 @@
 import type { ExportedHandler, Fetcher, ScheduledController } from '@cloudflare/workers-types';
 import { checkRates } from '../shared/rates-health.ts';
+import { nextTitlePrice, readPublishedTitlePrice, TITLE_PRICE_FILE } from '../shared/title-price.ts';
+import { validateGlobalRates } from '../src/rates.ts';
 
 const WORKFLOWS_URL = 'https://api.github.com/repos/EzeVillo/ibit-to-btc/actions/workflows';
 const RATIO_WORKFLOW = 'check-cedear-ratio.yml';
 const RATES_WORKFLOW = 'check-rates.yml';
+const DEPLOY_WORKFLOW = 'deploy-cloudflare.yml';
+const SITE_URL = 'https://ibit.ezevillo.com';
 /**
  * Five minutes after each refresh, once its result is visible. Must match wrangler.jsonc.
  * Not exported: Cloudflare rejects a Worker that exports anything other than handlers.
@@ -43,6 +47,20 @@ export async function startRatioCheck(token: string | undefined) {
   await enable(RATES_WORKFLOW);
 }
 
+/**
+ * Publishes main again when Bitcoin has passed the first price of the published price-target title: the build
+ * writes the new one. It runs once a day, so a failed deployment is not repeated every few minutes.
+ */
+export async function updateTitlePrice(env: Env) {
+  const published = await readPublishedTitlePrice(await fetch(`${SITE_URL}/${TITLE_PRICE_FILE}`, { signal: AbortSignal.timeout(15_000) }));
+  const response = await env.GATEWAY.fetch('https://ibit-rates-gateway/api/rates?market=global');
+  if (!response.ok) throw new Error(`The gateway answered HTTP ${response.status}.`);
+  const next = nextTitlePrice(validateGlobalRates(await response.json()), published);
+  if (next === published) return;
+  console.log(`Publishing the site: the price-target title moves from ${published} to ${next}.`);
+  await github(env.GITHUB_ACTIONS_TOKEN).start(DEPLOY_WORKFLOW);
+}
+
 /** Only contacts GitHub when there is a problem. The workflow checks again and manages the issues. */
 export async function reportRatesProblems(env: Env) {
   const problems = await checkRates(async market => await env.GATEWAY.fetch(`https://ibit-rates-gateway/api/rates?market=${market}`) as unknown as Response);
@@ -59,5 +77,6 @@ export default {
     if (controller.cron === RATES_CRON) return reportRatesProblems(env);
     await startRatioCheck(env.GITHUB_ACTIONS_TOKEN);
     console.log('CEDEAR ratio check started on GitHub.');
+    await updateTitlePrice(env);
   },
 } satisfies ExportedHandler<Env>;

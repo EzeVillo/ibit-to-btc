@@ -11,12 +11,17 @@ const WORKFLOWS = 'https://api.github.com/repos/EzeVillo/ibit-to-btc/actions/wor
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Cloudflare ratio check starter', () => {
+  let ibit = '28'; // Bitcoin at USD 50000.
+  /** Only GitHub requests are recorded. */
   function setup(...statuses: number[]) {
     const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: statuses.shift() ?? 204 }));
-    vi.stubGlobal('fetch', fetch);
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => url === 'https://ibit.ezevillo.com/title-price.json' ? Response.json({ price: 100_000 }) : fetch(url, init));
     return fetch;
   }
-  const GATEWAY = {} as Fetcher;
+  const GATEWAY = { fetch: async () => {
+    const { global } = fixture();
+    return Response.json({ ...global, ibitUsd: { ...global!.ibitUsd!, price: ibit } });
+  } } as unknown as Fetcher;
   const run = (GITHUB_ACTIONS_TOKEN?: string) => worker.scheduled({} as ScheduledController, { GITHUB_ACTIONS_TOKEN, GATEWAY });
 
   it('enables the workflow before starting it on main, and keeps the rates check enabled', async () => {
@@ -29,6 +34,15 @@ describe('Cloudflare ratio check starter', () => {
     ]);
     expect(fetch.mock.calls.every(([, init]) => (init.headers as Record<string, string>).Authorization === 'Bearer test-token')).toBe(true);
     expect(worker).not.toHaveProperty('fetch');
+  });
+  it('publishes the site again only when Bitcoin passes the first price of the title', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const fetch = setup();
+    ibit = '67.2'; // Bitcoin at USD 120000.
+    try { await run('test-token'); } finally { ibit = '28'; }
+    expect(fetch.mock.calls).toHaveLength(4);
+    expect(fetch.mock.calls.at(-1)).toMatchObject([`${WORKFLOWS}/deploy-cloudflare.yml/dispatches`, { method: 'POST', body: '{"ref":"main"}' }]);
+    vi.restoreAllMocks();
   });
   it('fails without calling GitHub when the token is missing', async () => {
     const fetch = setup();

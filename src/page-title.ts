@@ -1,20 +1,16 @@
+import { TITLE_PRICES } from '../shared/title-price.ts';
 import { translator } from './i18n.ts';
 import type { Market } from './market.ts';
 import { pageMeta } from './page.ts';
 import type { Page } from './page.ts';
 
 const MILLION = 1_000_000;
-/** Bitcoin prices named in the price-target title, in USD. */
-const TITLE_PRICES = [100_000, 150_000, 200_000, 500_000, MILLION];
-/** Bitcoin has to be this far above a price for the title to stop naming it. */
-const PASSED_PRICE_RATIO = 1.1;
 
-/** The next price for Bitcoin, then the following round ones: 100K, 200K and 1 million, for example. */
-export function titlePrices(bitcoin: number | null): number[] {
-  const next = TITLE_PRICES.find(price => bitcoin === null || bitcoin < price * PASSED_PRICE_RATIO) ?? MILLION;
-  if (next === MILLION) return [MILLION];
-  if (next === 500_000) return [next, MILLION];
-  return [next, next < 200_000 ? 200_000 : 500_000, MILLION];
+/** The first price, then the following round ones: 100K, 200K and 1 million, for example. */
+function titlePrices(first: number): number[] {
+  if (first === MILLION) return [MILLION];
+  if (first === 500_000) return [first, MILLION];
+  return [first, first < 200_000 ? 200_000 : 500_000, MILLION];
 }
 
 function formatPrices(prices: number[], market: Market): string {
@@ -25,7 +21,7 @@ function formatPrices(prices: number[], market: Market): string {
   return texts.length ? `${texts.join(', ')} ${market === 'ar' ? 'o' : 'or'} ${last}` : last;
 }
 
-/** Title of a page. Only the price-target one depends on the Bitcoin price; without it, it starts at USD 100,000. */
-export function pageTitle(page: Page, market: Market, bitcoin: number | null = null): string {
-  return translator(market)(pageMeta(page, market).title, { prices: formatPrices(titlePrices(bitcoin), market) });
+/** Title of a page. Only the price-target one names prices. */
+export function pageTitle(page: Page, market: Market, firstPrice = TITLE_PRICES[0]): string {
+  return translator(market)(pageMeta(page, market).title, { prices: formatPrices(titlePrices(firstPrice), market) });
 }

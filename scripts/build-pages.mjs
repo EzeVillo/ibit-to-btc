@@ -6,6 +6,8 @@ import { ratesEndpoint } from '../src/rates-endpoint.ts';
 import { faqEntries, staticPageMarkup } from '../src/content.ts';
 import { PAGES, pageMeta, pagePath } from '../src/page.ts';
 import { pageTitle } from '../src/page-title.ts';
+import { TITLE_PRICE_FILE, TITLE_PRICES } from '../shared/title-price.ts';
+import { currentTitlePrice } from './title-price.mjs';
 import analytics from '../src/analytics-config.json' with { type: 'json' };
 
 const escape = text => text.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -73,7 +75,7 @@ export function notFoundPage(template) {
 }
 
 /** Generate every page in both root-hosted markets and their Cloudflare headers from a fresh Vite build. */
-export async function buildPages({ distDirectory, siteUrl, production, gatewayUrl }) {
+export async function buildPages({ distDirectory, siteUrl, production, gatewayUrl, titlePrice = TITLE_PRICES[0] }) {
   const dist = resolve(distDirectory);
   let origin;
   if (siteUrl) {
@@ -96,9 +98,7 @@ export async function buildPages({ distDirectory, siteUrl, production, gatewayUr
     const url = pagePath(pageName, market);
     const globalPath = pagePath(pageName, 'global');
     const meta = pageMeta(pageName, market);
-    const title = escape(pageTitle(pageName, market));
-    // Link previews do not run the page, so theirs cannot name prices that Bitcoin may have passed.
-    const socialTitle = pageName === 'target' ? escape(plain(messages[meta.heading][lang])) : title;
+    const title = escape(pageTitle(pageName, market, titlePrice));
     const description = escape(messages[meta.description][lang]);
     const socialImage = market === 'ar' ? 'og-ibit-ar.png' : 'og-ibit.png';
     const socialImageAlt = market === 'ar' ? 'CEDEAR · IBIT ↔ BTC · sats · ARS · USD' : 'IBIT ↔ BTC · sats · USD';
@@ -115,7 +115,7 @@ export async function buildPages({ distDirectory, siteUrl, production, gatewayUr
     <meta property="og:site_name" content="IBIT to BTC" />
     <meta property="og:locale" content="${market === 'ar' ? 'es_AR' : 'en_US'}" />
     <meta property="og:url" content="${origin}${url}" />
-    <meta property="og:title" content="${socialTitle}" />
+    <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:image" content="${origin}/${socialImage}" />
     <meta property="og:image:type" content="image/png" />
@@ -123,7 +123,7 @@ export async function buildPages({ distDirectory, siteUrl, production, gatewayUr
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="${socialImageAlt}" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${socialTitle}" />
+    <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="${origin}/${socialImage}" />
     <meta name="twitter:image:alt" content="${socialImageAlt}" />
@@ -139,6 +139,7 @@ export async function buildPages({ distDirectory, siteUrl, production, gatewayUr
     await writeFile(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pageUrls.map(path => `<url><loc>${origin}${path}</loc></url>`).join('')}</urlset>\n`);
     await writeFile(join(dist, '_redirects'), `${canonicalRedirects.join('\n')}\n`);
   }
+  await writeFile(join(dist, TITLE_PRICE_FILE), `${JSON.stringify({ price: titlePrice })}\n`);
   // Served by not_found_handling "404-page" in wrangler.jsonc.
   await writeFile(join(dist, '404.html'), notFoundPage(template));
   await writeFile(join(dist, 'robots.txt'), isPreview ? 'User-agent: *\nDisallow: /\n'
@@ -154,10 +155,13 @@ export async function buildPages({ distDirectory, siteUrl, production, gatewayUr
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const env = loadEnv('production', process.cwd(), '');
+  const production = process.argv.includes('--production');
   await buildPages({
     distDirectory: fileURLToPath(new URL('../dist/', import.meta.url)),
     siteUrl: env.SITE_URL,
-    production: process.argv.includes('--production'),
+    production,
     gatewayUrl: env.VITE_RATES_API_URL,
+    // Only what is published depends on the current price.
+    titlePrice: production ? await currentTitlePrice({ siteUrl: env.SITE_URL, gatewayUrl: env.VITE_RATES_API_URL }) : undefined,
   });
 }

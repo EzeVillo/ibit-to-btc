@@ -111,6 +111,19 @@ Para actualizar el ratio:
    el push solo publica el frontend y el ratio lo escribe el Worker de actualización.
    El valor nuevo aparece en el siguiente ciclo del cron.
 
+## Título de precio objetivo
+
+El título de la página de precio objetivo nombra un precio de Bitcoin hasta que Bitcoin lo
+supera en un 10 %; después pasa al siguiente de `shared/title-price.ts` y no vuelve atrás.
+El build de producción lee la cotización y el precio publicado en `/title-price.json`, y
+escribe el título en el HTML. Si una de las dos lecturas falla, avisa y publica igual.
+
+De lunes a viernes a las 19:15, después de iniciar el control del ratio, `ibit-checks`
+compara el precio publicado con el que corresponde. Si cambió, inicia «Publicar IBIT en
+Cloudflare» sobre `main`, con el mismo `GITHUB_ACTIONS_TOKEN`. Si esa publicación falla, lo
+vuelve a intentar en el control siguiente. La primera vez hay que publicar el Worker con
+`deploy_checks` activado.
+
 ## Aviso cuando fallan las cotizaciones
 
 El Worker `ibit-checks` también lee el gateway cada 15 minutos, cinco después de cada

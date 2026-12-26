@@ -67,11 +67,9 @@ describe('deployment at the application root', () => {
       const meta = name => document.querySelector(`meta[property="${name}"], meta[name="${name}"]`)?.content;
       expect(meta('og:url')).toBe(`https://ibit.ezevillo.com${path}`);
       expect(meta('og:locale')).toBe(locale);
-      const isTarget = html === target || html === targetAr;
-      if (isTarget) expect(document.title).toMatch(locale === 'es_AR' ? 'USD 100.000, 200.000 o 1 millón' : '$100K, $200K or $1 Million');
-      expect(meta('og:title')).toBe(isTarget ? document.querySelector('h1').textContent : document.title);
+      expect(meta('og:title')).toBe(document.title);
       expect(meta('og:description')).toBe(meta('description'));
-      expect(meta('twitter:title')).toBe(meta('og:title'));
+      expect(meta('twitter:title')).toBe(document.title);
       expect(meta('twitter:description')).toBe(meta('description'));
       const imageName = locale === 'es_AR' ? 'og-ibit-ar.png' : 'og-ibit.png';
       expect(meta('og:image')).toBe(`https://ibit.ezevillo.com/${imageName}`);
@@ -117,6 +115,16 @@ describe('deployment at the application root', () => {
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain("script-src 'self' https://cloud.umami.is;");
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain('https://gateway.umami.is;');
     expect((await readFile(join(distDirectory, '_headers'), 'utf8')).match(/^\/\*$/gm)).toHaveLength(1);
+  });
+  it.each([
+    [undefined, 100_000, '$100K, $200K or $1 Million', 'USD 100.000, 200.000 o 1 millón'],
+    [150_000, 150_000, '$150K, $200K or $1 Million', 'USD 150.000, 200.000 o 1 millón'],
+  ])('writes the price-target titles and the price they start with (%s)', async (titlePrice, published, global, ar) => {
+    const distDirectory = await fixture();
+    await buildPages({ distDirectory, siteUrl: 'https://ibit.ezevillo.com', production: true, gatewayUrl: 'https://rates.workers.dev/api/rates', titlePrice });
+    expect(await readFile(join(distDirectory, 'price-target', 'index.html'), 'utf8')).toContain(`<title>IBIT Price if Bitcoin Hits ${global}</title>`);
+    expect(await readFile(join(distDirectory, 'ar', 'precio-objetivo', 'index.html'), 'utf8')).toContain(`<title>Precio del CEDEAR de IBIT si Bitcoin llega a ${ar}</title>`);
+    expect(JSON.parse(await readFile(join(distDirectory, 'title-price.json'), 'utf8'))).toEqual({ price: published });
   });
   it('prevents previews from being indexed, including static assets', async () => {
     const distDirectory = await fixture();

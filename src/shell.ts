@@ -7,12 +7,14 @@ import type { Page } from './page';
 
 export function headerMarkup(market: Market, page: Page): string {
   const t = translator(market);
+  const preference = document.documentElement.dataset.themePreference ?? 'system';
+  const themes = (['system', 'light', 'dark'] as const).map(theme => `<option value="${theme}" ${theme === preference ? 'selected' : ''}>${t(theme)}</option>`).join('');
   return `<header class="site-header">
     <a class="brand" href="${pagePath('converter', market)}" aria-label="${t('home')}"><span class="brand-mark">${icon('exchange')}</span><span>IBIT<span class="brand-to"> to </span>BTC</span></a>
     ${navMarkup(market, page)}
     <div class="header-actions">
       <label class="version-picker" for="version-select"><span class="sr-only">${t('version')}</span><select id="version-select"><option value="global" ${market === 'global' ? 'selected' : ''}>${t('versionGlobal')}</option><option value="ar" ${market === 'ar' ? 'selected' : ''}>${t('versionAr')}</option></select></label>
-      <label class="theme-picker" for="theme-select"><span class="theme-label">${t('theme')}</span><select id="theme-select" aria-label="${t('themeLabel')}"><option value="system">${t('system')}</option><option value="light">${t('light')}</option><option value="dark">${t('dark')}</option></select></label>
+      <label class="theme-picker" for="theme-select"><span class="theme-label">${t('theme')}</span><select id="theme-select" aria-label="${t('themeLabel')}">${themes}</select></label>
     </div>
   </header>`;
 }

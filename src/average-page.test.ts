@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Holding, HoldingType } from './average-cost';
 import { holdingsCsv } from './average-cost-ui';
@@ -52,10 +53,21 @@ beforeEach(() => {
 afterEach(() => {
   for (const [target, [type, listener, options]] of listeners) target.removeEventListener(type, listener, options);
   delete window.ibitBeforeSend;
+  delete document.documentElement.dataset.theme; delete document.documentElement.dataset.themePreference;
   vi.clearAllTimers(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals();
 });
 
 describe('average-cost page', () => {
+  it('shows the saved theme although the page renders after theme.js runs', async () => {
+    localStorage.setItem('ibit-to-btc-theme', 'dark');
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn() }));
+    document.head.innerHTML = '<meta name="color-scheme" content=""><meta name="theme-color" content="">';
+    new Function(readFileSync('public/theme.js', 'utf8'))();
+    await boot();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(byId<HTMLSelectElement>('theme-select').value).toBe('dark');
+  });
+
   it('starts with one CEDEAR and calculates from its price alone', async () => {
     await boot();
     expect(document.title).toContain('Tu precio promedio de Bitcoin');

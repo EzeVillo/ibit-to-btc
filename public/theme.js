@@ -17,6 +17,8 @@
   function applyTheme() {
     const theme = preference === 'system' ? (systemTheme.matches ? 'dark' : 'light') : preference;
     document.documentElement.dataset.theme = theme;
+    // The page module may render the selector after DOMContentLoaded and reads the preference from here.
+    document.documentElement.dataset.themePreference = preference;
     document.querySelector('meta[name="color-scheme"]').content = theme;
     document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#0f1624' : '#173cd5';
     const select = document.querySelector('#theme-select');

@@ -919,6 +919,22 @@
     "es": "Total pagado USD",
     "en": "Total paid USD"
   },
+  "csvBtc": {
+    "es": "Bitcoin (BTC)",
+    "en": "Bitcoin (BTC)"
+  },
+  "csvCostPerBtc": {
+    "es": "Precio por BTC USD",
+    "en": "Price per BTC USD"
+  },
+  "csvTotal": {
+    "es": "Total",
+    "en": "Total"
+  },
+  "csvTotalOmitted": {
+    "es": "Total (sin sumar: {count})",
+    "en": "Total (not included: {count})"
+  },
   "holdingGroup": {
     "es": "Compra {number}",
     "en": "Purchase {number}"

@@ -272,7 +272,7 @@ describe('saved purchases', () => {
 
   it('exports the calculated number and one decimal separator for every column', () => {
     const row = (type: HoldingType, quantity: string, price: string, paid: string): Holding => ({ type, name: '', quantity, price, paid });
-    const cells = (holding: Holding, market: Market) => holdingsCsv([holding], market).split('\r\n')[1].replaceAll('"', '').split(market === 'ar' ? ';' : ',').slice(2);
+    const cells = (holding: Holding, market: Market) => holdingsCsv([holding], market, null).split('\r\n')[1].replaceAll('"', '').split(market === 'ar' ? ';' : ',').slice(2, 5);
     expect(cells(row('btc', '0.015', '', '930'), 'ar')).toEqual(['0,015', '62000,00', '930']);
     expect(cells(row('btc', '', '60000', '500'), 'ar')).toEqual(['0,00833333', '60000', '500']);
     expect(cells(row('sats', '500000', '71000', ''), 'ar')).toEqual(['500000', '71000', '355,00']);
@@ -284,10 +284,41 @@ describe('saved purchases', () => {
     expect(cells(row('btc', '0.00000001', '1', ''), 'ar')).toEqual(['0,00000001', '1', '']);
   });
 
+  it('ends the export with the same average the page shows', async () => {
+    await boot();
+    fill(0, 'cedear', '100', '5,04'); click('holding-add'); fill(1, 'btc', '0.01', '60000');
+    const lines = (list: Holding[], rates: Parameters<typeof holdingsCsv>[2] = fixture().ar!) => holdingsCsv(list, 'ar', rates).trimEnd().split('\r\n').map(line => line.replaceAll('"', '').split(';'));
+    expect(lines(saved()!)).toEqual([
+      ['Nombre', 'Tipo', 'Cantidad', 'Precio promedio USD', 'Total pagado USD', 'Bitcoin (BTC)', 'Precio por BTC USD'],
+      ['', 'CEDEAR', '100', '5,04', '504,00', '0,0056', '90000,00'],
+      ['', 'BTC', '0,01', '60000', '600,00', '0,01', '60000,00'],
+      ['Total', '', '', '', '1104,00', '0,0156', '70769,23'],
+    ]);
+    expect(cost()).toBe('70.769,23');
+    // Without the report the CEDEAR cannot be added, and the total says so.
+    expect(lines(saved()!, null).at(-1)).toEqual(['Total (sin sumar: 1)', '', '', '', '600,00', '0,01', '60000,00']);
+    // A price alone has an average but no amounts; an unfinished purchase has neither.
+    const only = { type: 'btc' as const, name: '', quantity: '', price: '60000', paid: '' };
+    expect(lines([only]).at(-1)).toEqual(['Total', '', '', '', '', '', '60000,00']);
+    expect(lines([{ ...only, price: '', quantity: '1' }])).toHaveLength(2);
+  });
+
+  it('downloads the list with the loaded report', async () => {
+    await boot();
+    fill(0, 'cedear', '100', '5,04');
+    let file: Blob | undefined;
+    vi.stubGlobal('URL', { createObjectURL: (blob: Blob) => { file = blob; return 'blob:x'; }, revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    click('holdings-export');
+    vi.useRealTimers();
+    const text = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsText(file!); });
+    expect(text).toContain('"Total";"";"";"";"504,00";"0,0056";"90000,00"');
+  });
+
   it('escapes names and uses the column delimiter each spreadsheet expects', () => {
     const list: Holding[] = [{ type: 'cedear', name: 'Mi "broker"; viejo', quantity: '100', price: '5,04', paid: '' }];
-    expect(holdingsCsv(list, 'ar')).toBe('"Nombre";"Tipo";"Cantidad";"Precio promedio USD";"Total pagado USD"\r\n"Mi ""broker""; viejo";"CEDEAR";"100";"5,04";"504,00"\r\n');
-    expect(holdingsCsv([{ ...list[0], type: 'ibit', price: '', paid: '4368.50' }], 'global')).toContain('"IBIT","100","43.69","4368.50"');
+    expect(holdingsCsv(list, 'ar', null).split('\r\n')[1]).toBe('"Mi ""broker""; viejo";"CEDEAR";"100";"5,04";"504,00";"";""');
+    expect(holdingsCsv([{ ...list[0], type: 'ibit', price: '', paid: '4368.50' }], 'global', null)).toContain('"IBIT","100","43.69","4368.50"');
   });
 });
 

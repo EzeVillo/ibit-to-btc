@@ -1,3 +1,4 @@
+import type Decimal from 'decimal.js';
 import { calculateAverageCost, COST_DECIMAL_PLACES, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
 import type { AverageCostView, Holding, HoldingNumber, HoldingType, HoldingView } from './average-cost';
 import { AMOUNT_DECIMAL_PLACES, formatAmount, getAmountInputRules, inputDecimalPlaces } from './conversion';
@@ -43,26 +44,37 @@ function adaptNumber(value: string, rules: NumericInputRules): string {
   return numericInputError(adapted, rules, true) ? '' : adapted;
 }
 
-/** Numbers use the decimal separator of the version, also for BTC: an Argentine spreadsheet reads 0.015 as 15. */
-export function holdingsCsv(holdings: Holding[], market: Market): string {
+/**
+ * One row per purchase and a last one with the average that the page shows.
+ * Numbers use the decimal separator of the version, also for BTC: an Argentine spreadsheet reads 0.015 as 15.
+ */
+export function holdingsCsv(holdings: Holding[], market: Market, rates: AnyRates | null): string {
   const t = translator(market);
-  const { rows } = calculateAverageCost(holdings, null, market);
-  const number = (value: string) => value.replace('.', decimalSeparator(market));
-  const numberCell = (holding: Holding, { calculated }: HoldingView, field: HoldingNumber) => {
-    if (calculated?.field !== field) return number(holding[field]);
-    const quantityPlaces = holding.type === 'cedear' ? AMOUNT_DECIMAL_PLACES : inputDecimalPlaces(holding.type, market);
-    const rounded = calculated.value.toDecimalPlaces(field === 'quantity' ? quantityPlaces : COST_DECIMAL_PLACES);
-    // A value too small for the format is left out instead of being exported as zero.
-    if (rounded.isZero()) return '';
-    return number(field === 'quantity' ? rounded.toFixed() : rounded.toFixed(COST_DECIMAL_PLACES));
+  const view = calculateAverageCost(holdings, rates, market);
+  const localized = (value: string) => value.replace('.', decimalSeparator(market));
+  // A missing value, or one too small for the format, is left out instead of being exported as zero.
+  const rounded = (value: Decimal | null, places: number, fixed = false) => {
+    const result = value?.toDecimalPlaces(places);
+    return !result || result.isZero() ? '' : localized(fixed ? result.toFixed(places) : result.toFixed());
   };
+  const usd = (value: Decimal | null) => rounded(value, COST_DECIMAL_PLACES, true);
+  const btc = (value: Decimal | null) => rounded(value, inputDecimalPlaces('btc', market));
+  const numberCell = (holding: Holding, { calculated }: HoldingView, field: HoldingNumber) => {
+    if (calculated?.field !== field) return localized(holding[field]);
+    if (field !== 'quantity') return usd(calculated.value);
+    return rounded(calculated.value, holding.type === 'cedear' ? AMOUNT_DECIMAL_PLACES : inputDecimalPlaces(holding.type, market));
+  };
+  const header = [t('csvName'), t('holdingType'), t('holdingQuantity'), t('csvPrice'), t('csvPaid'), t('csvBtc'), t('csvCostPerBtc')];
+  const purchases = holdings.map((holding, index) => {
+    const row = view.rows[index];
+    return [holding.name, holding.type.toUpperCase(), ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, row, field)), btc(row.btc), usd(row.costPerBtc)];
+  });
+  const totalName = view.omitted ? t('csvTotalOmitted', { count: view.omitted }) : t('csvTotal');
+  const total = view.costPerBtc ? [[totalName, '', '', '', usd(view.paid), btc(view.btc), usd(view.costPerBtc)]] : [];
   // Spreadsheets using a decimal comma expect semicolons between columns.
   const delimiter = market === 'ar' ? ';' : ',';
   const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
-  const header = [t('csvName'), t('holdingType'), t('holdingQuantity'), t('csvPrice'), t('csvPaid')];
-  return [header, ...holdings.map((holding, index) => [holding.name, holding.type.toUpperCase(),
-    ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, rows[index], field))])]
-    .map(cells => cells.map(cell).join(delimiter)).join('\r\n') + '\r\n';
+  return [header, ...purchases, ...total].map(cells => cells.map(cell).join(delimiter)).join('\r\n') + '\r\n';
 }
 
 type FormattedValue = ReturnType<typeof formatAmount>;
@@ -271,7 +283,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
   undoButton.addEventListener('click', () => undo?.());
   element('holdings-export').addEventListener('click', () => {
     // The byte order mark lets spreadsheets read accents correctly.
-    const url = URL.createObjectURL(new Blob([`\uFEFF${holdingsCsv(holdings(), market)}`], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob([`\uFEFF${holdingsCsv(holdings(), market, rates)}`], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url; link.download = t('csvFilename'); link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);

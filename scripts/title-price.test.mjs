@@ -12,10 +12,11 @@ function setup({ published = () => Response.json({ price: 100_000 }), ibit = '28
     : ibit ? Response.json({ ...global, ibitUsd: { ...global.ibitUsd, price: ibit } }) : new Response(null, { status: 503 })));
 }
 
-it('follows Bitcoin and never goes back from the published price', async () => {
+it('follows Bitcoin from the published price, up and down', async () => {
   setup(); expect(await currentTitlePrice(options)).toBe(100_000);
   setup({ ibit: '67.2' }); expect(await currentTitlePrice(options)).toBe(150_000);
-  setup({ published: () => Response.json({ price: 200_000 }) }); expect(await currentTitlePrice(options)).toBe(200_000);
+  setup({ published: () => Response.json({ price: 150_000 }), ibit: '56' }); expect(await currentTitlePrice(options)).toBe(150_000);
+  setup({ published: () => Response.json({ price: 200_000 }) }); expect(await currentTitlePrice(options)).toBe(100_000);
   expect(console.warn).not.toHaveBeenCalled();
 });
 

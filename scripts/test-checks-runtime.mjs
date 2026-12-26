@@ -44,5 +44,7 @@ try {
   assert.deepEqual(await run('15 22 * * MON-FRI'), [...daily, 'POST deploy-cloudflare.yml/dispatches'], 'Bitcoin at USD 120,000 moves the title.');
   publishedPrice = 150_000;
   assert.deepEqual(await run('15 22 * * MON-FRI'), daily, 'A title already updated is not published again.');
+  ibitPrice = '28';
+  assert.deepEqual(await run('15 22 * * MON-FRI'), [...daily, 'POST deploy-cloudflare.yml/dispatches'], 'Bitcoin back at USD 50,000 moves the title back.');
   console.log('Check Worker runtime verified: gateway binding, two failed cycles, both schedules, and the title update.');
 } finally { await runtime.dispose(); }

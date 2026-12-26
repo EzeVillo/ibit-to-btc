@@ -48,7 +48,7 @@ export async function startRatioCheck(token: string | undefined) {
 }
 
 /**
- * Publishes main again when Bitcoin has passed the first price of the published price-target title: the build
+ * Publishes main again when the published price-target title no longer suits the Bitcoin price: the build
  * writes the new one. It runs once a day, so a failed deployment is not repeated every few minutes.
  */
 export async function updateTitlePrice(env: Env) {

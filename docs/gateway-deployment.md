@@ -114,7 +114,9 @@ Para actualizar el ratio:
 ## Título de precio objetivo
 
 El título de la página de precio objetivo nombra un precio de Bitcoin hasta que Bitcoin lo
-supera en un 10 %; después pasa al siguiente de `shared/title-price.ts` y no vuelve atrás.
+supera en un 10 %; después pasa al siguiente de `shared/title-price.ts`. Si Bitcoin cae un 10 %
+por debajo de un precio anterior, vuelve a nombrarlo. Entre los dos límites no cambia, para no
+publicar varias veces cuando Bitcoin sube y baja alrededor de un precio.
 El build de producción lee la cotización y el precio publicado en `/title-price.json`, y
 escribe el título en el HTML. Si una de las dos lecturas falla, avisa y publica igual.
 

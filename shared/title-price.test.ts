@@ -9,8 +9,10 @@ describe('first price of the price-target title', () => {
   it.each([[49_300, 100_000], [109_900, 100_000], [110_100, 150_000], [165_100, 200_000], [220_100, 500_000], [550_100, 1_000_000], [2_000_000, 1_000_000]])('with Bitcoin at %s it is %s', (bitcoin, price) => {
     expect(nextTitlePrice(ratesAt(bitcoin), 100_000)).toBe(price);
   });
-  it('never goes back and stays the same without a Bitcoin price', () => {
-    expect(nextTitlePrice(ratesAt(90_000), 150_000)).toBe(150_000);
+  it.each([[105_000, 150_000, 150_000], [90_100, 150_000, 150_000], [89_900, 150_000, 100_000], [50_000, 150_000, 100_000], [170_000, 500_000, 200_000], [50_000, 1_000_000, 100_000]])('when Bitcoin falls to %s it goes from %s to %s', (bitcoin, published, price) => {
+    expect(nextTitlePrice(ratesAt(bitcoin), published)).toBe(price);
+  });
+  it('stays the same without a Bitcoin price', () => {
     expect(nextTitlePrice({ ...ratesAt(300_000), ibitUsd: null }, 150_000)).toBe(150_000);
   });
   it('reads the published price and rejects anything else', async () => {

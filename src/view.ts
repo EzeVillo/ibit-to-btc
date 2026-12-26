@@ -36,10 +36,16 @@ export function methodologyMarkup(market: Market): string {
   </div>`;
 }
 
+function priceSourcesMarkup(market: Market): string {
+  const t = translator(market);
+  return `<p><a href="${GLOBAL_SOURCES.quotes}" target="_blank" rel="noopener noreferrer">${t('bitcoinPriceLink')}</a></p>${market === 'ar' ? `<p><a href="https://data912.com/" target="_blank" rel="noopener noreferrer">${t('cedearPriceLink')}</a></p>` : ''}`;
+}
+
 export function averageMethodologyMarkup(market: Market): string {
   const t = translator(market);
   return `<div class="methodology-content">
     <div class="method-item"><h2>${t('averageMethodTitle')}</h2><p>${t('averageMethod')}</p><p>${t('averageMethodUsd')}</p></div>
+    <div class="method-item"><h2>${t('gainMethodTitle')}</h2><p>${t(market === 'ar' ? 'gainMethodAr' : 'gainMethodGlobal')}</p>${priceSourcesMarkup(market)}</div>
     <div class="method-item"><h2>${t('btcMethodTitle')}</h2><p id="btc-method">${t('btcMethod')}</p><p>${t(market === 'ar' ? 'costFeesAr' : 'costFeesGlobal')}</p><a href="${SOURCES.fund}" target="_blank" rel="noopener noreferrer">${t('isharesLink')}</a></div>
     ${cedearMethodMarkup(market)}
     <div class="method-item"><h2>${t('averageReferenceTitle')}</h2><p>${t(market === 'ar' ? 'costReferenceAr' : 'costReferenceGlobal')}</p></div>

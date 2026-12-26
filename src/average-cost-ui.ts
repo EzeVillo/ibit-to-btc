@@ -9,8 +9,10 @@ import { decimalSeparator } from './market';
 import type { Market } from './market';
 import { bindNumericInput, numericInputError } from './numeric-input';
 import type { NumericInputRules } from './numeric-input';
+import { NO_PRICES } from './market-prices';
+import type { MarketPrices } from './market-prices';
 import type { AnyRates } from './rates';
-import { reportDateLabel } from './rates-feedback';
+import { reportDateLabel, timestampLabel } from './rates-feedback';
 import { createTransientFeedback } from './transient-feedback';
 
 const ANNOUNCEMENT_DELAY_MS = 450;
@@ -20,7 +22,8 @@ export function averageCostMarkup(market: Market): string {
   return `<div class="average-cost">
     <section class="holdings-panel" aria-labelledby="holdings-title">
       <div class="average-cost-title-row"><h2 id="holdings-title">${t('holdingsTitle')}</h2><button id="holdings-clear" class="text-button" type="button">${t('holdingsClear')}</button></div>
-      <p class="cost-help">${t(market === 'ar' ? 'holdingsHelpAr' : 'holdingsHelpGlobal')}</p>
+      <p class="cost-help">${t(market === 'ar' ? 'holdingsHelpAr' : 'holdingsHelpGlobal')}</p>${market === 'ar' ? `
+      <p class="cost-help">${t('holdingsDollars')}</p>` : ''}
       <div id="holdings"></div>
       <div class="undo-notice"><span id="holdings-undo-text" role="status"></span><button id="holdings-undo" class="link-button" type="button" hidden>${t('undo')}</button></div>
       <button id="holding-add" class="add-holding" type="button">${icon('plus')}<span>${t('holdingAdd')}</span></button>
@@ -31,11 +34,20 @@ export function averageCostMarkup(market: Market): string {
       <div class="average-cost-value"><span id="cost-approximation" class="approximation" aria-label="${t('approximately')}" hidden>≈</span><output id="cost-per-btc">—</output></div>
       <p class="cost-result-unit">${t('costResultUnit', { currency: 'USD' })}</p>
       <dl id="cost-totals" class="cost-totals" hidden><div><dt>${t('totalBtc')}</dt><dd id="total-btc"></dd></div><div><dt>${t('totalPaid')}</dt><dd id="total-paid"></dd></div></dl>
+      <div id="gain" class="gain" hidden>
+        <dl class="cost-totals"><div id="value-row"><dt>${t('valueToday')}</dt><dd id="value-today"></dd></div><div class="gain-row"><dt id="gain-label"></dt><dd id="gain-value"></dd></div></dl>
+        <p id="gain-note" class="cost-help"></p>
+      </div>
       <p id="cost-omitted" class="cost-omitted" hidden></p>
       <p id="cost-result-note" class="cost-help"></p>
       <div id="cost-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     </section>
   </div>`;
+}
+
+/** The day in the visitor's own time zone, as YYYY-MM-DD: the exported values are only valid that day. */
+function localDate(date: Date): string {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
 }
 
 /** Keep a typed number when it also fits the new format; only its separator may change. */
@@ -48,9 +60,9 @@ function adaptNumber(value: string, rules: NumericInputRules): string {
  * One row per purchase and a last one with the average that the page shows.
  * Numbers use the decimal separator of the version, also for BTC: an Argentine spreadsheet reads 0.015 as 15.
  */
-export function holdingsCsv(holdings: Holding[], market: Market, rates: AnyRates | null): string {
+export function holdingsCsv(holdings: Holding[], market: Market, rates: AnyRates | null, prices: MarketPrices = NO_PRICES): string {
   const t = translator(market);
-  const view = calculateAverageCost(holdings, rates, market);
+  const view = calculateAverageCost(holdings, rates, market, prices);
   const localized = (value: string) => value.replace('.', decimalSeparator(market));
   // A missing value, or one too small for the format, is left out instead of being exported as zero.
   const rounded = (value: Decimal | null, places: number, fixed = false) => {
@@ -59,22 +71,39 @@ export function holdingsCsv(holdings: Holding[], market: Market, rates: AnyRates
   };
   const usd = (value: Decimal | null) => rounded(value, COST_DECIMAL_PLACES, true);
   const btc = (value: Decimal | null) => rounded(value, inputDecimalPlaces('btc', market));
+  // Unlike the other numbers, no change is a result and not a missing value.
+  const signed = (value: Decimal | null | undefined) => {
+    if (!value) return '';
+    const result = value.toDecimalPlaces(COST_DECIMAL_PLACES);
+    return localized((result.isZero() ? result.abs() : result).toFixed(COST_DECIMAL_PLACES));
+  };
+  const today = ({ value, paid, change }: Pick<HoldingView, 'value' | 'paid' | 'change'>) => [usd(value), signed(paid && value?.minus(paid)), signed(change?.mul(100))];
   const numberCell = (holding: Holding, { calculated }: HoldingView, field: HoldingNumber) => {
     if (calculated?.field !== field) return localized(holding[field]);
     if (field !== 'quantity') return usd(calculated.value);
     return rounded(calculated.value, holding.type === 'cedear' ? AMOUNT_DECIMAL_PLACES : inputDecimalPlaces(holding.type, market));
   };
-  const header = [t('csvName'), t('holdingType'), t('holdingQuantity'), t('csvPrice'), t('csvPaid'), t('csvBtc'), t('csvCostPerBtc')];
+  const header = [t('csvName'), t('holdingType'), t('holdingQuantity'), t('csvPrice'), t('csvPaid'), t('csvBtc'), t('csvCostPerBtc'), t('csvValue'), t('csvGain'), t('csvGainPercent')];
   const purchases = holdings.map((holding, index) => {
     const row = view.rows[index];
-    return [holding.name, holding.type.toUpperCase(), ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, row, field)), btc(row.btc), usd(row.costPerBtc)];
+    return [holding.name, holding.type.toUpperCase(), ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, row, field)), btc(row.btc), usd(row.costPerBtc), ...today(row)];
   });
   const totalName = view.omitted ? t('csvTotalOmitted', { count: view.omitted }) : t('csvTotal');
-  const total = view.costPerBtc ? [[totalName, '', '', '', usd(view.paid), btc(view.btc), usd(view.costPerBtc)]] : [];
+  const total = view.costPerBtc ? [[totalName, '', '', '', usd(view.paid), btc(view.btc), usd(view.costPerBtc), ...today(view)]] : [];
   // Spreadsheets using a decimal comma expect semicolons between columns.
   const delimiter = market === 'ar' ? ';' : ',';
   const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
   return [header, ...purchases, ...total].map(cells => cells.map(cell).join(delimiter)).join('\r\n') + '\r\n';
+}
+
+/** "+12,5 %" with an explicit sign, so that gains and losses do not depend on color. */
+export function formatChange(change: Decimal, market: Market): string {
+  const { text } = formatCost(change.abs().mul(100), market);
+  return `${signOf(change, text)}${text}${market === 'ar' ? '\u00a0' : ''}%`;
+}
+
+function signOf(value: Decimal, text: string): string {
+  return value.isZero() || text.startsWith('<') ? '' : value.isNegative() ? '−' : '+';
 }
 
 type FormattedValue = ReturnType<typeof formatAmount>;
@@ -93,6 +122,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
   let rows: Row[] = [];
   let nextId = 1;
   let rates: AnyRates | null = null;
+  let prices = NO_PRICES;
   let undo: (() => void) | null = null;
   let edited = false;
   let announcementTimer: ReturnType<typeof setTimeout> | undefined;
@@ -198,9 +228,39 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
     if (view.status === 'missingQuantity' && !only) return t('holdingMissingQuantity');
     if (!view.costPerBtc) return t('costWait');
     const cost = formatCost(view.costPerBtc, market);
-    if (!view.btc) return approximately(t('holdingCost', { cost: cost.text }), cost);
+    const change = view.change && formatChange(view.change, market);
+    if (!view.btc) return approximately(t('holdingCost', { cost: cost.text }), cost) + (change ? ` · ${t('holdingChange', { change })}` : '');
     const btc = formatAmount(view.btc, 'btc', market);
-    return approximately(t('holdingResult', { btc: btc.text, cost: cost.text }), btc, cost);
+    const today = view.value && change ? ` · ${t('holdingToday', { value: formatCost(view.value, market).text, change })}` : '';
+    return approximately(t('holdingResult', { btc: btc.text, cost: cost.text }), btc, cost) + today;
+  }
+
+  /** Shows today's value and the difference with what was paid; returns the text to announce. */
+  function renderGain(view: AverageCostView): string {
+    element('gain').hidden = !view.change;
+    if (!view.change) return '';
+    const change = formatChange(view.change, market);
+    const label = t(view.change.isNegative() ? 'loss' : 'gain');
+    let text = change;
+    element('value-row').hidden = !view.value;
+    if (view.value && view.paid) {
+      const value = formatCost(view.value, market);
+      const gain = view.value.minus(view.paid);
+      const amount = formatCost(gain.abs(), market).text;
+      element('value-today').textContent = approximately(`USD ${value.text}`, value);
+      text = `${signOf(gain, amount)}USD ${amount} (${change})`;
+    }
+    element('gain-label').textContent = label;
+    element('gain-value').textContent = text;
+    element('gain-value').className = view.change.isNegative() ? 'loss-value' : 'gain-value';
+    const used = holdings().filter((_holding, index) => view.rows[index].change);
+    const priceNote = (key: 'gainBitcoinPrice' | 'gainCedearPrice', price: MarketPrices['bitcoin']) => price ? [t(key, { price: formatCost(price.usd, market).text, date: timestampLabel(price.at, market) })] : [];
+    element('gain-note').textContent = [
+      ...used.some(({ type }) => type !== 'cedear') ? priceNote('gainBitcoinPrice', prices.bitcoin) : [],
+      ...used.some(({ type }) => type === 'cedear') ? priceNote('gainCedearPrice', prices.cedear) : [],
+      t('gainExcludes'),
+    ].join(' ');
+    return `${label}: ${text}.`;
   }
 
   function resultNote(view: AverageCostView): string {
@@ -209,7 +269,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
   }
 
   function render(): void {
-    const view = calculateAverageCost(holdings(), rates, market);
+    const view = calculateAverageCost(holdings(), rates, market, prices);
     const filled = view.rows.filter(row => row.status !== 'empty').length;
     rows.forEach((row, index) => row.render(index, view.rows[index], filled === 1));
     addButton.disabled = rows.length >= MAX_HOLDINGS;
@@ -224,12 +284,13 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
       element('total-btc').textContent = approximately(`${btc.text} BTC`, btc);
       element('total-paid').textContent = approximately(`USD ${paid.text}`, paid);
     }
+    const gain = renderGain(view);
     const omitted = view.omitted ? t(view.omitted === 1 ? 'averageOmittedOne' : 'averageOmittedMany', { count: view.omitted }) : '';
     element('cost-omitted').textContent = omitted; element('cost-omitted').hidden = !omitted;
     element('cost-result-note').textContent = resultNote(view);
     clearTimeout(announcementTimer);
     announcementTimer = setTimeout(() => {
-      element('cost-announcement').textContent = cost && edited ? `${t('averageAnnouncement', { value: approximately(cost.text, cost) })} ${omitted}`.trim() : '';
+      element('cost-announcement').textContent = cost && edited ? `${t('averageAnnouncement', { value: approximately(cost.text, cost) })} ${gain} ${omitted}`.trim() : '';
     }, ANNOUNCEMENT_DELAY_MS);
     // Restored purchases and automatic refreshes are not a new use.
     if (edited && view.costPerBtc) events.onCalculate?.();
@@ -283,9 +344,9 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
   undoButton.addEventListener('click', () => undo?.());
   element('holdings-export').addEventListener('click', () => {
     // The byte order mark lets spreadsheets read accents correctly.
-    const url = URL.createObjectURL(new Blob([`\uFEFF${holdingsCsv(holdings(), market, rates)}`], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob([`\uFEFF${holdingsCsv(holdings(), market, rates, prices)}`], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
-    link.href = url; link.download = t('csvFilename'); link.click();
+    link.href = url; link.download = t('csvFilename', { date: localDate(new Date()) }); link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   // Another tab saved its list: show it instead of overwriting it with the next edit here.
@@ -295,5 +356,5 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
   });
 
   replaceRows(loadHoldings(market)); render();
-  return { update(newRates: AnyRates) { rates = newRates; render(); } };
+  return { update(newRates: AnyRates | null, newPrices: MarketPrices) { rates = newRates; prices = newPrices; render(); } };
 }

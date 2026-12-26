@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import Decimal from 'decimal.js';
 import type { Holding, HoldingType } from './average-cost';
 import { holdingsCsv } from './average-cost-ui';
 import { holdingsKey, loadHoldings, MAX_HOLDINGS } from './holdings-storage';
@@ -78,7 +79,7 @@ describe('average-cost page', () => {
     expect(cost()).toBe('—');
     enter(field(0, 'price'), '4,48');
     expect(cost()).toBe('80.000,00');
-    expect(note(0)).toBe('USD 80.000,00 por BTC');
+    expect(note(0)).toContain('USD 80.000,00 por BTC');
     expect(byId('cost-totals').hidden).toBe(true);
     expect(byId('cost-result-note').textContent).toContain('informe de iShares');
   });
@@ -184,10 +185,104 @@ describe('average-cost page', () => {
   });
 
   it('warns about the report but not about quotes this page does not use', async () => {
-    requestRates.mockResolvedValue({ ...fixture().ar, cedearArs: null, cedearUsd: null, refreshFailures: ['holdings'] });
+    vi.setSystemTime('2026-10-08T17:05:00Z');
+    requestRates.mockImplementation(async (market: Market) => market === 'ar'
+      ? { ...fixture().ar, cedearArs: null, cedearUsdCcl: null, refreshFailures: ['holdings', 'cedearArs'] } : fixture().global);
     await boot();
     expect(byId('data-warning').textContent).toContain('informe de iShares');
-    expect(byId('data-warning').textContent).not.toMatch(/ARS|MEP|Data912/);
+    expect(byId('data-warning').textContent).not.toMatch(/ARS|MEP|CCL|Data912|Bitcoin con/);
+  });
+
+  it('counts all dollars equally and says what to do with pesos, only in Argentina', async () => {
+    await boot();
+    expect(document.querySelector('.holdings-panel')!.textContent).toContain('Contamos todos los dólares por igual');
+    await boot('global');
+    expect(document.querySelector('.holdings-panel')!.textContent).not.toMatch(/pesos|equally/);
+  });
+});
+
+describe('gain at today’s prices', () => {
+  // Bitcoin at USD 50000 and the CEDEAR at USD 2.94, 5% above the Bitcoin it represents.
+  const priced = () => {
+    const { ar, global } = fixture();
+    return { ar: { ...ar!, cedearUsd: { ...ar!.cedearUsd!, price: '2.94' } }, global: { ...global!, ibitUsd: { ...global!.ibitUsd!, price: '28' } } };
+  };
+  const gain = () => [byId('gain-label').textContent, byId('gain-value').textContent];
+  beforeEach(() => { requestRates.mockImplementation(async (market: Market) => priced()[market]); });
+
+  it('values each type at its own price and adds them up', async () => {
+    await boot();
+    fill(0, 'cedear', '100', '3,50');
+    expect(note(0)).toBe('0.00560000 BTC a USD 62.500,00 por BTC · hoy vale USD 294,00 (−16,00\u00a0%)');
+    expect(gain()).toEqual(['Pérdida', '−USD 56,00 (−16,00\u00a0%)']);
+    expect(byId('gain-note').textContent).toContain('CEDEAR a USD 2,94 MEP'); expect(byId('gain-note').textContent).not.toContain('Bitcoin a');
+    click('holding-add'); fill(1, 'sats', '1000000', '20000');
+    // 294 + 500 against 350 + 200.
+    expect(byId('value-today').textContent).toBe('USD 794,00');
+    expect(gain()).toEqual(['Ganancia', '+USD 244,00 (+44,36\u00a0%)']);
+    expect(byId('gain-note').textContent).toContain('Bitcoin a USD 50.000,00');
+    expect(byId('gain-value').className).toBe('gain-value');
+    vi.advanceTimersByTime(450);
+    expect(byId('cost-announcement').textContent).toContain('Ganancia: +USD 244,00');
+  });
+
+  it('can gain with a CEDEAR although Bitcoin is below the average price', async () => {
+    await boot();
+    fill(0, 'cedear', '100', '2,90');
+    expect(cost()).toBe('51.785,71');
+    expect(gain()).toEqual(['Ganancia', '+USD 4,00 (+1,38\u00a0%)']);
+  });
+
+  it('shows only the percentage when the price is all there is', async () => {
+    await boot('global');
+    enter(field(0, 'price'), '35');
+    expect(note(0)).toBe('USD 62,500.00 per BTC · −20.00% at today’s price');
+    expect(gain()).toEqual(['Loss', '−20.00%']); expect(byId('value-row').hidden).toBe(true);
+    enter(field(0, 'price'), '28'); expect(gain()).toEqual(['Gain', '0.00%']);
+  });
+
+  it('hides the total instead of showing a false loss when a price is missing', async () => {
+    requestRates.mockImplementation(async (market: Market) => {
+      if (market === 'global') throw new Error('down');
+      return priced().ar;
+    });
+    await boot();
+    fill(0, 'cedear', '100', '3,50');
+    expect(byId('gain').hidden).toBe(false);
+    click('holding-add'); fill(1, 'btc', '0.01', '60000');
+    expect(byId('gain').hidden).toBe(true); expect(cost()).toBe('60.897,44');
+    expect(note(0)).toContain('hoy vale'); expect(note(1)).toBe('0.01000000 BTC a USD 60.000,00 por BTC');
+    expect(byId('data-warning').textContent).toContain('No pudimos obtener el precio de Bitcoin');
+  });
+
+  it('keeps the last Bitcoin price if only its refresh fails', async () => {
+    await boot();
+    fill(0, 'btc', '0.01', '40000');
+    requestRates.mockImplementation(async (market: Market) => {
+      if (market === 'global') throw new Error('down');
+      return priced().ar;
+    });
+    click('refresh'); await vi.advanceTimersByTimeAsync(0);
+    expect(gain()).toEqual(['Ganancia', '+USD 100,00 (+25,00\u00a0%)']);
+  });
+
+  it('does not wait for the Bitcoin price to show the average', async () => {
+    requestRates.mockImplementation((market: Market) => market === 'global' ? new Promise(() => {}) : Promise.resolve(priced().ar));
+    await boot();
+    fill(0, 'cedear', '100', '3,50');
+    expect(cost()).toBe('62.500,00'); expect(byId('gain').hidden).toBe(false);
+  });
+
+  it('warns when a price is missing or could not be refreshed', async () => {
+    vi.setSystemTime('2026-10-08T17:05:00Z');
+    requestRates.mockImplementation(async (market: Market) => market === 'ar' ? { ...priced().ar, cedearUsd: null }
+      : { ...priced().global, refreshFailures: ['ibitUsd'] });
+    await boot();
+    expect(byId('data-warning').textContent).toContain('No hay cotización del CEDEAR en USD MEP');
+    expect(byId('data-warning').textContent).toContain('Usamos USD 50.000,00');
+    requestRates.mockImplementation(async (market: Market) => priced()[market]);
+    click('refresh'); await vi.advanceTimersByTimeAsync(0);
+    expect(byId('data-warning').hidden).toBe(true);
   });
 });
 
@@ -287,37 +382,41 @@ describe('saved purchases', () => {
   it('ends the export with the same average the page shows', async () => {
     await boot();
     fill(0, 'cedear', '100', '5,04'); click('holding-add'); fill(1, 'btc', '0.01', '60000');
-    const lines = (list: Holding[], rates: Parameters<typeof holdingsCsv>[2] = fixture().ar!) => holdingsCsv(list, 'ar', rates).trimEnd().split('\r\n').map(line => line.replaceAll('"', '').split(';'));
+    const price = (usd: string) => ({ usd: new Decimal(usd), at: '2026-10-08T17:00:00Z' });
+    const prices = { bitcoin: price('60000'), cedear: price('2.94') };
+    const lines = (list: Holding[], rates: Parameters<typeof holdingsCsv>[2] = fixture().ar!) => holdingsCsv(list, 'ar', rates, prices).trimEnd().split('\r\n').map(line => line.replaceAll('"', '').split(';'));
     expect(lines(saved()!)).toEqual([
-      ['Nombre', 'Tipo', 'Cantidad', 'Precio promedio USD', 'Total pagado USD', 'Bitcoin (BTC)', 'Precio por BTC USD'],
-      ['', 'CEDEAR', '100', '5,04', '504,00', '0,0056', '90000,00'],
-      ['', 'BTC', '0,01', '60000', '600,00', '0,01', '60000,00'],
-      ['Total', '', '', '', '1104,00', '0,0156', '70769,23'],
+      ['Nombre', 'Tipo', 'Cantidad', 'Precio promedio USD', 'Total pagado USD', 'Bitcoin (BTC)', 'Precio por BTC USD', 'Valor hoy USD', 'Ganancia USD', 'Ganancia %'],
+      ['', 'CEDEAR', '100', '5,04', '504,00', '0,0056', '90000,00', '294,00', '-210,00', '-41,67'],
+      ['', 'BTC', '0,01', '60000', '600,00', '0,01', '60000,00', '600,00', '0,00', '0,00'],
+      ['Total', '', '', '', '1104,00', '0,0156', '70769,23', '894,00', '-210,00', '-19,02'],
     ]);
     expect(cost()).toBe('70.769,23');
     // Without the report the CEDEAR cannot be added, and the total says so.
-    expect(lines(saved()!, null).at(-1)).toEqual(['Total (sin sumar: 1)', '', '', '', '600,00', '0,01', '60000,00']);
+    expect(lines(saved()!, null).at(-1)).toEqual(['Total (sin sumar: 1)', '', '', '', '600,00', '0,01', '60000,00', '600,00', '0,00', '0,00']);
     // A price alone has an average but no amounts; an unfinished purchase has neither.
     const only = { type: 'btc' as const, name: '', quantity: '', price: '60000', paid: '' };
-    expect(lines([only]).at(-1)).toEqual(['Total', '', '', '', '', '', '60000,00']);
+    expect(lines([only]).at(-1)).toEqual(['Total', '', '', '', '', '', '60000,00', '', '', '0,00']);
     expect(lines([{ ...only, price: '', quantity: '1' }])).toHaveLength(2);
   });
 
   it('downloads the list with the loaded report', async () => {
     await boot();
     fill(0, 'cedear', '100', '5,04');
-    let file: Blob | undefined;
+    let file: Blob | undefined; let download = '';
     vi.stubGlobal('URL', { createObjectURL: (blob: Blob) => { file = blob; return 'blob:x'; }, revokeObjectURL: vi.fn() });
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { download = this.download; });
+    vi.setSystemTime(new Date(2026, 9, 8, 23, 30));
     click('holdings-export');
     vi.useRealTimers();
     const text = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsText(file!); });
-    expect(text).toContain('"Total";"";"";"";"504,00";"0,0056";"90000,00"');
+    expect(text).toContain('"Total";"";"";"";"504,00";"0,0056";"90000,00";"5000,00";"4496,00";"892,06"');
+    expect(download).toBe('compras-bitcoin-2026-10-08.csv');
   });
 
   it('escapes names and uses the column delimiter each spreadsheet expects', () => {
     const list: Holding[] = [{ type: 'cedear', name: 'Mi "broker"; viejo', quantity: '100', price: '5,04', paid: '' }];
-    expect(holdingsCsv(list, 'ar', null).split('\r\n')[1]).toBe('"Mi ""broker""; viejo";"CEDEAR";"100";"5,04";"504,00";"";""');
+    expect(holdingsCsv(list, 'ar', null).split('\r\n')[1]).toBe('"Mi ""broker""; viejo";"CEDEAR";"100";"5,04";"504,00";"";"";"";"";""');
     expect(holdingsCsv([{ ...list[0], type: 'ibit', price: '', paid: '4368.50' }], 'global', null)).toContain('"IBIT","100","43.69","4368.50"');
   });
 });

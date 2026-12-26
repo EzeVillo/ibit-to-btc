@@ -11,6 +11,7 @@
   --muted: #596781;
   --line: #dfe5ef;
   --error: #b22e35;
+  --gain: #1b6b3f;
   --hover-border: #9aabd8;
   --focus-ring: #8ca6ff;
   --placeholder: #a5aec1;
@@ -37,6 +38,7 @@
     --muted: #a4b1c8;
     --line: #34435c;
     --error: #ff949a;
+    --gain: #7fd8a4;
     --hover-border: #677da8;
     --focus-ring: #a6baff;
     --placeholder: #8794aa;

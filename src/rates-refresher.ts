@@ -1,5 +1,6 @@
 import type { Market } from './market';
-import type { AnyRates } from './rates';
+import { isGlobalRates } from './rates';
+import type { AnyRates, GlobalRates } from './rates';
 import { requestRates, RatesLoadError } from './rates-client';
 
 const REFRESH_INTERVAL_MS = 15 * 60 * 1000;
@@ -7,6 +8,8 @@ const REFRESH_INTERVAL_MS = 15 * 60 * 1000;
 interface RatesView {
   onStart: () => void;
   onLoaded: (rates: AnyRates) => void;
+  /** For pages that need the Bitcoin price, which only the international data includes; null if it could not load. */
+  onGlobalRates?: (rates: GlobalRates | null) => void;
   onFailed: (error: RatesLoadError) => void;
   onSettled: () => void;
 }
@@ -19,10 +22,14 @@ export function createRatesRefresher(market: Market, view: RatesView) {
   async function refresh(): Promise<void> {
     if (loading) return;
     loading = true; view.onStart();
+    // Requested at the same time, but the page's own data neither waits for it nor fails with it.
+    const separate = view.onGlobalRates && market !== 'global' ? requestRates('global').catch(() => null) : null;
     try {
       const rates = await requestRates(market);
       lastRefresh = Date.now();
       view.onLoaded(rates);
+      const globalRates = separate ? await separate : rates;
+      view.onGlobalRates?.(globalRates && isGlobalRates(globalRates) ? globalRates : null);
     } catch (error) {
       view.onFailed(error instanceof RatesLoadError ? error : new RatesLoadError('backend'));
     } finally { loading = false; view.onSettled(); }

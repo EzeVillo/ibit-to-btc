@@ -125,6 +125,10 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
 .cost-totals div + div { margin-top: 6px; }
 .cost-totals dt { color: var(--muted); }
 .cost-totals dd { margin: 0; font-family: 'IBM Plex Mono', monospace; overflow-wrap: anywhere; }
+.gain .cost-totals { margin-top: 12px; }
+.cost-totals .gain-value { color: var(--gain); font-weight: 600; }
+.cost-totals .loss-value { color: var(--error); font-weight: 600; }
+.cost-totals .gain-row dt { color: var(--ink); font-weight: 600; }
 .cost-omitted { margin: 14px 0 0; font-size: 0.8125rem; line-height: 1.7; }
 .source-explanation { margin-top: auto; padding-top: 32px; display: flex; align-items: flex-start; gap: 10px; }
 .explanation-icon { margin-top: 3px; color: var(--blue); }

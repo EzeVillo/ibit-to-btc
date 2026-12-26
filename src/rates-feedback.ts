@@ -1,11 +1,12 @@
 import Decimal from 'decimal.js';
 import { currenciesFor, formatAmount, getCurrencyQuote, isCurrencyAsset, isStale } from './conversion';
-import type { Asset } from './conversion';
+import type { Asset, CurrencyAsset } from './conversion';
 import { translator } from './i18n';
 import type { MessageKey } from './i18n';
 import type { Market } from './market';
+import { marketPrices } from './market-prices';
 import { isGlobalRates } from './rates';
-import type { AnyRates } from './rates';
+import type { AnyRates, GlobalRates, Rates } from './rates';
 import type { RatesFailure, RatesLoadError } from './rates-client';
 import { assetInfo } from './view';
 import { BITCOIN_PRICE_MAX_AGE_MS, STALE_AFTER_MS, isCedearQuoteStuck } from '../shared/snapshot';
@@ -62,31 +63,54 @@ export function reportWarnings(rates: AnyRates | null, market: Market, error: Ra
   return warnings;
 }
 
+function cedearQuoteWarning(rates: Rates, currency: CurrencyAsset, market: Market): string | null {
+  const t = translator(market);
+  const quote = getCurrencyQuote(rates, currency);
+  if (!quote) return null;
+  const quoteKey = currency === 'ars' ? 'cedearArs' : currency === 'usd' ? 'cedearUsd' : 'cedearUsdCcl';
+  const { subtitle, label } = assetInfo(market)[currency];
+  const values = { asset: `CEDEAR ${subtitle}`, currency: label, price: formatAmount(new Decimal(quote.price), currency, market).text };
+  if (rates.refreshFailures?.includes(quoteKey) || outdated(quote.fetchedAt)) {
+    return t('quoteRefreshFailed', { ...values, provider: 'Data912', checkedAt: timestampLabel(quote.fetchedAt, market) });
+  }
+  return quote.quotedAt && isCedearQuoteStuck(quoteKey, quote) ? t('oldCedearQuote', { ...values, quotedAt: timestampLabel(quote.quotedAt, market) }) : null;
+}
+
+/** The prices used to value holdings: Bitcoin and, in Argentina, the CEDEAR in MEP dollars. */
+export function priceWarnings(rates: AnyRates, globalRates: GlobalRates | null, market: Market): string[] {
+  const t = translator(market);
+  const warnings: string[] = [];
+  if (!isGlobalRates(rates)) {
+    const warning = rates.cedearUsd ? cedearQuoteWarning(rates, 'usd', market) : t('cedearPriceMissing');
+    if (warning) warnings.push(warning);
+  }
+  const quote = globalRates?.ibitUsd;
+  const bitcoin = marketPrices(null, globalRates).bitcoin;
+  if (!quote || !bitcoin) warnings.push(t('bitcoinPriceMissing'));
+  else if (globalRates.refreshFailures?.includes('ibitUsd') || outdated(quote.fetchedAt)) {
+    warnings.push(t('bitcoinPriceRetained', { price: formatAmount(bitcoin.usd, 'usd', market).text, checkedAt: timestampLabel(quote.fetchedAt, market) }));
+  } else if (Date.parse(quote.fetchedAt) - Date.parse(quote.quotedAt) > BITCOIN_PRICE_MAX_AGE_MS) {
+    warnings.push(t('bitcoinPriceOld', { quotedAt: timestampLabel(quote.quotedAt, market) }));
+  }
+  return warnings;
+}
+
 /** Rebuild from the retained data so a failed refresh cannot hide existing warnings. */
 export function ratesWarnings(rates: AnyRates | null, market: Market, error: RatesLoadError | null = null): string[] {
   const t = translator(market);
   const warnings = reportWarnings(rates, market, error);
   if (!rates) return warnings;
   const checkedAt = (timestamp: string) => timestampLabel(timestamp, market);
-  const info = assetInfo(market);
-  for (const currency of currenciesFor(market)) {
-    const quote = getCurrencyQuote(rates, currency);
-    const quoteKey = isGlobalRates(rates) ? 'ibitUsd' : currency === 'ars' ? 'cedearArs' : currency === 'usd' ? 'cedearUsd' : 'cedearUsdCcl';
-    if (quote && (rates.refreshFailures?.includes(quoteKey) || outdated(quote.fetchedAt))) {
-      const price = formatAmount(new Decimal(quote.price), currency, market).text;
-      warnings.push(isGlobalRates(rates) ? t('estimateRefreshFailed', { price, checkedAt: checkedAt(quote.fetchedAt) }) : t('quoteRefreshFailed', {
-        asset: `CEDEAR ${info[currency].subtitle}`, currency: info[currency].label, price,
-        provider: 'Data912', checkedAt: checkedAt(quote.fetchedAt),
-      }));
-    } else if (quoteKey !== 'ibitUsd' && quote && 'idleChecks' in quote && quote.quotedAt && isCedearQuoteStuck(quoteKey, quote)) {
-      warnings.push(t('oldCedearQuote', { asset: `CEDEAR ${info[currency].subtitle}`, currency: info[currency].label,
-        price: formatAmount(new Decimal(quote.price), currency, market).text, quotedAt: checkedAt(quote.quotedAt) }));
-    }
-  }
   if (isGlobalRates(rates)) {
-    if (!rates.ibitUsd) warnings.push(t('globalQuoteUnavailable'));
-    else if (Date.parse(rates.ibitUsd.fetchedAt) - Date.parse(rates.ibitUsd.quotedAt) > BITCOIN_PRICE_MAX_AGE_MS) warnings.push(t('oldQuote', { quotedAt: checkedAt(rates.ibitUsd.quotedAt) }));
+    const quote = rates.ibitUsd;
+    if (!quote) return [...warnings, t('globalQuoteUnavailable')];
+    if (rates.refreshFailures?.includes('ibitUsd') || outdated(quote.fetchedAt)) {
+      warnings.push(t('estimateRefreshFailed', { price: formatAmount(new Decimal(quote.price), 'usd', market).text, checkedAt: checkedAt(quote.fetchedAt) }));
+    }
+    if (Date.parse(quote.fetchedAt) - Date.parse(quote.quotedAt) > BITCOIN_PRICE_MAX_AGE_MS) warnings.push(t('oldQuote', { quotedAt: checkedAt(quote.quotedAt) }));
   } else {
+    const info = assetInfo(market);
+    warnings.push(...currenciesFor(market).flatMap(currency => cedearQuoteWarning(rates, currency, market) ?? []));
     const missing = currenciesFor(market).filter(asset => !getCurrencyQuote(rates, asset));
     if (missing.length) warnings.push(t('partialQuotes', { currencies: missing.map(asset => info[asset].label).join(', ') }));
   }

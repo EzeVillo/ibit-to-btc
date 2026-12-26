@@ -1,5 +1,7 @@
 import Decimal from 'decimal.js';
 import { AMOUNT_DECIMAL_PLACES, SATOSHIS_PER_BTC, formatAmount, parseAmount } from './conversion';
+import { NO_PRICES } from './market-prices';
+import type { MarketPrices } from './market-prices';
 import { isGlobalRates } from './rates';
 import type { AnyRates } from './rates';
 import { decimalSeparator } from './market';
@@ -56,7 +58,9 @@ export function formatCost(price: Decimal, market: Market = 'ar'): { text: strin
 }
 
 export type HoldingStatus = 'empty' | 'missingPrice' | 'missingUnits' | 'missingQuantity' | 'waiting' | 'complete';
-export interface HoldingView {
+/** What it is worth today and how much that changed over the price paid, as a fraction. */
+interface Valuation { value: Decimal | null; change: Decimal | null }
+export interface HoldingView extends Valuation {
   status: HoldingStatus;
   /** USD per BTC, known from the price alone. */
   costPerBtc: Decimal | null;
@@ -65,7 +69,7 @@ export interface HoldingView {
   /** The number that follows from the two typed ones; it does not need the report. */
   calculated: { field: HoldingNumber; value: Decimal } | null;
 }
-export interface AverageCostView {
+export interface AverageCostView extends Valuation {
   rows: HoldingView[];
   costPerBtc: Decimal | null;
   btc: Decimal | null;
@@ -94,8 +98,8 @@ function btcPerPricedUnit(type: HoldingType, rates: AnyRates | null): Decimal | 
   return isGlobalRates(rates) ? null : btcPerShare.div(rates.cedearsPerShare);
 }
 
-function viewHolding(holding: Holding, rates: AnyRates | null, market: Market): HoldingView {
-  const none = { costPerBtc: null, btc: null, paid: null, calculated: null };
+function viewHolding(holding: Holding, rates: AnyRates | null, market: Market, prices: MarketPrices): HoldingView {
+  const none = { costPerBtc: null, btc: null, paid: null, calculated: null, value: null, change: null };
   if (isEmptyHolding(holding)) return { status: 'empty', ...none };
   const unitsPerPricedUnit = holding.type === 'sats' ? SATOSHIS_PER_BTC : 1;
   let units = positive(() => parseAmount(holding.quantity, holding.type, market))?.div(unitsPerPricedUnit) ?? null;
@@ -109,26 +113,32 @@ function viewHolding(holding: Holding, rates: AnyRates | null, market: Market): 
   const btcPerUnit = btcPerPricedUnit(holding.type, rates);
   if (!btcPerUnit) return { ...none, status: units ? 'waiting' : 'missingQuantity', calculated };
   const costPerBtc = price.div(btcPerUnit);
-  if (!units) return { ...none, status: 'missingQuantity', costPerBtc };
-  return { status: 'complete', costPerBtc, btc: units.mul(btcPerUnit), paid, calculated };
+  // The CEDEAR has its own market price, which can differ from the Bitcoin it represents.
+  const priceToday = holding.type === 'cedear' ? prices.cedear?.usd : prices.bitcoin?.usd.mul(btcPerUnit);
+  const change = priceToday?.div(price).minus(1) ?? null;
+  if (!units) return { ...none, status: 'missingQuantity', costPerBtc, change };
+  return { status: 'complete', costPerBtc, btc: units.mul(btcPerUnit), paid, calculated, value: priceToday?.mul(units) ?? null, change };
 }
 
 /** Total paid divided by total BTC; averaging the prices would ignore how much was bought at each one. */
-export function calculateAverageCost(holdings: Holding[], rates: AnyRates | null, market: Market): AverageCostView {
-  const rows = holdings.map(holding => viewHolding(holding, rates, market));
+export function calculateAverageCost(holdings: Holding[], rates: AnyRates | null, market: Market, prices: MarketPrices = NO_PRICES): AverageCostView {
+  const rows = holdings.map(holding => viewHolding(holding, rates, market, prices));
   const used = rows.flatMap((row, index) => row.status === 'empty' ? [] : [{ row, type: holdings[index].type }]);
   const waiting = used.some(({ row, type }) => needsReport(type) && !rates && (row.status === 'waiting' || row.status === 'missingQuantity'));
-  const result = { rows, waiting, costPerBtc: null, btc: null, paid: null, omitted: 0, usesReport: false };
+  const result = { rows, waiting, costPerBtc: null, btc: null, paid: null, value: null, change: null, omitted: 0, usesReport: false };
 
   // A single purchase needs no quantity: its own cost per BTC is the average.
   if (used.length === 1 && used[0].row.costPerBtc) {
-    const { costPerBtc, btc, paid } = used[0].row;
-    return { ...result, costPerBtc, btc, paid, usesReport: needsReport(used[0].type) };
+    const { costPerBtc, btc, paid, value, change } = used[0].row;
+    return { ...result, costPerBtc, btc, paid, value, change, usesReport: needsReport(used[0].type) };
   }
   const complete = used.filter(({ row }) => row.status === 'complete');
   const omitted = used.length - complete.length;
   if (!complete.length) return { ...result, omitted };
   const btc = Decimal.sum(...complete.map(({ row }) => row.btc!));
   const paid = Decimal.sum(...complete.map(({ row }) => row.paid!));
-  return { ...result, btc, paid, costPerBtc: paid.div(btc), omitted, usesReport: complete.some(({ type }) => needsReport(type)) };
+  // Without the price of one of them, a total would show a loss that does not exist.
+  const values = complete.flatMap(({ row }) => row.value ?? []);
+  const value = values.length === complete.length ? Decimal.sum(...values) : null;
+  return { ...result, btc, paid, value, change: value?.div(paid).minus(1) ?? null, costPerBtc: paid.div(btc), omitted, usesReport: complete.some(({ type }) => needsReport(type)) };
 }

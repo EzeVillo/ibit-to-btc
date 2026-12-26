@@ -183,6 +183,8 @@ BTC_per_CEDEAR = BTC_per_IBIT / ratio
 BTC = quantity × BTC_per_unit
 Paid = quantity × average_price   (or the total entered)
 Average_cost_per_BTC = sum(Paid) / sum(BTC)
+Value_today = quantity × price_today
+Gain = sum(Value_today) − sum(Paid)
 ```
 
 - The price of BTC and satoshis is entered per 1 BTC; the others, per share or CEDEAR.
@@ -191,9 +193,11 @@ Average_cost_per_BTC = sum(Paid) / sum(BTC)
 - With a single purchase the quantity is optional, because its cost per BTC does not depend on it. With several, only complete rows are added up and the result says how many are missing.
 - BTC and satoshi rows do not need the fund report, so they are calculated even if it fails to load. IBIT and CEDEAR rows use the latest available report. If each share comes to represent less BTC because of the fund's fees, the cost per BTC goes up without new purchases.
 - The result is the cost per BTC of current exposure. It is not an exact BTC price to break even, and it does not reconstruct the price of BTC on the purchase dates.
+- The gain values BTC, satoshis and IBIT at the Bitcoin price, and CEDEARs at their last price in MEP dollars (IBITD), which does not follow Bitcoin exactly. The Argentine page takes the Bitcoin price from the international data; if it can't load, the average still works. If the price of any added purchase is missing, the total gain is hidden instead of showing a false loss. It excludes fees and taxes.
+- All dollars count equally, whether MEP, CCL or crypto, although they can be worth different amounts. The Argentine page says so.
 - Fees are only included if they're part of the price or total entered. Sales, other funds and imports are not supported.
 
-Rows are saved in the browser's localStorage, with a separate list per version because number formats and types differ. Damaged or invalid rows are discarded when loading. If the browser blocks storage, the page says so and keeps calculating. Removing a row or deleting everything can be undone until the next edit. The list can be downloaded as CSV with the three numbers of each complete purchase, including the calculated one, rounded, plus its BTC and its price per BTC. The last row has the totals and the average shown on the page, and says how many purchases it leaves out. CEDEARs and IBIT are converted with the report loaded at that moment. In Argentina columns are separated by semicolons and every number uses a decimal comma, BTC included, because a spreadsheet there would read `0.015` as 15. The international version uses commas and decimal points.
+Rows are saved in the browser's localStorage, with a separate list per version because number formats and types differ. Damaged or invalid rows are discarded when loading. If the browser blocks storage, the page says so and keeps calculating. Removing a row or deleting everything can be undone until the next edit. The list can be downloaded as CSV with the three numbers of each complete purchase, including the calculated one, rounded, plus its BTC, its price per BTC, its value today and its gain. The file name carries the date, because those last values are only valid that day. The last row has the totals and the average shown on the page, and says how many purchases it leaves out. CEDEARs and IBIT are converted with the report loaded at that moment. In Argentina columns are separated by semicolons and every number uses a decimal comma, BTC included, because a spreadsheet there would read `0.015` as 15. The international version uses commas and decimal points.
 
 Prices accept up to two decimals, with a decimal point in the international version and a comma in Argentina. Quantities follow the converter's rules for each unit. Changing the type of a row keeps the numbers that are valid in the new format.
 

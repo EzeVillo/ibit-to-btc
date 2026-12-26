@@ -315,6 +315,10 @@
     "es": "Precio de Bitcoin: datos de alternative.me",
     "en": "Bitcoin price: data from alternative.me"
   },
+  "cedearPriceLink": {
+    "es": "Precio del CEDEAR: datos de Data912",
+    "en": "CEDEAR price: data from Data912"
+  },
   "data912Detail": {
     "es": "Última consulta a Data912: {checkedAt}. Ofrece referencias diferidas y no informa la hora de las operaciones: el último movimiento es el que detectamos al consultar cada 15 minutos.",
     "en": "Data912 last checked: {checkedAt}. It provides delayed references and does not report trade times: the last movement is the one we detect when checking every 15 minutes."
@@ -815,6 +819,22 @@
     "es": "No pudimos actualizar el precio de Bitcoin con alternative.me. Usamos un valor estimado de IBIT de USD {price}, consultado por última vez el {checkedAt}. Las conversiones que incluyen USD usan ese valor.",
     "en": "We could not refresh the Bitcoin price from alternative.me. We use an estimated IBIT value of USD {price}, last retrieved on {checkedAt}. Conversions involving USD use that value."
   },
+  "cedearPriceMissing": {
+    "es": "No hay cotización del CEDEAR en USD MEP. No mostramos los resultados que la necesitan.",
+    "en": "There is no CEDEAR quote in USD MEP. Results that need it are not shown."
+  },
+  "bitcoinPriceMissing": {
+    "es": "No pudimos obtener el precio de Bitcoin. No mostramos los resultados que lo necesitan.",
+    "en": "We could not retrieve the Bitcoin price. Results that need it are not shown."
+  },
+  "bitcoinPriceRetained": {
+    "es": "No pudimos actualizar el precio de Bitcoin con alternative.me. Usamos USD {price}, consultado por última vez el {checkedAt}.",
+    "en": "We could not refresh the Bitcoin price from alternative.me. We use USD {price}, last retrieved on {checkedAt}."
+  },
+  "bitcoinPriceOld": {
+    "es": "El precio de Bitcoin es del {quotedAt}, aunque alternative.me haya respondido después.",
+    "en": "The Bitcoin price is from {quotedAt}, even though alternative.me responded later."
+  },
   "navLabel": {
     "es": "Secciones",
     "en": "Sections"
@@ -864,24 +884,28 @@
     "en": "Bitcoin average cost calculator"
   },
   "averageIntroAr": {
-    "es": "Juntá lo que compraste por distintos lados, como BTC, CEDEAR o IBIT, y mirá cuánto pagaste en promedio por cada Bitcoin.",
-    "en": "Combine what you bought in different places, such as BTC, CEDEARs or IBIT, and see how much you paid on average for each Bitcoin."
+    "es": "Juntá lo que compraste por distintos lados, como BTC, CEDEAR o IBIT, y mirá cuánto pagaste en promedio por cada Bitcoin y cuánto vas ganando.",
+    "en": "Combine what you bought in different places, such as BTC, CEDEARs or IBIT, and see how much you paid on average for each Bitcoin and how much you are up."
   },
   "averageIntroGlobal": {
-    "es": "Juntá lo que compraste por distintos lados, como BTC o IBIT, y mirá cuánto pagaste en promedio por cada Bitcoin.",
-    "en": "Combine what you bought in different places, such as BTC or IBIT, and see how much you paid on average for each Bitcoin."
+    "es": "Juntá lo que compraste por distintos lados, como BTC o IBIT, y mirá cuánto pagaste en promedio por cada Bitcoin y cuánto vas ganando.",
+    "en": "Combine what you bought in different places, such as BTC or IBIT, and see how much you paid on average for each Bitcoin and how much you are up."
   },
   "holdingsTitle": {
     "es": "Tus compras",
     "en": "Your purchases"
   },
   "holdingsHelpAr": {
-    "es": "Completá dos datos de cada compra: la cantidad que tenés hoy, el precio promedio o el total pagado, en dólares. El otro se calcula. Si compraste en pesos, usá el dólar del día de cada compra, no el de hoy.",
-    "en": "Fill in two details of each purchase: the quantity you hold today, the average price or the total paid, in dollars. The other one is calculated. If you bought in pesos, use the exchange rate of each purchase date, not today’s."
+    "es": "Completá dos datos de cada compra: la cantidad que tenés hoy, el precio promedio o el total pagado, en dólares. El otro se calcula.",
+    "en": "Fill in two details of each purchase: the quantity you hold today, the average price or the total paid, in dollars. The other one is calculated."
   },
   "holdingsHelpGlobal": {
     "es": "Completá dos datos de cada compra: la cantidad que tenés hoy, el precio promedio o el total pagado, en USD. El otro se calcula.",
     "en": "Fill in two details of each purchase: the quantity you hold today, the average price or the total paid, in USD. The other one is calculated."
+  },
+  "holdingsDollars": {
+    "es": "Contamos todos los dólares por igual, sean MEP, CCL o cripto. Si compraste en pesos, usá el dólar del día de cada compra, no el de hoy: el resultado depende de cuál elijas.",
+    "en": "We count all dollars equally, whether MEP, CCL or crypto. If you bought in pesos, use the exchange rate of each purchase date, not today’s: the result depends on which one you choose."
   },
   "holdingsClear": {
     "es": "Borrar todo",
@@ -904,8 +928,8 @@
     "en": "Download CSV"
   },
   "csvFilename": {
-    "es": "compras-bitcoin.csv",
-    "en": "bitcoin-purchases.csv"
+    "es": "compras-bitcoin-{date}.csv",
+    "en": "bitcoin-purchases-{date}.csv"
   },
   "csvName": {
     "es": "Nombre",
@@ -926,6 +950,18 @@
   "csvCostPerBtc": {
     "es": "Precio por BTC USD",
     "en": "Price per BTC USD"
+  },
+  "csvValue": {
+    "es": "Valor hoy USD",
+    "en": "Value today USD"
+  },
+  "csvGain": {
+    "es": "Ganancia USD",
+    "en": "Gain USD"
+  },
+  "csvGainPercent": {
+    "es": "Ganancia %",
+    "en": "Gain %"
   },
   "csvTotal": {
     "es": "Total",
@@ -1007,6 +1043,14 @@
     "es": "USD {cost} por BTC",
     "en": "USD {cost} per BTC"
   },
+  "holdingToday": {
+    "es": "hoy vale USD {value} ({change})",
+    "en": "worth USD {value} today ({change})"
+  },
+  "holdingChange": {
+    "es": "{change} al precio de hoy",
+    "en": "{change} at today’s price"
+  },
   "holdingMissingPrice": {
     "es": "Falta el precio promedio o el total pagado.",
     "en": "The average price or the total paid is missing."
@@ -1030,6 +1074,30 @@
   "totalPaid": {
     "es": "Total pagado",
     "en": "Total paid"
+  },
+  "valueToday": {
+    "es": "Valor hoy",
+    "en": "Value today"
+  },
+  "gain": {
+    "es": "Ganancia",
+    "en": "Gain"
+  },
+  "loss": {
+    "es": "Pérdida",
+    "en": "Loss"
+  },
+  "gainBitcoinPrice": {
+    "es": "Bitcoin a USD {price}, del {date}.",
+    "en": "Bitcoin at USD {price}, from {date}."
+  },
+  "gainCedearPrice": {
+    "es": "CEDEAR a USD {price} MEP, su último precio, consultado el {date}.",
+    "en": "CEDEAR at USD {price} MEP, its last price, checked on {date}."
+  },
+  "gainExcludes": {
+    "es": "Sin comisiones ni impuestos.",
+    "en": "Excludes fees and taxes."
   },
   "averageEnter": {
     "es": "Ingresá un precio promedio, o una cantidad y lo que pagaste, para ver el resultado.",
@@ -1074,6 +1142,18 @@
   "averageMethodUsd": {
     "es": "El precio de BTC y de los satoshis se ingresa por 1 BTC. El resultado incluye comisiones solo si están en el precio o en el total pagado que ingresás. Si vendiste una parte, usá la cantidad que te queda y el precio promedio: el total pagado incluiría lo que ya vendiste.",
     "en": "The price of BTC and satoshis is entered per 1 BTC. The result includes fees only if they are part of the price or the total paid you enter. If you sold part of it, use the quantity you have left and the average price: the total paid would include what you already sold."
+  },
+  "gainMethodTitle": {
+    "es": "Ganancia",
+    "en": "Gain"
+  },
+  "gainMethodAr": {
+    "es": "Valuamos BTC, satoshis e IBIT con el precio de Bitcoin, y los CEDEAR con su último precio en dólares MEP (IBITD). La ganancia es ese valor menos lo que pagaste, sin comisiones ni impuestos. El precio del CEDEAR no sigue exacto al de Bitcoin: por eso una compra puede dar ganancia aunque Bitcoin esté por debajo de tu precio promedio, o al revés.",
+    "en": "We value BTC, satoshis and IBIT at the Bitcoin price, and CEDEARs at their last price in MEP dollars (IBITD). The gain is that value minus what you paid, excluding fees and taxes. The CEDEAR price does not follow Bitcoin exactly: that is why a purchase can show a gain while Bitcoin is below your average price, or the other way round."
+  },
+  "gainMethodGlobal": {
+    "es": "Valuamos BTC, satoshis e IBIT con el precio de Bitcoin. La ganancia es ese valor menos lo que pagaste, sin comisiones ni impuestos. El precio de mercado de IBIT puede ser algo mayor o menor que el Bitcoin que representa.",
+    "en": "We value BTC, satoshis and IBIT at the Bitcoin price. The gain is that value minus what you paid, excluding fees and taxes. IBIT’s market price can be slightly higher or lower than the Bitcoin it represents."
   },
   "averageReferenceTitle": {
     "es": "Qué no indica el resultado",

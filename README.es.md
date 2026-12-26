@@ -183,6 +183,8 @@ BTC_por_CEDEAR = BTC_por_IBIT / ratio
 BTC = cantidad × BTC_por_unidad
 Pagado = cantidad × precio_promedio   (o el total ingresado)
 Precio_promedio_por_BTC = suma(Pagado) / suma(BTC)
+Valor_hoy = cantidad × precio_de_hoy
+Ganancia = suma(Valor_hoy) − suma(Pagado)
 ```
 
 - El precio de BTC y de los satoshis se ingresa por 1 BTC; los demás, por cuota o por CEDEAR.
@@ -191,9 +193,11 @@ Precio_promedio_por_BTC = suma(Pagado) / suma(BTC)
 - Con una sola compra la cantidad es opcional, porque su costo por BTC no depende de ella. Con varias, se suman solo las filas completas y el resultado avisa cuántas faltan.
 - Las filas en BTC y satoshis no necesitan el informe del fondo, así que se calculan aunque no cargue. Las de IBIT y CEDEAR usan el informe más reciente disponible. Si cada cuota pasa a representar menos BTC por las comisiones del fondo, el costo por BTC aumenta sin nuevas compras.
 - El resultado es el costo por BTC de la exposición actual. No es un precio exacto de BTC para recuperar la inversión ni reconstruye el precio de BTC en las fechas de compra.
+- La ganancia valúa BTC, satoshis e IBIT con el precio de Bitcoin, y los CEDEAR con su último precio en dólares MEP (IBITD), que no sigue exacto al de Bitcoin. La página argentina toma el precio de Bitcoin de los datos internacionales; si no carga, el promedio funciona igual. Si falta el precio de alguna compra sumada, la ganancia total se oculta en vez de mostrar una pérdida falsa. No incluye comisiones ni impuestos.
+- Todos los dólares cuentan igual, sean MEP, CCL o cripto, aunque puedan valer distinto. La página argentina lo aclara.
 - Las comisiones solo se incluyen si forman parte del precio o del total ingresado. No se admiten ventas, otros fondos ni importaciones.
 
-Las filas se guardan en el localStorage del navegador, con una lista por versión porque cambian los formatos numéricos y los tipos. Al cargar se descartan las filas dañadas o inválidas. Si el navegador bloquea el almacenamiento, la página lo avisa y sigue calculando. Quitar una fila o borrar todo se puede deshacer hasta la siguiente edición. La lista se puede descargar en CSV con los tres números de cada compra completa, incluido el calculado, redondeado, más sus BTC y su precio por BTC. La última fila tiene los totales y el promedio que muestra la página, e indica cuántas compras deja afuera. CEDEAR e IBIT se convierten con el informe cargado en ese momento. En Argentina las columnas se separan con punto y coma y todos los números usan coma decimal, también los BTC, porque una planilla de acá leería `0.015` como 15. La internacional usa coma entre columnas y punto decimal.
+Las filas se guardan en el localStorage del navegador, con una lista por versión porque cambian los formatos numéricos y los tipos. Al cargar se descartan las filas dañadas o inválidas. Si el navegador bloquea el almacenamiento, la página lo avisa y sigue calculando. Quitar una fila o borrar todo se puede deshacer hasta la siguiente edición. La lista se puede descargar en CSV con los tres números de cada compra completa, incluido el calculado, redondeado, más sus BTC, su precio por BTC, su valor de hoy y su ganancia. El nombre del archivo lleva la fecha, porque esos últimos valores solo valen ese día. La última fila tiene los totales y el promedio que muestra la página, e indica cuántas compras deja afuera. CEDEAR e IBIT se convierten con el informe cargado en ese momento. En Argentina las columnas se separan con punto y coma y todos los números usan coma decimal, también los BTC, porque una planilla de acá leería `0.015` como 15. La internacional usa coma entre columnas y punto decimal.
 
 Los precios admiten hasta dos decimales, con coma en Argentina y punto en la internacional. Las cantidades siguen las reglas del conversor para cada unidad. Cambiar el tipo de una fila conserva los números válidos en el formato nuevo.
 

@@ -50,7 +50,7 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, onCalcula
   let source: Field = 'bitcoin';
   let ratios: TargetRatios | null = null;
   let edited = false;
-  let example = String(examplePrice(null));
+  let example = '';
   let announcementTimer: ReturnType<typeof setTimeout> | undefined;
 
   function sourceValue(): Decimal | null {
@@ -121,6 +121,8 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, onCalcula
   function updateExample({ bitcoin }: MarketPrices): void {
     // Leave the field alone once it has been typed in, even if that number is not accepted yet.
     if (edited || inputs.bitcoin.value !== example) return;
+    // Without a Bitcoin price, keep the current example, or wait for one if nothing can be calculated yet.
+    if (!bitcoin && (example || !ratios?.unit)) return;
     const next = String(examplePrice(bitcoin?.usd ?? null));
     if (next === example) return;
     inputs.bitcoin.value = example = next;
@@ -132,7 +134,6 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, onCalcula
     onReject: feedback.show,
     onAccept: () => { source = field; edited = true; feedback.hide(); render(); },
   });
-  inputs.bitcoin.value = example;
   const guards: Record<Field, ReturnType<typeof bindNumericInput>> = { bitcoin: bind('bitcoin'), unit: bind('unit') };
   render();
   return { update(rates: AnyRates, prices: MarketPrices) { ratios = targetRatios(rates, prices); updateExample(prices); render(); renderTable(); } };

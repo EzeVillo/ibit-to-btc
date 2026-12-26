@@ -1216,8 +1216,8 @@
     "en": "Average cost: {value} USD per BTC."
   },
   "targetPageTitleAr": {
-    "es": "¿Cuánto valdría el CEDEAR de IBIT si Bitcoin llega a USD 100.000?",
-    "en": "What would the IBIT CEDEAR be worth if Bitcoin hits USD 100,000?"
+    "es": "Precio del CEDEAR de IBIT si Bitcoin llega a USD 100.000, 200.000 o 1 millón",
+    "en": "IBIT CEDEAR Price if Bitcoin Hits $100K, $200K or $1 Million"
   },
   "targetPageTitleGlobal": {
     "es": "Precio de IBIT si Bitcoin llega a USD 100.000, 200.000 o 1 millón",
@@ -1360,12 +1360,12 @@
     "en": "Frequently asked questions about price targets"
   },
   "faqTargetQuestionAr": {
-    "es": "¿Cuánto valdría mi CEDEAR de IBIT si Bitcoin llega a USD 100.000?",
-    "en": "What would my IBIT CEDEAR be worth if Bitcoin hits USD 100,000?"
+    "es": "¿Cuánto valdría mi CEDEAR de IBIT si Bitcoin llega a USD 1 millón?",
+    "en": "What would my IBIT CEDEAR be worth if Bitcoin hits $1 million?"
   },
   "faqTargetAnswerAr": {
-    "es": "El CEDEAR se mueve casi igual que Bitcoin: si Bitcoin se duplica, tu CEDEAR en dólares vale cerca del doble. Ingresá 100000 como precio de Bitcoin y multiplicá el resultado por la cantidad de CEDEAR que tenés.",
-    "en": "The CEDEAR moves almost like Bitcoin: if Bitcoin doubles, your CEDEAR in dollars is worth about twice as much. Enter 100000 as the Bitcoin price and multiply the result by the number of CEDEARs you hold."
+    "es": "El CEDEAR se mueve casi igual que Bitcoin: si Bitcoin se duplica, tu CEDEAR en dólares vale cerca del doble. Ingresá 1000000 como precio de Bitcoin y multiplicá el resultado por la cantidad de CEDEAR que tenés.",
+    "en": "The CEDEAR moves almost like Bitcoin: if Bitcoin doubles, your CEDEAR in dollars is worth about twice as much. Enter 1000000 as the Bitcoin price and multiply the result by the number of CEDEARs you hold."
   },
   "faqTargetQuestionGlobal": {
     "es": "¿Cuánto valdrá IBIT si Bitcoin llega a USD 1 millón?",

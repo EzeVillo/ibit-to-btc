@@ -45,8 +45,8 @@ describe('price-target page', () => {
     await boot('global');
     expect(document.querySelector('h1')!.textContent).toBe('What will IBIT be worth if Bitcoin hits your price target?');
     expect(document.querySelector('.site-nav [aria-current="page"]')!.getAttribute('href')).toBe('/price-target/');
-    expect([bitcoin().value, unit().value]).toEqual(['100000', '56']);
-    expect(result()).toBe('With Bitcoin at USD 100,000.00, each IBIT share would be worth about USD 56.00. Today it is at USD 28.00: that would be a change of +100.00%.');
+    expect([bitcoin().value, unit().value]).toEqual(['75000', '42']);
+    expect(result()).toBe('With Bitcoin at USD 75,000.00, each IBIT share would be worth about USD 42.00. Today it is at USD 28.00: that would be a change of +50.00%.');
     enter(unit(), '14');
     expect(bitcoin().value).toBe('25000');
     expect(result()).toContain('Bitcoin at USD 25,000.00'); expect(result()).toContain('−50.00%');
@@ -57,7 +57,8 @@ describe('price-target page', () => {
 
   it('keeps today’s difference between the CEDEAR and Bitcoin in Argentina', async () => {
     await boot();
-    expect(unit().value).toBe('5,88');
+    expect([bitcoin().value, unit().value]).toEqual(['75000', '4,41']);
+    enter(bitcoin(), '100000'); expect(unit().value).toBe('5,88');
     expect(result()).toBe('Con Bitcoin a USD 100.000,00, cada CEDEAR valdría unos USD 5,88 MEP. Hoy está a USD 2,94: sería un cambio de +100,00\u00a0%.');
     enter(unit(), '2,94'); expect(bitcoin().value).toBe('50000');
     expect(result()).toBe('Con Bitcoin a USD 50.000,00, cada CEDEAR valdría unos USD 2,94 MEP.');
@@ -81,21 +82,28 @@ describe('price-target page', () => {
     expect([unit().value, bitcoin().value]).toEqual(['5,88', '200000']);
   });
 
-  it.each([[null, 100_000], ['49300', 100_000], ['99999.99', 100_000], ['100000', 150_000], ['160000', 200_000], ['1200000', 1_000_000]])('with Bitcoin at %s the example is %s', (today, example) => {
+  it.each([[null, 100_000], ['40000', 50_000], ['49300', 75_000], ['68181', 75_000], ['68182', 100_000], ['90909', 100_000], ['90910', 150_000], ['1200000', 1_000_000]])('with Bitcoin at %s the example is %s', (today, example) => {
     expect(examplePrice(today === null ? null : new Decimal(today))).toBe(example);
   });
 
-  it.each(['ar', 'global'] as const)('moves the example past USD 100,000 without touching a typed price (%s)', async market => {
+  it.each(['ar', 'global'] as const)('moves the example with Bitcoin without touching a typed price (%s)', async market => {
     const { ar, global } = priced();
     const withIbitAt = (price: string) => requestRates.mockImplementation(async (requested: Market) => requested === 'ar' ? ar : { ...global, ibitUsd: { ...global.ibitUsd, price } });
     const refresh = async () => { byId<HTMLButtonElement>('refresh').click(); await vi.advanceTimersByTimeAsync(0); };
     withIbitAt('67.2'); // Bitcoin at USD 120000.
     await boot(market);
     expect(bitcoin().value).toBe('150000'); expect(result()).toContain('+25');
-    withIbitAt('89.6'); await refresh(); // Bitcoin at USD 160000.
+    withIbitAt('78.4'); await refresh(); // Bitcoin at USD 140000, less than 10% below 150000.
     expect(bitcoin().value).toBe('200000');
     enter(bitcoin(), '100000'); withIbitAt('112'); await refresh(); // Bitcoin at USD 200000.
     expect(bitcoin().value).toBe('100000');
+  });
+
+  it('starts empty in Argentina and with USD 100,000 internationally while Bitcoin has no price', async () => {
+    const { ar, global } = priced();
+    requestRates.mockImplementation(async (market: Market) => market === 'ar' ? ar : { ...global, ibitUsd: null });
+    await boot(); expect(bitcoin().value).toBe('');
+    await boot('global'); expect([bitcoin().value, unit().value]).toEqual(['100000', '56']);
   });
 
   it('explains an empty field, an invalid character and a missing price', async () => {

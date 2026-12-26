@@ -204,7 +204,7 @@ Prices accept up to two decimals, with a decimal point in the international vers
 
 ## Price target
 
-The price-target page answers what an IBIT share, or its CEDEAR in Argentina, would be worth at another Bitcoin price, and the other way round. Typing in either field calculates the other; a table shows prices from USD 50,000 to 1 million.
+The price-target page answers what an IBIT share, or its CEDEAR in Argentina, would be worth at another Bitcoin price, and the other way round. Typing in either field calculates the other; a table shows prices from USD 50,000 to 1 million. The initial example is USD 100,000, as in the title; once Bitcoin reaches it, the next price in the table is used.
 
 ```text
 International: IBIT = target_Bitcoin × BTC_per_IBIT

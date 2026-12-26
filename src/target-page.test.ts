@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import Decimal from 'decimal.js';
 import type { Market } from './market';
 import { fixture } from '../shared/test-fixtures';
+import { examplePrice } from './price-target';
 
 const { requestRates } = vi.hoisted(() => ({ requestRates: vi.fn() }));
 vi.mock('./rates-client', async importOriginal => ({ ...await importOriginal<object>(), requestRates }));
@@ -77,6 +79,23 @@ describe('price-target page', () => {
     requestRates.mockImplementation(async (market: Market) => market === 'ar' ? ar : { ...global, ibitUsd: { ...global.ibitUsd, price: '56' } });
     byId<HTMLButtonElement>('refresh').click(); await vi.advanceTimersByTimeAsync(0);
     expect([unit().value, bitcoin().value]).toEqual(['5,88', '200000']);
+  });
+
+  it.each([[null, 100_000], ['49300', 100_000], ['99999.99', 100_000], ['100000', 150_000], ['160000', 200_000], ['1200000', 1_000_000]])('with Bitcoin at %s the example is %s', (today, example) => {
+    expect(examplePrice(today === null ? null : new Decimal(today))).toBe(example);
+  });
+
+  it.each(['ar', 'global'] as const)('moves the example past USD 100,000 without touching a typed price (%s)', async market => {
+    const { ar, global } = priced();
+    const withIbitAt = (price: string) => requestRates.mockImplementation(async (requested: Market) => requested === 'ar' ? ar : { ...global, ibitUsd: { ...global.ibitUsd, price } });
+    const refresh = async () => { byId<HTMLButtonElement>('refresh').click(); await vi.advanceTimersByTimeAsync(0); };
+    withIbitAt('67.2'); // Bitcoin at USD 120000.
+    await boot(market);
+    expect(bitcoin().value).toBe('150000'); expect(result()).toContain('+25');
+    withIbitAt('89.6'); await refresh(); // Bitcoin at USD 160000.
+    expect(bitcoin().value).toBe('200000');
+    enter(bitcoin(), '100000'); withIbitAt('112'); await refresh(); // Bitcoin at USD 200000.
+    expect(bitcoin().value).toBe('100000');
   });
 
   it('explains an empty field, an invalid character and a missing price', async () => {

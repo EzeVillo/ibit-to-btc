@@ -5,13 +5,12 @@ import { translator } from './i18n';
 import type { Market } from './market';
 import type { MarketPrices } from './market-prices';
 import { bindNumericInput } from './numeric-input';
-import { REFERENCE_PRICES, targetRatios } from './price-target';
+import { examplePrice, REFERENCE_PRICES, targetRatios } from './price-target';
 import type { TargetRatios } from './price-target';
 import type { AnyRates } from './rates';
 import { createTransientFeedback } from './transient-feedback';
 
 const ANNOUNCEMENT_DELAY_MS = 450;
-const INITIAL_BITCOIN_PRICE = '100000';
 
 type Field = 'bitcoin' | 'unit';
 
@@ -51,6 +50,7 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, onCalcula
   let source: Field = 'bitcoin';
   let ratios: TargetRatios | null = null;
   let edited = false;
+  let example = String(examplePrice(null));
   let announcementTimer: ReturnType<typeof setTimeout> | undefined;
 
   function sourceValue(): Decimal | null {
@@ -118,13 +118,22 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, onCalcula
     }));
   }
 
+  function updateExample({ bitcoin }: MarketPrices): void {
+    // Leave the field alone once it has been typed in, even if that number is not accepted yet.
+    if (edited || inputs.bitcoin.value !== example) return;
+    const next = String(examplePrice(bitcoin?.usd ?? null));
+    if (next === example) return;
+    inputs.bitcoin.value = example = next;
+    guards.bitcoin.sync();
+  }
+
   const bind = (field: Field) => bindNumericInput(inputs[field], {
     rules: () => getAmountInputRules('usd', market),
     onReject: feedback.show,
     onAccept: () => { source = field; edited = true; feedback.hide(); render(); },
   });
-  inputs.bitcoin.value = INITIAL_BITCOIN_PRICE;
+  inputs.bitcoin.value = example;
   const guards: Record<Field, ReturnType<typeof bindNumericInput>> = { bitcoin: bind('bitcoin'), unit: bind('unit') };
   render();
-  return { update(rates: AnyRates, prices: MarketPrices) { ratios = targetRatios(rates, prices); render(); renderTable(); } };
+  return { update(rates: AnyRates, prices: MarketPrices) { ratios = targetRatios(rates, prices); updateExample(prices); render(); renderTable(); } };
 }

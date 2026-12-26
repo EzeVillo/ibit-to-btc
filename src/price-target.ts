@@ -5,6 +5,12 @@ import type { AnyRates } from './rates';
 
 /** Bitcoin prices of the reference table, in USD. */
 export const REFERENCE_PRICES = [50_000, 75_000, 100_000, 150_000, 200_000, 500_000, 1_000_000];
+const FIRST_EXAMPLE_PRICE = 100_000;
+
+/** Bitcoin price the page starts with: the one in its title until Bitcoin gets there, then the next reference price. */
+export function examplePrice(today: Decimal | null): number {
+  return REFERENCE_PRICES.find(price => price >= FIRST_EXAMPLE_PRICE && !today?.gte(price)) ?? REFERENCE_PRICES.at(-1)!;
+}
 
 /** What an IBIT share, or a CEDEAR in Argentina, is worth for each dollar of the Bitcoin price. */
 export interface TargetRatios {

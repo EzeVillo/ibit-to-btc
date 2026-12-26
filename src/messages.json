@@ -1224,8 +1224,8 @@
     "en": "IBIT Price if Bitcoin Hits $100K, $200K or $1 Million"
   },
   "targetPageDescriptionAr": {
-    "es": "Poné un precio de Bitcoin y mirá cuánto valdría el CEDEAR de IBIT en dólares, o al revés. Con una tabla de USD 50.000 a 1 millón.",
-    "en": "Enter a Bitcoin price and see what the IBIT CEDEAR would be worth in dollars, or the other way round. With a table from USD 50,000 to 1 million."
+    "es": "Poné un precio de Bitcoin y mirá cuánto valdría el CEDEAR de IBIT en dólares MEP, o al revés. Con una tabla de USD 50.000 a 1 millón.",
+    "en": "Enter a Bitcoin price and see what the IBIT CEDEAR would be worth in MEP dollars, or the other way round. With a table from USD 50,000 to 1 million."
   },
   "targetPageDescriptionGlobal": {
     "es": "Poné un precio de Bitcoin y mirá cuánto valdría una cuota de IBIT, o al revés. Con una tabla de USD 50.000 a 1 millón y los datos de iShares más recientes.",
@@ -1268,16 +1268,16 @@
     "en": "Bitcoin price (USD)"
   },
   "targetUnitAr": {
-    "es": "Precio del CEDEAR (USD)",
-    "en": "CEDEAR price (USD)"
+    "es": "Precio del CEDEAR (USD MEP)",
+    "en": "CEDEAR price (USD MEP)"
   },
   "targetUnitGlobal": {
     "es": "Precio de IBIT (USD)",
     "en": "IBIT price (USD)"
   },
   "targetResultAr": {
-    "es": "Con Bitcoin a USD {bitcoin}, cada CEDEAR valdría unos USD {unit}.",
-    "en": "With Bitcoin at USD {bitcoin}, each CEDEAR would be worth about USD {unit}."
+    "es": "Con Bitcoin a USD {bitcoin}, cada CEDEAR valdría unos USD {unit} MEP.",
+    "en": "With Bitcoin at USD {bitcoin}, each CEDEAR would be worth about USD {unit} MEP."
   },
   "targetResultGlobal": {
     "es": "Con Bitcoin a USD {bitcoin}, cada cuota de IBIT valdría unos USD {unit}.",
@@ -1287,17 +1287,37 @@
     "es": "Hoy está a USD {today}: sería un cambio de {change}.",
     "en": "Today it is at USD {today}: that would be a change of {change}."
   },
-  "targetChangeAr": {
-    "es": "Bitcoin hoy está a USD {today}: sería un cambio de {change}.",
-    "en": "Bitcoin is at USD {today} today: that would be a change of {change}."
-  },
-  "targetMarketAr": {
-    "es": "Hoy el CEDEAR cotiza a USD {price} MEP; por el Bitcoin que representa, serían USD {value}.",
-    "en": "Today the CEDEAR trades at USD {price} MEP; by the Bitcoin it represents, it would be USD {value}."
-  },
   "targetNoteAr": {
-    "es": "Es una cuenta, no un pronóstico. Usa el Bitcoin que representa cada CEDEAR, igual que Precio promedio. En el mercado puede valer algo más o algo menos.",
-    "en": "This is arithmetic, not a forecast. It uses the Bitcoin each CEDEAR represents, like Average cost. Its market price can be slightly higher or lower."
+    "es": "En USD. Es una cuenta, no un pronóstico: supone que la diferencia de hoy se mantiene, pero cambia todos los días.",
+    "en": "In USD. This is arithmetic, not a forecast: it assumes that today’s difference stays the same, but it changes every day."
+  },
+  "targetCompareTitle": {
+    "es": "Lo que cuesta y lo que representa",
+    "en": "What it costs and what it represents"
+  },
+  "targetCompareToday": {
+    "es": "Hoy",
+    "en": "Today"
+  },
+  "targetCompareTarget": {
+    "es": "Con tu objetivo",
+    "en": "At your target"
+  },
+  "targetComparePrice": {
+    "es": "Precio del CEDEAR",
+    "en": "CEDEAR price"
+  },
+  "targetCompareValue": {
+    "es": "Valor del Bitcoin que representa",
+    "en": "Value of the Bitcoin it represents"
+  },
+  "targetCompareDifference": {
+    "es": "Diferencia",
+    "en": "Difference"
+  },
+  "targetBreakEven": {
+    "es": "¿Querés saber con qué precio de Bitcoin recuperás lo que pagaste? Escribí tu precio por CEDEAR en dólares, no tu promedio por BTC: ese se calcula con el Bitcoin que representa el CEDEAR, sin esta diferencia.",
+    "en": "Want to know at which Bitcoin price you recover what you paid? Enter your price per CEDEAR in dollars, not your average per BTC: that one is calculated from the Bitcoin the CEDEAR represents, without this difference."
   },
   "targetNoteGlobal": {
     "es": "Es una cuenta, no un pronóstico. El precio de mercado de IBIT puede ser algo mayor o menor.",
@@ -1310,6 +1330,10 @@
   "targetEnter": {
     "es": "Ingresá un precio para ver el resultado.",
     "en": "Enter a price to see the result."
+  },
+  "targetUnavailable": {
+    "es": "Falta una cotización para calcularlo. Reintentá con Actualizar en unos momentos.",
+    "en": "A quote is missing to calculate it. Try Refresh again in a few moments."
   },
   "targetTableTitle": {
     "es": "Precios de referencia",
@@ -1324,8 +1348,8 @@
     "en": "Price target"
   },
   "targetMethodAr": {
-    "es": "Multiplicamos el precio de Bitcoin que ingresás por los BTC que representa cada CEDEAR: los de una cuota de IBIT, divididos por el ratio. Al revés, dividimos el precio del CEDEAR por esos BTC. Es la misma cuenta que usa Precio promedio. El precio de mercado del CEDEAR puede ser distinto, sobre todo según el dólar en que se mida (MEP o CCL).",
-    "en": "We multiply the Bitcoin price you enter by the BTC each CEDEAR represents: those of an IBIT share, divided by the ratio. The other way round, we divide the CEDEAR price by that BTC. Average cost uses the same calculation. The CEDEAR’s market price can differ, mostly depending on the dollar used to measure it (MEP or CCL)."
+    "es": "Dividimos el último precio del CEDEAR en dólares MEP (IBITD) por el precio de Bitcoin, y multiplicamos el resultado por el precio que ingresás. El valor de lo que representa son los BTC de cada CEDEAR por el precio de Bitcoin. Los dos pueden ser distintos por el dólar en que se mide el CEDEAR (MEP) y porque, con la bolsa cerrada, conserva su último precio mientras Bitcoin sigue moviéndose. La columna de IBIT multiplica el precio de Bitcoin por los BTC de cada cuota.",
+    "en": "We divide the last CEDEAR price in MEP dollars (IBITD) by the Bitcoin price, and multiply the result by the price you enter. The value of what it represents is the BTC in each CEDEAR times the Bitcoin price. The two can differ because of the dollar used to measure the CEDEAR (MEP) and because, while the stock market is closed, it keeps its last price and Bitcoin keeps moving. The IBIT column multiplies the Bitcoin price by the BTC in each share."
   },
   "targetMethodGlobal": {
     "es": "Multiplicamos el precio de Bitcoin que ingresás por los BTC que representa cada cuota de IBIT. Al revés, dividimos el precio de IBIT por esos BTC. El precio de hoy se estima de la misma forma, con el precio actual de Bitcoin.",
@@ -1356,8 +1380,8 @@
     "en": "Which Bitcoin price matches a CEDEAR price?"
   },
   "faqTargetReverseAnswerAr": {
-    "es": "Escribí el precio del CEDEAR en dólares en su campo. El precio de Bitcoin se calcula solo, según el Bitcoin que representa cada CEDEAR.",
-    "en": "Type the CEDEAR price in dollars in its field. The Bitcoin price is calculated for you, from the Bitcoin each CEDEAR represents."
+    "es": "Escribí el precio del CEDEAR en dólares MEP en su campo. El precio de Bitcoin se calcula solo, suponiendo que la diferencia actual entre ambos se mantiene.",
+    "en": "Type the CEDEAR price in MEP dollars in its field. The Bitcoin price is calculated for you, assuming the current difference between them stays the same."
   },
   "faqTargetReverseQuestionGlobal": {
     "es": "¿A qué precio de Bitcoin corresponde un precio de IBIT?",
@@ -1372,8 +1396,8 @@
     "en": "Why is it not shown in pesos?"
   },
   "faqTargetPesosAnswer": {
-    "es": "Porque habría que adivinar también a cuánto estaría el dólar ese día. En dólares, la cuenta depende solo del precio de Bitcoin.",
-    "en": "Because we would also have to guess the exchange rate on that day. In dollars, the result depends only on the Bitcoin price."
+    "es": "Porque habría que adivinar también a cuánto estaría el dólar ese día. En dólares la cuenta depende solo de Bitcoin y de la diferencia con el CEDEAR.",
+    "en": "Because we would also have to guess the exchange rate on that day. In dollars, the result depends only on Bitcoin and its difference with the CEDEAR."
   },
   "faqForecastQuestion": {
     "es": "¿Es una predicción?",

@@ -1224,8 +1224,8 @@
     "en": "b446ff6c255c6dda667d287a5838d666fd32eb8244977013efc58c6a014687dd"
   },
   "targetPageDescriptionAr": {
-    "es": "ce50e4601a21325ace83cc3b5674ec701be8913b216754dd06e437976332747a",
-    "en": "39404848048b968ca006f8a85033383d8931a8c598ee627ac71f0a7b3ccc22b6"
+    "es": "44ce63a38af7c6661de9c5576dc0124cc7bb9279ece9414aa313a1a4eaef610e",
+    "en": "88a8339ccd683f37908901919ce45325802f4932b6932d8304e5a00bcdce6e01"
   },
   "targetPageDescriptionGlobal": {
     "es": "fe089ea092e347b4f1a5b9de4c2e940aff4a9ceef18722b6574728177f4c1d6e",
@@ -1268,16 +1268,16 @@
     "en": "504e83fd7aa444e1b3b8ba035f9f32e468ddf231140d68e8ad715acf41784be1"
   },
   "targetUnitAr": {
-    "es": "2907bfc84c2285f18caad77abb17fa0502bdb0ac1160648a5efbb6b5a79ccedc",
-    "en": "6aff3ca261b60365f87d30073cf7264251b185aac627d6ef9e334151720959c6"
+    "es": "0b622db5ea5392e4a261d04fef15b36c8eb2501ab0d6d27f33f37b6925283afd",
+    "en": "e7063a60cf43c490b3f6993556735b64389dad2a173f9f4d2bb1bdd7fbb5ed7e"
   },
   "targetUnitGlobal": {
     "es": "1bb2109cc27bc69c5c849c0d5c29862ed0f2e77fa7766120c97efd904570c387",
     "en": "b0e347380c24f724222e855f6debd8379a7e245651c0be6ab7e3c255d8a65c25"
   },
   "targetResultAr": {
-    "es": "388c71f531359e4015f9b3cc5a97deb16400319b4bc45c0870a3b4d1ed9ce98f",
-    "en": "3baf6000c784eb78adf3215ce0a5c05405a097ad628cff210917415269bf804d"
+    "es": "6e484884475ddc6435bbdb99ec915fd2ad0cdba44f438a2088c8abd6b661d5bc",
+    "en": "72a3cb3fade3266364a3951c0d47b8eb1226f24be934317554db2f9954f95187"
   },
   "targetResultGlobal": {
     "es": "2b13e8b826ee5628a97cf8e3eff936b0b7d0214b136761a41a0d7d21b3c198de",
@@ -1287,17 +1287,37 @@
     "es": "8d74db98624ead66de1cec86619400cee3c73f2fc89d1a5cc31e6ff92d561b2c",
     "en": "1e1212a661164b5dea7e433da1191863a779c22549f19d500c2e23b794384de6"
   },
-  "targetChangeAr": {
-    "es": "aad0dfaf65f055e7d52832cdef4d90986f4ddd843f56ffedb2cc377b43e4b810",
-    "en": "ce175da81442360760c8fada3b5ac530330486d9f5db06b7bba193403798d079"
-  },
-  "targetMarketAr": {
-    "es": "79b2d1eb1985f4974e2518eac02eaafa9631e82bb3d3f4e97f20b215d9229e1b",
-    "en": "8b4631f26d5eb8d3ce519afba54c5602557fea7af3e750690a3af01d5ea51a24"
-  },
   "targetNoteAr": {
-    "es": "991e89a01a7d3d624067f11cdeee637c74c06cd67dacecf7de56d616ca3b754b",
-    "en": "3d8782c8e7ba7c7b2a25499c767113df23b5103a3ecb38d38e22ea87340b7d3e"
+    "es": "a01fbdb4ac4e189ff694e0a9e56ca2df258537f67ee5b4eca93ee30232d6e96d",
+    "en": "658d670270e90f180f905d7726545911856088739886130c0c84b94057aafe9b"
+  },
+  "targetCompareTitle": {
+    "es": "1e17bed95214acb9d3fed8db196e64a30887c0e2d3c56880f23f627014da1451",
+    "en": "5cf2c8ad7478b60f282b974b2e5f1ef3093259b0d58677cd1ee45f4698a26981"
+  },
+  "targetCompareToday": {
+    "es": "55133d4e6eb6172a7c7763ba8f6aec4ed4d170f5999009a00d82a4ef7e85b218",
+    "en": "2b065c7c9ce466e5ebcad757987d5d660ee4c9ea708bc62c43444b53334738ba"
+  },
+  "targetCompareTarget": {
+    "es": "360d89b4b29c22746e55b2f3d1b67a6bf24f4a37ddf12453ccec94b29c7c1d11",
+    "en": "628bb0a01598e3a14f559deb9a85d625ddc744d6202eb4f0bc1deb9c9e724364"
+  },
+  "targetComparePrice": {
+    "es": "6bd1305908d680e4560332330fc226f2675edb2b33a62f1234cdcd525810efed",
+    "en": "47919356079e12d11573a5c191880a5591403f28fecff81abcd787651d10a506"
+  },
+  "targetCompareValue": {
+    "es": "97c2638e1b699aaf6ab734c65665cdedaca875afefc3838593388b663379fc38",
+    "en": "d243f01fddd062a38169e378c9c96ccf5896e60ede35b648c99e0425f1d5790e"
+  },
+  "targetCompareDifference": {
+    "es": "e702db1e219ee92e98203af28579f4472245877ff4953c76d58fa8dcf16fc09a",
+    "en": "4d280a451d04b7a51a7e302e0222ad77bb1e531f922b6193be115358256c245f"
+  },
+  "targetBreakEven": {
+    "es": "702d96c8757512f1c557b27920427e5ad750faf33a78f24948de6e6d6ba49965",
+    "en": "2f832bf0b16d2c11b2bd232a408059187951c6681d9e6179abc1e4e1bed19a95"
   },
   "targetNoteGlobal": {
     "es": "8de6a9b9bd7db77c861a00b50bbd73ac266722c21c5409ba050c1cdcb0384736",
@@ -1310,6 +1330,10 @@
   "targetEnter": {
     "es": "4a5ce0e9486e0228a97e48767a99e1fae96fce562e0f2e67a47714dbbbd8518d",
     "en": "f33d8e1af4a1dca6c8c5c41315a3c5b4198b118e2f9aafeea23dc7862c98dcb4"
+  },
+  "targetUnavailable": {
+    "es": "2bec0691f2cc633cc09969942fc206ea1d757638a85c7b699c89686fa76184d0",
+    "en": "d7f41afcc52a0c7dc32e98b84f95054bdff883abc2a7a3fe1238c7b93ddf9f31"
   },
   "targetTableTitle": {
     "es": "f5caa3c075cc6f3778eb2159f38b4f55b4bde135ccc46b3f737da5bce3b0ee8d",
@@ -1324,8 +1348,8 @@
     "en": "2ec2d6d3cdbd7468b736c664d04cc989e7f5892ad3a7cf29d169a59ec8c909fa"
   },
   "targetMethodAr": {
-    "es": "07ffd5da20d43ab2baa13d3706a03cb360e44002072be74f9421ea3dab901306",
-    "en": "08e6196a610de7b9acfa7d132767d65ed85a680e8cee8a1711de2ecb7e895ab7"
+    "es": "fa6476402a8a826ac9030a53df9927f123cb59c44320b2142d2a1fc5a6fa146d",
+    "en": "9ab092668a4f2bac904e276fc07025a9d4ba702882b81ee44c7ba442279368c7"
   },
   "targetMethodGlobal": {
     "es": "2470cef2dd263c9d5f6d945828ece53d0f29aa25ae663a388c1d3017690b5e6a",
@@ -1356,8 +1380,8 @@
     "en": "496d91bb1c82f5cfb0c6ec21d3b673ab85a4f5520967b5d57b3dfe5385005f7a"
   },
   "faqTargetReverseAnswerAr": {
-    "es": "e1b3054c07cf7ce60518ae0e8a288c9901bebfdb81c58da2a5eb71e2f8ba0efa",
-    "en": "15ad98300a8d1597f530cfc95a0420e063932d1882348c27e0502049b8c12d6f"
+    "es": "cbb67aa0c603b47f044e57c08405f798ce4e386c6f3135f6a117b218e4404f71",
+    "en": "17c8ea243b9ebcb935c1c32a826d50841aa24704fe485e8e88cf6b25f1b9c1c4"
   },
   "faqTargetReverseQuestionGlobal": {
     "es": "3769fe04f18947fcba3c29b853c00507c85a74f8f4bf56cd4b34890e19049fee",
@@ -1372,8 +1396,8 @@
     "en": "fc463d0c87012a6b6e7e763244c38ec11c46b7b78cfed03ddaacde6d72741505"
   },
   "faqTargetPesosAnswer": {
-    "es": "e89df67153bdc71cd1e73990a005e20296fac428330bc70699de798cb3b3e4c3",
-    "en": "f7b229018677e9b8f3f3dc2ca09545c289722ab6cc3f1cdfa5b910b71822ac1b"
+    "es": "67decb48cd5f0510f7dd6eaeb71eb8e8c9429ce6206433010cea9ae3bcc705de",
+    "en": "a0556ddf2a0234c883bd4984994b48a675c7594c976c27d1027229a463bac732"
   },
   "faqForecastQuestion": {
     "es": "6cce232980f3ab5a2a8f1504686dd1a8f670f3207265355a2deadbd7d6c18821",

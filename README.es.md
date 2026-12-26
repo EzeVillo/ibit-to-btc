@@ -208,10 +208,10 @@ La página de precio objetivo responde cuánto valdría una cuota de IBIT, o su 
 
 ```text
 Internacional: IBIT = Bitcoin_objetivo × BTC_por_IBIT
-Argentina:     CEDEAR = Bitcoin_objetivo × BTC_por_IBIT / CEDEAR_por_IBIT
+Argentina:     CEDEAR = Bitcoin_objetivo × precio_CEDEAR_hoy / precio_Bitcoin_hoy
 ```
 
-En Argentina usa el Bitcoin que representa cada CEDEAR, igual que el precio promedio, para que un mismo precio signifique lo mismo en las dos páginas. El precio de mercado puede ser distinto, sobre todo según el dólar en que se mida; la página muestra al lado la cotización MEP de hoy. No se muestra en pesos porque habría que adivinar también el dólar futuro. Es una cuenta, no un pronóstico.
+En Argentina parte del precio del CEDEAR en dólares MEP y supone que su diferencia actual con Bitcoin se mantiene. Una tabla compara ese precio con el valor del Bitcoin que representa, hoy y con el objetivo. Por esa diferencia, el promedio por BTC de una compra no devuelve su precio por CEDEAR: para saber cuándo se recupera lo pagado hay que ingresar el precio por CEDEAR. Con la bolsa cerrada, la diferencia incluye lo que se movió Bitcoin desde el último precio del CEDEAR. No se muestra en pesos porque habría que adivinar también el dólar futuro. Es una cuenta, no un pronóstico.
 
 ## Despliegue
 

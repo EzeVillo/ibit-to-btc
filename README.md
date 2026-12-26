@@ -208,10 +208,10 @@ The price-target page answers what an IBIT share, or its CEDEAR in Argentina, wo
 
 ```text
 International: IBIT = target_Bitcoin × BTC_per_IBIT
-Argentina:     CEDEAR = target_Bitcoin × BTC_per_IBIT / CEDEARs_per_IBIT
+Argentina:     CEDEAR = target_Bitcoin × CEDEAR_price_today / Bitcoin_price_today
 ```
 
-In Argentina it uses the Bitcoin each CEDEAR represents, like the average cost, so that the same price means the same on both pages. The market price can differ, mostly depending on the dollar used to measure it; the page shows today's MEP quote next to it. It is not shown in pesos because that would also require guessing the future exchange rate. It is arithmetic, not a forecast.
+In Argentina it starts from the CEDEAR price in MEP dollars and assumes that its current difference with Bitcoin stays the same. A table compares that price with the value of the Bitcoin it represents, today and at the target. Because of that difference, a purchase's average per BTC does not give back its price per CEDEAR: to know when it is recovered, enter the price per CEDEAR. While the stock market is closed, the difference includes what Bitcoin moved since the last CEDEAR price. It is not shown in pesos because that would also require guessing the future exchange rate. It is arithmetic, not a forecast.
 
 ## Deployment
 

@@ -900,8 +900,8 @@
     "en": "f2096359c6c7a541c3808d9ddbaa0a048fc0b49e7358f1cd7ccbf9b48409a58e"
   },
   "holdingsHelpAr": {
-    "es": "94a954d659faa6927425ee034148df9a472b1f98fa79b4df5b1b912c45d70c73",
-    "en": "9266df5e30dc747989cb6b1a204ca7b524323fa25fa4dcf7a16bc5e56811c09e"
+    "es": "6ed6e3d9fde5e356286775d06502c68f259cd5483c0d612ba82a713985d7e075",
+    "en": "675fe2b482d97cc1ac6ead70aa625aad4edc20e814b51105c3883bb33b16e829"
   },
   "holdingsHelpGlobal": {
     "es": "de57f800c9304cfbe138db5e635658669b4ad068082491683ef5afefb599072e",
@@ -975,6 +975,10 @@
     "es": "90af6952647d519a0382c194e2e689c9ceb21f7c56f5becd5e50aa327961c671",
     "en": "b001161dc2466707019b0673a39b4c01d8187e37a750e5e834c458ece13b9ad7"
   },
+  "csvCostPerBtcPesos": {
+    "es": "c9b53209141a23d3dd9c80935056142702cfe0ff62f0bb4d164af1ef94f6138c",
+    "en": "00c4f62950166ed74642178225b4bdd5cefab395bf7187de9b186aed35fe0759"
+  },
   "csvDollar": {
     "es": "8a67cebbf78463d08855bca3c10d227e9470c64e8a3458d3d1fe1847305eea48",
     "en": "3633580889b370c7b0788aa940ad12d74e486c6ea33aa4ed3be76830eb9b3f54"
@@ -983,9 +987,13 @@
     "es": "c9b3c38247f744e17dd26fda097d6a9ba9332586b6bdaa038bf8f313a863f2b8",
     "en": "c9b3c38247f744e17dd26fda097d6a9ba9332586b6bdaa038bf8f313a863f2b8"
   },
-  "csvTotalType": {
-    "es": "3a78734267e763612ae41b7d0c45d469e4f5c902ef0617f163c92b5d55a94285",
-    "en": "3a78734267e763612ae41b7d0c45d469e4f5c902ef0617f163c92b5d55a94285"
+  "csvTotalPesos": {
+    "es": "90af6952647d519a0382c194e2e689c9ceb21f7c56f5becd5e50aa327961c671",
+    "en": "b001161dc2466707019b0673a39b4c01d8187e37a750e5e834c458ece13b9ad7"
+  },
+  "csvTotalDollars": {
+    "es": "b9d886d6917007e33b59f249c43d94649d8f45b59968a697f90710580c183924",
+    "en": "93ad0bb9161a716d4b38e131d349be3e417ffe60c6e77cb918e70ad1292043df"
   },
   "csvTotalOmitted": {
     "es": "46a634ed16771b186cb6c63944ad17638c710e87df39507246e7acff83f055d6",
@@ -1147,13 +1155,17 @@
     "es": "e7d162cfabb80ac0e61265831a7eeaeb7e13c00f7782f45a0a6e6e440ebeb58e",
     "en": "76939cededba11f42a44271823f1b978394f99c2dd5b060c5c1b49850e64de3d"
   },
-  "typesTitle": {
-    "es": "e5762248269334a2be63ff1dbdbdc70c57cce389127f226a054ebbeb8a4b57ad",
-    "en": "52186d0c0bd607517baf78413ad85018b58986af2685590f3a29f1e50a744289"
+  "currenciesTitle": {
+    "es": "8dfec2f92d1d7256b95614ebb8acacb763a8f9cf9586b0abeace77eddb400193",
+    "en": "b9472590574693526c24825929a280d880f80ff66d40e76384c141e05de8597b"
   },
-  "typePrice": {
-    "es": "4241d784d0601f945f41d8513fed172c91d79cd08948a1ca68b2972ca57610f3",
-    "en": "38c852c4d73773af6fb1b678e6c165b16cd2fd822f8fa8bd0b022f2785de1297"
+  "paidInPesos": {
+    "es": "fddd549a65d5e23fbe8bf9ef6ccdd66196a50e2b97f612bc62b1ae268bf20032",
+    "en": "d5acac7af65afefee434e69da0403bb85186abcc5cc91535bedf1cad6ae8ebee"
+  },
+  "paidInDollars": {
+    "es": "5edde7f4ccc65f198722eef36541f44182117fd7c6b1522141e6677b588a661a",
+    "en": "2dc7081b4876d56578e898d3b5ff8f5e0fc1eb91b733c74be2907a75368bd415"
   },
   "valueToday": {
     "es": "1f6034d35b793c9ce927ee7041b4536412aa3891e98d3ac99d22249804a99911",
@@ -1212,8 +1224,8 @@
     "en": "b446ff6c255c6dda667d287a5838d666fd32eb8244977013efc58c6a014687dd"
   },
   "targetPageDescriptionAr": {
-    "es": "44ce63a38af7c6661de9c5576dc0124cc7bb9279ece9414aa313a1a4eaef610e",
-    "en": "88a8339ccd683f37908901919ce45325802f4932b6932d8304e5a00bcdce6e01"
+    "es": "ce50e4601a21325ace83cc3b5674ec701be8913b216754dd06e437976332747a",
+    "en": "39404848048b968ca006f8a85033383d8931a8c598ee627ac71f0a7b3ccc22b6"
   },
   "targetPageDescriptionGlobal": {
     "es": "fe089ea092e347b4f1a5b9de4c2e940aff4a9ceef18722b6574728177f4c1d6e",
@@ -1256,16 +1268,16 @@
     "en": "504e83fd7aa444e1b3b8ba035f9f32e468ddf231140d68e8ad715acf41784be1"
   },
   "targetUnitAr": {
-    "es": "0b622db5ea5392e4a261d04fef15b36c8eb2501ab0d6d27f33f37b6925283afd",
-    "en": "e7063a60cf43c490b3f6993556735b64389dad2a173f9f4d2bb1bdd7fbb5ed7e"
+    "es": "2907bfc84c2285f18caad77abb17fa0502bdb0ac1160648a5efbb6b5a79ccedc",
+    "en": "6aff3ca261b60365f87d30073cf7264251b185aac627d6ef9e334151720959c6"
   },
   "targetUnitGlobal": {
     "es": "1bb2109cc27bc69c5c849c0d5c29862ed0f2e77fa7766120c97efd904570c387",
     "en": "b0e347380c24f724222e855f6debd8379a7e245651c0be6ab7e3c255d8a65c25"
   },
   "targetResultAr": {
-    "es": "6e484884475ddc6435bbdb99ec915fd2ad0cdba44f438a2088c8abd6b661d5bc",
-    "en": "72a3cb3fade3266364a3951c0d47b8eb1226f24be934317554db2f9954f95187"
+    "es": "388c71f531359e4015f9b3cc5a97deb16400319b4bc45c0870a3b4d1ed9ce98f",
+    "en": "3baf6000c784eb78adf3215ce0a5c05405a097ad628cff210917415269bf804d"
   },
   "targetResultGlobal": {
     "es": "2b13e8b826ee5628a97cf8e3eff936b0b7d0214b136761a41a0d7d21b3c198de",
@@ -1275,9 +1287,17 @@
     "es": "8d74db98624ead66de1cec86619400cee3c73f2fc89d1a5cc31e6ff92d561b2c",
     "en": "1e1212a661164b5dea7e433da1191863a779c22549f19d500c2e23b794384de6"
   },
+  "targetChangeAr": {
+    "es": "aad0dfaf65f055e7d52832cdef4d90986f4ddd843f56ffedb2cc377b43e4b810",
+    "en": "ce175da81442360760c8fada3b5ac530330486d9f5db06b7bba193403798d079"
+  },
+  "targetMarketAr": {
+    "es": "79b2d1eb1985f4974e2518eac02eaafa9631e82bb3d3f4e97f20b215d9229e1b",
+    "en": "8b4631f26d5eb8d3ce519afba54c5602557fea7af3e750690a3af01d5ea51a24"
+  },
   "targetNoteAr": {
-    "es": "5ca61fe5b55f5d071fa26c2829566b626124c7ad1bb44ecf4fdc801cf68fd52e",
-    "en": "316d82fd3e9d5c9a72a27cad51a714b2f2052c509b163df5f0a42f92f3119098"
+    "es": "991e89a01a7d3d624067f11cdeee637c74c06cd67dacecf7de56d616ca3b754b",
+    "en": "3d8782c8e7ba7c7b2a25499c767113df23b5103a3ecb38d38e22ea87340b7d3e"
   },
   "targetNoteGlobal": {
     "es": "8de6a9b9bd7db77c861a00b50bbd73ac266722c21c5409ba050c1cdcb0384736",
@@ -1290,10 +1310,6 @@
   "targetEnter": {
     "es": "4a5ce0e9486e0228a97e48767a99e1fae96fce562e0f2e67a47714dbbbd8518d",
     "en": "f33d8e1af4a1dca6c8c5c41315a3c5b4198b118e2f9aafeea23dc7862c98dcb4"
-  },
-  "targetUnavailable": {
-    "es": "2bec0691f2cc633cc09969942fc206ea1d757638a85c7b699c89686fa76184d0",
-    "en": "d7f41afcc52a0c7dc32e98b84f95054bdff883abc2a7a3fe1238c7b93ddf9f31"
   },
   "targetTableTitle": {
     "es": "f5caa3c075cc6f3778eb2159f38b4f55b4bde135ccc46b3f737da5bce3b0ee8d",
@@ -1308,8 +1324,8 @@
     "en": "2ec2d6d3cdbd7468b736c664d04cc989e7f5892ad3a7cf29d169a59ec8c909fa"
   },
   "targetMethodAr": {
-    "es": "9f87769bad6ddc36d76e03e383e5c05eda1533f3f5afacf1179c1a4df01000a7",
-    "en": "0ae0b6faad0012271e1778e03580216e379f27cb1d00f3e6e6ee9178808dd5e3"
+    "es": "07ffd5da20d43ab2baa13d3706a03cb360e44002072be74f9421ea3dab901306",
+    "en": "08e6196a610de7b9acfa7d132767d65ed85a680e8cee8a1711de2ecb7e895ab7"
   },
   "targetMethodGlobal": {
     "es": "2470cef2dd263c9d5f6d945828ece53d0f29aa25ae663a388c1d3017690b5e6a",
@@ -1340,8 +1356,8 @@
     "en": "496d91bb1c82f5cfb0c6ec21d3b673ab85a4f5520967b5d57b3dfe5385005f7a"
   },
   "faqTargetReverseAnswerAr": {
-    "es": "cbb67aa0c603b47f044e57c08405f798ce4e386c6f3135f6a117b218e4404f71",
-    "en": "17c8ea243b9ebcb935c1c32a826d50841aa24704fe485e8e88cf6b25f1b9c1c4"
+    "es": "e1b3054c07cf7ce60518ae0e8a288c9901bebfdb81c58da2a5eb71e2f8ba0efa",
+    "en": "15ad98300a8d1597f530cfc95a0420e063932d1882348c27e0502049b8c12d6f"
   },
   "faqTargetReverseQuestionGlobal": {
     "es": "3769fe04f18947fcba3c29b853c00507c85a74f8f4bf56cd4b34890e19049fee",
@@ -1356,8 +1372,8 @@
     "en": "fc463d0c87012a6b6e7e763244c38ec11c46b7b78cfed03ddaacde6d72741505"
   },
   "faqTargetPesosAnswer": {
-    "es": "67decb48cd5f0510f7dd6eaeb71eb8e8c9429ce6206433010cea9ae3bcc705de",
-    "en": "a0556ddf2a0234c883bd4984994b48a675c7594c976c27d1027229a463bac732"
+    "es": "e89df67153bdc71cd1e73990a005e20296fac428330bc70699de798cb3b3e4c3",
+    "en": "f7b229018677e9b8f3f3dc2ca09545c289722ab6cc3f1cdfa5b910b71822ac1b"
   },
   "faqForecastQuestion": {
     "es": "6cce232980f3ab5a2a8f1504686dd1a8f670f3207265355a2deadbd7d6c18821",
@@ -1396,8 +1412,8 @@
     "en": "d5acac7af65afefee434e69da0403bb85186abcc5cc91535bedf1cad6ae8ebee"
   },
   "pesosMethod": {
-    "es": "45f25ad8ed1d2d9979d9e6b377b78e708a7e3857ab4e292080abb7ceaa6e1088",
-    "en": "d1fad618d910a8028de5cc13a3203dacc0c178f7c6e200b5c24648a5c21a81f4"
+    "es": "94dabced76813f9d13cf2871c9de0a828a3b53b245df8a1035010121cdbca1fb",
+    "en": "815b960b52876ae0a840074b709e77f6bfb484a2b3fd35dac083ae7d4534fd76"
   },
   "gainMethodTitle": {
     "es": "c4c3864359ba74adcf2c981203a6c1ace57a211476050122caab2232fbd03134",
@@ -1440,8 +1456,8 @@
     "en": "69e670f1237ed22f4e34b0bb2012f05280240ba77e6cd91dd08c17ee122b30f7"
   },
   "faqPesosAnswer": {
-    "es": "86256b1b42075e327768577eec57fd5b10882dc935898919d3baffee0f6d8e7c",
-    "en": "d6f406d21724be64facf5ea1e6e53fc6acfe62a16a3587aa108b72213699d463"
+    "es": "63a0510f0ea5c1521778f5335dcf2fd96fd479e87e2add6716ff6932e10c4b82",
+    "en": "c01ea15d5be67d64f22697aa6d40744d35648a47c29fee714c3da69530004cda"
   },
   "faqStorageQuestion": {
     "es": "369e1433b519a0da78c1077411732a504fc0b094dc62f7b646b0e6cfeb039103",

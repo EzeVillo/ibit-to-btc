@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { calculateAverageCost } from './average-cost';
 import type { Market } from './market';
 import { fixture } from '../shared/test-fixtures';
 
@@ -51,27 +52,30 @@ describe('price-target page', () => {
     expect(document.querySelector('#app')!.textContent).not.toMatch(/CEDEAR|MEP|Comafi|pesos|Precio/);
   });
 
-  it('keeps today’s difference between the CEDEAR and Bitcoin in Argentina', async () => {
+  it('uses the Bitcoin that each CEDEAR represents in Argentina, like the average cost', async () => {
     await boot();
-    expect(unit().value).toBe('5,88');
-    expect(result()).toBe('Con Bitcoin a USD 100.000,00, cada CEDEAR valdría unos USD 5,88 MEP. Hoy está a USD 2,94: sería un cambio de +100,00\u00a0%.');
-    enter(unit(), '2,94'); expect(bitcoin().value).toBe('50000');
-    // The current price gives the current Bitcoin, and IBIT follows the fund report.
-    expect(table()[2]).toEqual(['100.000', '5,88', '56,00']);
-    expect(table().at(-1)).toEqual(['1.000.000', '58,80', '560,00']);
+    expect(unit().value).toBe('5,6');
+    expect(result()).toBe('Con Bitcoin a USD 100.000,00, cada CEDEAR valdría unos USD 5,60. Bitcoin hoy está a USD 50.000,00: sería un cambio de +100,00\u00a0%.');
+    expect(byId('target-market').textContent).toBe('Hoy el CEDEAR cotiza a USD 2,94 MEP; por el Bitcoin que representa, serían USD 2,80.');
+    // The same CEDEAR price means the same Bitcoin price on both pages.
+    enter(unit(), '5,04'); expect(bitcoin().value).toBe('90000');
+    const purchase = { type: 'cedear' as const, name: '', quantity: '100', price: '5,04', paid: '' };
+    expect(calculateAverageCost([purchase], priced().ar, 'ar').costPerBtc!.eq(90000)).toBe(true);
+    expect(table()[2]).toEqual(['100.000', '5,60', '56,00']);
+    expect(table().at(-1)).toEqual(['1.000.000', '56,00', '560,00']);
     expect(byId('data-warning').hidden).toBe(true);
   });
 
   it('follows the number typed last when prices are refreshed', async () => {
     await boot();
-    enter(unit(), '5,88');
+    enter(unit(), '5,60');
     const { ar, global } = priced();
     requestRates.mockImplementation(async (market: Market) => market === 'ar' ? ar : { ...global, ibitUsd: { ...global.ibitUsd, price: '56' } });
     byId<HTMLButtonElement>('refresh').click(); await vi.advanceTimersByTimeAsync(0);
-    expect([unit().value, bitcoin().value]).toEqual(['5,88', '200000']);
+    expect([unit().value, bitcoin().value]).toEqual(['5,60', '100000']);
   });
 
-  it('explains an empty field, an invalid character and a missing price', async () => {
+  it('explains an empty field, an invalid character and a missing quote', async () => {
     await boot();
     enter(bitcoin(), ''); expect(unit().value).toBe(''); expect(result()).toContain('Ingresá un precio');
     enter(bitcoin(), '0'); expect(result()).toContain('Ingresá un precio');
@@ -79,8 +83,8 @@ describe('price-target page', () => {
     expect(bitcoin().value).toBe('90000'); expect(byId('target-feedback').hidden).toBe(false);
     requestRates.mockImplementation(async (market: Market) => market === 'ar' ? { ...priced().ar, cedearUsd: null } : priced().global);
     await boot();
-    expect(unit().value).toBe(''); expect(result()).toContain('Falta una cotización');
-    expect(table()[2]).toEqual(['100.000', '—', '56,00']);
+    // Only the comparison with the market needs the quote.
+    expect(unit().value).toBe('5,6'); expect(byId('target-market').textContent).toBe('');
     expect(byId('data-warning').textContent).toContain('CEDEAR en USD MEP');
   });
 

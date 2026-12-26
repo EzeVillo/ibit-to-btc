@@ -8,15 +8,17 @@ export const REFERENCE_PRICES = [50_000, 75_000, 100_000, 150_000, 200_000, 500_
 
 /** What an IBIT share, or a CEDEAR in Argentina, is worth for each dollar of the Bitcoin price. */
 export interface TargetRatios {
-  unit: Decimal | null;
+  unit: Decimal;
   ibit: Decimal;
-  /** Price of that share or CEDEAR today. */
-  today: Decimal | null;
+  /** Bitcoin price today. */
+  bitcoin: Decimal | null;
+  /** Market price of the CEDEAR, which can differ from the Bitcoin it represents. */
+  cedear: Decimal | null;
 }
 
 export function targetRatios(rates: AnyRates, { bitcoin, cedear }: MarketPrices): TargetRatios {
   const ibit = new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding);
-  if (isGlobalRates(rates)) return { unit: ibit, ibit, today: bitcoin?.usd.mul(ibit) ?? null };
-  // The CEDEAR in MEP dollars does not match the Bitcoin it represents; today's difference is assumed to stay.
-  return { unit: bitcoin && cedear ? cedear.usd.div(bitcoin.usd) : null, ibit, today: cedear?.usd ?? null };
+  // The average cost converts CEDEARs the same way, so a price means the same Bitcoin on both pages.
+  const unit = isGlobalRates(rates) ? ibit : ibit.div(rates.cedearsPerShare);
+  return { unit, ibit, bitcoin: bitcoin?.usd ?? null, cedear: cedear?.usd ?? null };
 }

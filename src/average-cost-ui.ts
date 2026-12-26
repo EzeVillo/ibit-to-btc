@@ -34,7 +34,7 @@ export function averageCostMarkup(market: Market): string {
       <div class="average-cost-value"><span id="cost-approximation" class="approximation" aria-label="${t('approximately')}" hidden>≈</span><output id="cost-per-btc">—</output></div>
       <p class="cost-result-unit">${t('costResultUnit', { currency: 'USD' })}</p>
       <dl id="cost-totals" class="cost-totals" hidden><div><dt>${t('totalBtc')}</dt><dd id="total-btc"></dd></div><div><dt>${t('totalPaid')}</dt><dd id="total-paid"></dd></div></dl>
-      <div id="cost-types" class="cost-types" hidden><h3>${t('typesTitle')}</h3><dl id="cost-types-list" class="cost-totals"></dl></div>
+      <div id="cost-currencies" class="cost-currencies" hidden><h3>${t('currenciesTitle')}</h3><dl id="cost-currencies-list" class="cost-totals"></dl></div>
       <div id="gain" class="gain" hidden>
         <dl class="cost-totals"><div id="value-row"><dt>${t('valueToday')}</dt><dd id="value-today"></dd></div><div class="gain-row"><dt id="gain-label"></dt><dd id="gain-value"></dd></div></dl>
         <p id="gain-note" class="cost-help"></p>
@@ -88,24 +88,24 @@ export function holdingsCsv(holdings: Holding[], market: Market, rates: AnyRates
   const header = [t('csvName'), t('holdingType'), t('holdingQuantity'), t('csvPrice'), t('csvPaid'), t('csvBtc'), t('csvCostPerBtc'), t('csvValue'), t('csvGain'), t('csvGainPercent')];
   // What was typed in pesos goes in its own columns, so that each column has a single currency.
   const withPesos = holdings.some(({ pesos }) => pesos);
-  if (withPesos) header.push(t('csvPricePesos'), t('csvPaidPesos'), t('csvDollar'));
-  const pesoCells = ({ pesos, price, paid }: Holding, { calculated, calculatedRate }: HoldingView) => !pesos ? ['', '', ''] : [
+  if (withPesos) header.push(t('csvPricePesos'), t('csvPaidPesos'), t('csvCostPerBtcPesos'), t('csvDollar'));
+  const pesoCells = ({ pesos, price, paid }: Holding, { calculated, calculatedRate, paidPesos, btc: units }: HoldingView) => !pesos ? ['', '', '', ''] : [
     calculated?.field === 'price' ? usd(calculated.value) : localized(price),
     calculated?.field === 'paid' ? usd(calculated.value) : localized(paid),
+    usd(units && paidPesos && paidPesos.div(units)),
     calculatedRate?.field === 'dollar' ? usd(calculatedRate.value) : localized(pesos.dollar),
   ];
   const purchases = holdings.map((holding, index) => {
     const row = view.rows[index];
     return [holding.name, holding.type.toUpperCase(), ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, row, field)), btc(row.btc), usd(row.costPerBtc), ...today(row), ...withPesos ? pesoCells(holding, row) : []];
   });
-  const types = view.types.map(group => [t('csvTotalType', { type: group.type.toUpperCase() }), group.type.toUpperCase(),
-    rounded(group.units, inputDecimalPlaces(group.type, market)), usd(group.price), usd(group.paid), btc(group.btc), usd(group.costPerBtc), ...today(group), ...withPesos ? ['', '', ''] : []]);
+  const currencies = view.currencies.map(group => [t(group.currency === 'ars' ? 'csvTotalPesos' : 'csvTotalDollars'), '', '', '', usd(group.paid), btc(group.btc), usd(group.costPerBtc), ...today(group), '', usd(group.pesos?.paid ?? null), usd(group.pesos?.costPerBtc ?? null), '']);
   const totalName = view.omitted ? t('csvTotalOmitted', { count: view.omitted }) : t('csvTotal');
-  const total = view.costPerBtc ? [[totalName, '', '', '', usd(view.paid), btc(view.btc), usd(view.costPerBtc), ...today(view), ...withPesos ? ['', '', ''] : []]] : [];
+  const total = view.costPerBtc ? [[totalName, '', '', '', usd(view.paid), btc(view.btc), usd(view.costPerBtc), ...today(view), ...withPesos ? ['', '', '', ''] : []]] : [];
   // Spreadsheets using a decimal comma expect semicolons between columns.
   const delimiter = market === 'ar' ? ';' : ',';
   const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
-  return [header, ...purchases, ...types, ...total].map(cells => cells.map(cell).join(delimiter)).join('\r\n') + '\r\n';
+  return [header, ...purchases, ...currencies, ...total].map(cells => cells.map(cell).join(delimiter)).join('\r\n') + '\r\n';
 }
 
 /** "+12,5 %" with an explicit sign, so that gains and losses do not depend on color. */
@@ -355,10 +355,12 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
       element('total-btc').textContent = approximately(`${btc.text} BTC`, btc);
       element('total-paid').textContent = approximately(`USD ${paid.text}`, paid);
     }
-    element('cost-types').hidden = !view.types.length;
-    element('cost-types-list').innerHTML = view.types.map(({ type, price }) => {
-      const average = formatCost(price, market);
-      return `<div><dt>${t('typePrice', { unit: priceUnits[type] })}</dt><dd>${approximately(`USD ${average.text}`, average)}</dd></div>`;
+    element('cost-currencies').hidden = !view.currencies.length;
+    element('cost-currencies-list').innerHTML = view.currencies.map(({ currency, costPerBtc, pesos }) => {
+      const average = (symbol: string, value: Decimal) => { const cost = formatCost(value, market); return `<dd>${approximately(`${symbol}${cost.text}`, cost)}</dd>`; };
+      // With every purchase in pesos, the result already is their average in dollars.
+      const dollars = view.currencies.length > 1 ? average('USD ', costPerBtc) : '';
+      return `<div><dt>${t(currency === 'ars' ? 'paidInPesos' : 'paidInDollars')}</dt>${pesos ? average('$', pesos.costPerBtc) : ''}${dollars}</div>`;
     }).join('');
     const gain = renderGain(view);
     const omitted = view.omitted ? t(view.omitted === 1 ? 'averageOmittedOne' : 'averageOmittedMany', { count: view.omitted }) : '';

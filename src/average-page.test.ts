@@ -388,13 +388,16 @@ describe('saved purchases', () => {
     expect(note(0)).toBe('Falta el dólar de ese momento.');
     enter(field(0, 'paid'), ''); enter(field(0, 'price'), '6400'); enter(field(0, 'dollar'), '1600');
     expect(note(0)).toContain('Pagaste USD 400,00 (USD 4,00 por CEDEAR)');
-    expect(byId('cost-types').hidden).toBe(true);
+    // 640,000 pesos / 0.0056 BTC; the dollars are the result itself.
+    expect(byId('cost-currencies').textContent).toContain('Compras en pesos≈ $114.285.714,29');
+    expect(byId('cost-currencies').textContent).not.toContain('USD');
     click('holding-add'); fill(1, 'btc', '0.01', '60000');
-    expect(byId('cost-types').hidden).toBe(false);
-    expect([...byId('cost-types-list').children].map(row => row.textContent)).toEqual(['Por BTCUSD 60.000,00', 'Por CEDEARUSD 4,00']);
+    expect(byId('cost-currencies').hidden).toBe(false);
+    expect([...byId('cost-currencies-list').children].map(row => row.textContent)).toEqual(['Compras en pesos≈ $114.285.714,29≈ USD 71.428,57', 'Compras en dólaresUSD 60.000,00']);
     const csv = holdingsCsv(loadHoldings('ar'), 'ar', fixture().ar!).trim().split('\r\n').map(line => line.replaceAll('"', '').split(';'));
-    expect(csv.slice(3).map(line => line.slice(0, 5))).toEqual([['Total BTC', 'BTC', '0,01', '60000,00', '600,00'], ['Total CEDEAR', 'CEDEAR', '100', '4,00', '400,00'], ['Total', '', '', '', '1000,00']]);
+    expect(csv.slice(3).map(line => line.slice(0, 5))).toEqual([['Total pagado en pesos', '', '', '', '400,00'], ['Total pagado en dólares', '', '', '', '600,00'], ['Total', '', '', '', '1000,00']]);
     expect(new Set(csv.map(line => line.length)).size).toBe(1);
+    expect(csv[3].slice(-4)).toEqual(['', '640000,00', '114285714,29', '']);
     rows()[1].querySelector<HTMLButtonElement>('.holding-remove')!.click();
     currency(0, 'usd');
     expect(rateBox().hidden).toBe(true); expect(saved()![0]).not.toHaveProperty('pesos');
@@ -417,9 +420,9 @@ describe('saved purchases', () => {
     const inDollars: Holding = { type: 'btc', name: '', quantity: '0.01', price: '60000', paid: '' };
     const lines = holdingsCsv([inPesos, inDollars], 'ar', null).trim().split('\r\n').map(line => line.replaceAll('"', '').split(';'));
     expect(new Set(lines.map(line => line.length)).size).toBe(1);
-    expect(lines[0].slice(-3)).toEqual(['Precio promedio en pesos', 'Total pagado en pesos', 'Dólar de la compra']);
-    expect([lines[1].slice(2, 5), lines[1].slice(-3)]).toEqual([['0,0005', '62500,00', '31,25'], ['100000000,00', '50000', '1600']]);
-    expect(lines[2].slice(-3)).toEqual(['', '', '']);
+    expect(lines[0].slice(-4)).toEqual(['Precio promedio en pesos', 'Total pagado en pesos', 'Precio por BTC en pesos', 'Dólar de la compra']);
+    expect([lines[1].slice(2, 5), lines[1].slice(-4)]).toEqual([['0,0005', '62500,00', '31,25'], ['100000000,00', '50000', '100000000,00', '1600']]);
+    expect(lines[2].slice(-4)).toEqual(['', '', '', '']);
     expect(holdingsCsv([inDollars], 'ar', null)).not.toContain('pesos');
   });
 
@@ -447,8 +450,6 @@ describe('saved purchases', () => {
       ['Nombre', 'Tipo', 'Cantidad', 'Precio promedio USD', 'Total pagado USD', 'Bitcoin (BTC)', 'Precio por BTC USD', 'Valor hoy USD', 'Ganancia USD', 'Ganancia %'],
       ['', 'CEDEAR', '100', '5,04', '504,00', '0,0056', '90000,00', '294,00', '-210,00', '-41,67'],
       ['', 'BTC', '0,01', '60000', '600,00', '0,01', '60000,00', '600,00', '0,00', '0,00'],
-      ['Total BTC', 'BTC', '0,01', '60000,00', '600,00', '0,01', '60000,00', '600,00', '0,00', '0,00'],
-      ['Total CEDEAR', 'CEDEAR', '100', '5,04', '504,00', '0,0056', '90000,00', '294,00', '-210,00', '-41,67'],
       ['Total', '', '', '', '1104,00', '0,0156', '70769,23', '894,00', '-210,00', '-19,02'],
     ]);
     expect(cost()).toBe('70.769,23');

@@ -25,12 +25,13 @@ export function priceTargetMarkup(market: Market): string {
       <div class="target-fields">${field('bitcoin', t('targetBitcoin'))}${field('unit', t(market === 'ar' ? 'targetUnitAr' : 'targetUnitGlobal'))}</div>
       <p id="target-feedback" class="input-format-feedback" role="status" hidden></p>
       <p id="target-result" class="target-result"></p>
-      <p class="cost-help">${t(market === 'ar' ? 'targetNoteAr' : 'targetNoteGlobal')}</p>
+      <p class="cost-help">${t(market === 'ar' ? 'targetNoteAr' : 'targetNoteGlobal')}</p>${market === 'ar' ? `
+      <p id="target-market" class="cost-help"></p>` : ''}
       <div id="target-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     </section>
     <section class="average-cost-result" aria-labelledby="target-table-title">
       <h2 id="target-table-title">${t('targetTableTitle')}</h2>
-      <table class="target-table"><thead><tr><th scope="col">Bitcoin</th>${market === 'ar' ? '<th scope="col">CEDEAR (MEP)</th>' : ''}<th scope="col">IBIT</th></tr></thead><tbody id="target-table"></tbody></table>
+      <table class="target-table"><thead><tr><th scope="col">Bitcoin</th>${market === 'ar' ? '<th scope="col">CEDEAR</th>' : ''}<th scope="col">IBIT</th></tr></thead><tbody id="target-table"></tbody></table>
       <p class="cost-result-unit">${t('targetTableUnit')}</p>
     </section>
   </div>`;
@@ -55,8 +56,16 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, onCalcula
 
   function resultText(prices: Record<Field, Decimal>): string {
     const result = t(market === 'ar' ? 'targetResultAr' : 'targetResultGlobal', { bitcoin: usd(prices.bitcoin), unit: usd(prices.unit) });
-    if (!ratios?.today) return result;
-    return `${result} ${t('targetChange', { change: formatChange(prices.unit.div(ratios.today).minus(1), market), today: usd(ratios.today) })}`;
+    if (!ratios?.bitcoin) return result;
+    const change = formatChange(prices.bitcoin.div(ratios.bitcoin).minus(1), market);
+    // The CEDEAR has its own market price, so the change refers to Bitcoin.
+    const today = market === 'ar' ? t('targetChangeAr', { change, today: usd(ratios.bitcoin) }) : t('targetChange', { change, today: usd(ratios.bitcoin.mul(ratios.unit)) });
+    return `${result} ${today}`;
+  }
+
+  function renderMarketPrice(): void {
+    if (market !== 'ar') return;
+    element('target-market').textContent = ratios?.bitcoin && ratios.cedear ? t('targetMarketAr', { price: usd(ratios.cedear), value: usd(ratios.bitcoin.mul(ratios.unit)) }) : '';
   }
 
   function render(): void {
@@ -69,7 +78,7 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, onCalcula
     inputs[target].classList.add('calculated'); inputs[source].classList.remove('calculated');
     guards[target].sync();
     const result = value && other ? resultText(source === 'bitcoin' ? { bitcoin: value, unit: other } : { bitcoin: other, unit: value }) : '';
-    element('target-result').textContent = result || t(!ratios ? 'targetWait' : ratio ? 'targetEnter' : 'targetUnavailable');
+    element('target-result').textContent = result || t(ratios ? 'targetEnter' : 'targetWait');
     clearTimeout(announcementTimer);
     announcementTimer = setTimeout(() => { element('target-announcement').textContent = edited ? result : ''; }, ANNOUNCEMENT_DELAY_MS);
     // The initial example and automatic refreshes are not a use.
@@ -85,7 +94,7 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, onCalcula
         const cell = document.createElement(index ? 'td' : 'th');
         if (cell instanceof HTMLTableCellElement && !index) cell.scope = 'row';
         // Whole reference prices do not need cents.
-        cell.textContent = !ratio ? '—' : index ? usd(ratio.mul(price)) : formatAmount(new Decimal(price), 'cedear', market).text;
+        cell.textContent = index ? usd(ratio.mul(price)) : formatAmount(new Decimal(price), 'cedear', market).text;
         return cell;
       }));
       return row;
@@ -100,5 +109,5 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, onCalcula
   inputs.bitcoin.value = INITIAL_BITCOIN_PRICE;
   const guards: Record<Field, ReturnType<typeof bindNumericInput>> = { bitcoin: bind('bitcoin'), unit: bind('unit') };
   render();
-  return { update(rates: AnyRates, prices: MarketPrices) { ratios = targetRatios(rates, prices); render(); renderTable(); } };
+  return { update(rates: AnyRates, prices: MarketPrices) { ratios = targetRatios(rates, prices); render(); renderMarketPrice(); renderTable(); } };
 }

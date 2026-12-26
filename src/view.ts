@@ -41,6 +41,15 @@ function priceSourcesMarkup(market: Market): string {
   return `<p><a href="${GLOBAL_SOURCES.quotes}" target="_blank" rel="noopener noreferrer">${t('bitcoinPriceLink')}</a></p>${market === 'ar' ? `<p><a href="https://data912.com/" target="_blank" rel="noopener noreferrer">${t('cedearPriceLink')}</a></p>` : ''}`;
 }
 
+export function targetMethodologyMarkup(market: Market): string {
+  const t = translator(market);
+  return `<div class="methodology-content">
+    <div class="method-item"><h2>${t('targetMethodTitle')}</h2><p>${t(market === 'ar' ? 'targetMethodAr' : 'targetMethodGlobal')}</p>${priceSourcesMarkup(market)}</div>
+    <div class="method-item"><h2>${t('btcMethodTitle')}</h2><p id="btc-method">${t('btcMethod')}</p><p>${t('fundFees')}</p><a href="${SOURCES.fund}" target="_blank" rel="noopener noreferrer">${t('isharesLink')}</a></div>
+    ${cedearMethodMarkup(market)}
+  </div>`;
+}
+
 export function averageMethodologyMarkup(market: Market): string {
   const t = translator(market);
   return `<div class="methodology-content">

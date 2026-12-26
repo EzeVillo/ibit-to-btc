@@ -2,14 +2,14 @@
 
 **English** · [Español](README.es.md)
 
-Converts IBIT shares and IBIT CEDEARs to bitcoin, satoshis and their value in fiat. A second page combines purchases held as BTC, satoshis, IBIT or CEDEARs into one average price per BTC.
+Converts IBIT shares and IBIT CEDEARs to bitcoin, satoshis and their value in fiat. A second page combines purchases held as BTC, satoshis, IBIT or CEDEARs into one average price per BTC and shows the gain in USD. A third one calculates what IBIT or its CEDEAR would be worth at another Bitcoin price.
 
 | Version | Address | Language | Available units |
 | --- | --- | --- | --- |
 | International | [ibit.ezevillo.com/](https://ibit.ezevillo.com/) | English | IBIT, BTC, satoshis and USD |
 | Argentina | [ibit.ezevillo.com/ar/](https://ibit.ezevillo.com/ar/) | Argentine Spanish | CEDEAR, IBIT, BTC, satoshis, ARS, USD MEP and USD CCL |
 
-Each version has two pages, linked from the header: the converter and the average cost ([/average-cost/](https://ibit.ezevillo.com/average-cost/) and [/ar/precio-promedio/](https://ibit.ezevillo.com/ar/precio-promedio/)). `src/page.ts` defines their URLs and `src/main.ts` loads the one that matches.
+Each version has three pages, linked from the header: the converter, the average cost ([/average-cost/](https://ibit.ezevillo.com/average-cost/) and [/ar/precio-promedio/](https://ibit.ezevillo.com/ar/precio-promedio/)) and the price target ([/price-target/](https://ibit.ezevillo.com/price-target/) and [/ar/precio-objetivo/](https://ibit.ezevillo.com/ar/precio-objetivo/)). `src/page.ts` defines their URLs and `src/main.ts` loads the one that matches.
 
 The version selector opens the same page in the other version. Each URL determines the version, with no redirects based on IP or language. Amounts are not carried over; the theme preference is shared across the domain.
 
@@ -168,7 +168,7 @@ The Umami site of `ezevillo.com`, also used by Git Review, is reused with the `i
 
 The tracker only loads on the `ibit.ezevillo.com` hostname; localhost and previews don't send analytics. Do Not Track and Global Privacy Control are honored when available. The CSP only allows the `https://cloud.umami.is` script and the `https://gateway.umami.is` collector, besides the app's own resources and the quotes gateway.
 
-The `calculator_used`, `average_cost_used`, `average_cost_combined` and `methodology_opened` events are deduplicated per page load. `average_cost_combined` means that at least two complete purchases were added up. All but the last require valid user input and an available result; the converter also requires a positive BTC equivalent. The initial zero, automatic refreshes and each keystroke don't count as separate uses. Early events wait for the tracker to load and their errors don't interrupt the calculator. Events report the project, market and unit or currency, with no amounts, results or errors containing user text. The analytics URL keeps only known UTM parameters and excludes fragments; the referrer includes no parameters or fragments.
+The `calculator_used`, `average_cost_used`, `average_cost_combined`, `price_target_used` and `methodology_opened` events are deduplicated per page load. `average_cost_combined` means that at least two complete purchases were added up. All but the last require valid user input and an available result; the converter also requires a positive BTC equivalent. The initial zero, automatic refreshes and each keystroke don't count as separate uses. Early events wait for the tracker to load and their errors don't interrupt the calculator. Events report the project, market and unit or currency, with no amounts, results or errors containing user text. The analytics URL keeps only known UTM parameters and excludes fragments; the referrer includes no parameters or fragments.
 
 Visitors are a technical estimate, not an exact count of people. Umami's Retention report shows returning visits within its identification limits; check its availability and filters in the account before attributing its figures to the project. Search Console measures discovery on Google, not use inside the calculator. See [how to read the metrics and check the deployment](docs/medicion-uso.md) (in Spanish).
 
@@ -200,6 +200,17 @@ Gain = sum(Value_today) − sum(Paid)
 Rows are saved in the browser's localStorage, with a separate list per version because number formats and types differ. Damaged or invalid rows are discarded when loading. If the browser blocks storage, the page says so and keeps calculating. Removing a row or deleting everything can be undone until the next edit. The list can be downloaded as CSV with the three numbers of each complete purchase, including the calculated one, rounded, plus its BTC, its price per BTC, its value today and its gain. The file name carries the date, because those last values are only valid that day. The last row has the totals and the average shown on the page, and says how many purchases it leaves out. CEDEARs and IBIT are converted with the report loaded at that moment. In Argentina columns are separated by semicolons and every number uses a decimal comma, BTC included, because a spreadsheet there would read `0.015` as 15. The international version uses commas and decimal points.
 
 Prices accept up to two decimals, with a decimal point in the international version and a comma in Argentina. Quantities follow the converter's rules for each unit. Changing the type of a row keeps the numbers that are valid in the new format.
+
+## Price target
+
+The price-target page answers what an IBIT share, or its CEDEAR in Argentina, would be worth at another Bitcoin price, and the other way round. Typing in either field calculates the other; a table shows prices from USD 50,000 to 1 million.
+
+```text
+International: IBIT = target_Bitcoin × BTC_per_IBIT
+Argentina:     CEDEAR = target_Bitcoin × CEDEAR_price_today / Bitcoin_price_today
+```
+
+In Argentina it uses MEP dollars and assumes that today's difference between the CEDEAR and Bitcoin stays the same. While the stock market is closed, that difference includes what Bitcoin moved since the last CEDEAR price. It is not shown in pesos because that would also require guessing the future exchange rate. It is arithmetic, not a forecast.
 
 ## Deployment
 

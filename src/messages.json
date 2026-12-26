@@ -847,6 +847,10 @@
     "es": "Precio promedio",
     "en": "Average cost"
   },
+  "navTarget": {
+    "es": "Precio objetivo",
+    "en": "Price target"
+  },
   "averageLinkText": {
     "es": "¿Compraste Bitcoin por varios lados?",
     "en": "Bought Bitcoin in more than one place?"
@@ -1122,6 +1126,174 @@
   "averageAnnouncement": {
     "es": "Precio promedio: {value} USD por BTC.",
     "en": "Average cost: {value} USD per BTC."
+  },
+  "targetPageTitleAr": {
+    "es": "¿Cuánto valdría el CEDEAR de IBIT si Bitcoin llega a USD 100.000?",
+    "en": "What would the IBIT CEDEAR be worth if Bitcoin hits USD 100,000?"
+  },
+  "targetPageTitleGlobal": {
+    "es": "Precio de IBIT si Bitcoin llega a USD 100.000, 200.000 o 1 millón",
+    "en": "IBIT Price if Bitcoin Hits $100K, $200K or $1 Million"
+  },
+  "targetPageDescriptionAr": {
+    "es": "Poné un precio de Bitcoin y mirá cuánto valdría el CEDEAR de IBIT en dólares MEP, o al revés. Con una tabla de USD 50.000 a 1 millón.",
+    "en": "Enter a Bitcoin price and see what the IBIT CEDEAR would be worth in MEP dollars, or the other way round. With a table from USD 50,000 to 1 million."
+  },
+  "targetPageDescriptionGlobal": {
+    "es": "Poné un precio de Bitcoin y mirá cuánto valdría una cuota de IBIT, o al revés. Con una tabla de USD 50.000 a 1 millón y los datos de iShares más recientes.",
+    "en": "Enter a Bitcoin price to see what an IBIT share would be worth, or the other way round. Includes a table from $50K to $1 million and the latest iShares data."
+  },
+  "targetNoscript": {
+    "es": "Para calcular un precio objetivo, activá JavaScript en tu navegador. Los cálculos se realizan en tu dispositivo.",
+    "en": "Enable JavaScript in your browser to calculate a price target. Calculations run on your device."
+  },
+  "targetEyebrow": {
+    "es": "PRECIO OBJETIVO",
+    "en": "PRICE TARGET"
+  },
+  "targetHeadingAr": {
+    "es": "¿Cuánto valdría el CEDEAR de IBIT si cambia Bitcoin?",
+    "en": "What would the IBIT CEDEAR be worth if Bitcoin moves?"
+  },
+  "targetHeadingGlobal": {
+    "es": "¿Cuánto valdrá IBIT si Bitcoin llega a tu precio objetivo?",
+    "en": "What will IBIT be worth if Bitcoin hits your price target?"
+  },
+  "targetIntroAr": {
+    "es": "Poné el precio de Bitcoin que tenés en mente y mirá a cuánto quedaría el CEDEAR, en dólares. También funciona al revés.",
+    "en": "Enter the Bitcoin price you have in mind and see where the CEDEAR would be, in dollars. It also works the other way round."
+  },
+  "targetIntroGlobal": {
+    "es": "Poné el precio de Bitcoin que tenés en mente y mirá a cuánto quedaría cada cuota de IBIT. También funciona al revés.",
+    "en": "Enter the Bitcoin price you have in mind and see where each IBIT share would be. It also works the other way round."
+  },
+  "targetTitle": {
+    "es": "Tu precio objetivo",
+    "en": "Your price target"
+  },
+  "targetHelp": {
+    "es": "Escribí en cualquiera de los dos campos; el otro se calcula.",
+    "en": "Type in either field; the other one is calculated."
+  },
+  "targetBitcoin": {
+    "es": "Precio de Bitcoin (USD)",
+    "en": "Bitcoin price (USD)"
+  },
+  "targetUnitAr": {
+    "es": "Precio del CEDEAR (USD MEP)",
+    "en": "CEDEAR price (USD MEP)"
+  },
+  "targetUnitGlobal": {
+    "es": "Precio de IBIT (USD)",
+    "en": "IBIT price (USD)"
+  },
+  "targetResultAr": {
+    "es": "Con Bitcoin a USD {bitcoin}, cada CEDEAR valdría unos USD {unit} MEP.",
+    "en": "With Bitcoin at USD {bitcoin}, each CEDEAR would be worth about USD {unit} MEP."
+  },
+  "targetResultGlobal": {
+    "es": "Con Bitcoin a USD {bitcoin}, cada cuota de IBIT valdría unos USD {unit}.",
+    "en": "With Bitcoin at USD {bitcoin}, each IBIT share would be worth about USD {unit}."
+  },
+  "targetChange": {
+    "es": "Hoy está a USD {today}: sería un cambio de {change}.",
+    "en": "Today it is at USD {today}: that would be a change of {change}."
+  },
+  "targetNoteAr": {
+    "es": "Es una cuenta, no un pronóstico. Supone que la diferencia actual entre el CEDEAR en MEP y Bitcoin se mantiene.",
+    "en": "This is arithmetic, not a forecast. It assumes that the current difference between the CEDEAR in MEP and Bitcoin stays the same."
+  },
+  "targetNoteGlobal": {
+    "es": "Es una cuenta, no un pronóstico. El precio de mercado de IBIT puede ser algo mayor o menor.",
+    "en": "This is arithmetic, not a forecast. IBIT’s market price can be slightly higher or lower."
+  },
+  "targetWait": {
+    "es": "Esperá a que se carguen los datos para calcular.",
+    "en": "Wait for the data to load to calculate."
+  },
+  "targetEnter": {
+    "es": "Ingresá un precio para ver el resultado.",
+    "en": "Enter a price to see the result."
+  },
+  "targetUnavailable": {
+    "es": "Falta una cotización para calcularlo. Reintentá con Actualizar en unos momentos.",
+    "en": "A quote is missing to calculate it. Try Refresh again in a few moments."
+  },
+  "targetTableTitle": {
+    "es": "Precios de referencia",
+    "en": "Reference prices"
+  },
+  "targetTableUnit": {
+    "es": "Valores aproximados, en USD.",
+    "en": "Approximate values, in USD."
+  },
+  "targetMethodTitle": {
+    "es": "Precio objetivo",
+    "en": "Price target"
+  },
+  "targetMethodAr": {
+    "es": "Dividimos el último precio del CEDEAR en dólares MEP (IBITD) por el precio de Bitcoin, y multiplicamos el resultado por el precio que ingresás. Así se mantiene la diferencia actual entre ambos, que puede cambiar. Con la bolsa cerrada, el CEDEAR conserva su último precio mientras Bitcoin sigue moviéndose. La columna de IBIT multiplica el precio de Bitcoin por los BTC de cada cuota.",
+    "en": "We divide the last CEDEAR price in MEP dollars (IBITD) by the Bitcoin price, and multiply the result by the price you enter. This keeps the current difference between them, which can change. While the stock market is closed, the CEDEAR keeps its last price and Bitcoin keeps moving. The IBIT column multiplies the Bitcoin price by the BTC in each share."
+  },
+  "targetMethodGlobal": {
+    "es": "Multiplicamos el precio de Bitcoin que ingresás por los BTC que representa cada cuota de IBIT. Al revés, dividimos el precio de IBIT por esos BTC. El precio de hoy se estima de la misma forma, con el precio actual de Bitcoin.",
+    "en": "We multiply the Bitcoin price you enter by the BTC each IBIT share represents. The other way round, we divide the IBIT price by that BTC. Today’s price is estimated the same way, with the current Bitcoin price."
+  },
+  "targetFaqTitle": {
+    "es": "Preguntas frecuentes sobre el precio objetivo",
+    "en": "Frequently asked questions about price targets"
+  },
+  "faqTargetQuestionAr": {
+    "es": "¿Cuánto valdría mi CEDEAR de IBIT si Bitcoin llega a USD 100.000?",
+    "en": "What would my IBIT CEDEAR be worth if Bitcoin hits USD 100,000?"
+  },
+  "faqTargetAnswerAr": {
+    "es": "El CEDEAR se mueve casi igual que Bitcoin: si Bitcoin se duplica, tu CEDEAR en dólares vale cerca del doble. Ingresá 100000 como precio de Bitcoin y multiplicá el resultado por la cantidad de CEDEAR que tenés.",
+    "en": "The CEDEAR moves almost like Bitcoin: if Bitcoin doubles, your CEDEAR in dollars is worth about twice as much. Enter 100000 as the Bitcoin price and multiply the result by the number of CEDEARs you hold."
+  },
+  "faqTargetQuestionGlobal": {
+    "es": "¿Cuánto valdrá IBIT si Bitcoin llega a USD 1 millón?",
+    "en": "What will IBIT be worth if Bitcoin hits $1 million?"
+  },
+  "faqTargetAnswerGlobal": {
+    "es": "Multiplicá 1000000 por los BTC que representa cada cuota. Por ejemplo, si una cuota representa 0.00057 BTC, valdría unos USD 570. La calculadora usa el informe más reciente disponible.",
+    "en": "Multiply 1000000 by the BTC each share represents. For example, if a share represents 0.00057 BTC, it would be worth about USD 570. The calculator uses the latest available report."
+  },
+  "faqTargetReverseQuestionAr": {
+    "es": "¿A qué precio de Bitcoin corresponde un precio del CEDEAR?",
+    "en": "Which Bitcoin price matches a CEDEAR price?"
+  },
+  "faqTargetReverseAnswerAr": {
+    "es": "Escribí el precio del CEDEAR en dólares MEP en su campo. El precio de Bitcoin se calcula solo, suponiendo que la diferencia actual entre ambos se mantiene.",
+    "en": "Type the CEDEAR price in MEP dollars in its field. The Bitcoin price is calculated for you, assuming the current difference between them stays the same."
+  },
+  "faqTargetReverseQuestionGlobal": {
+    "es": "¿A qué precio de Bitcoin corresponde un precio de IBIT?",
+    "en": "What Bitcoin price is an IBIT price equivalent to?"
+  },
+  "faqTargetReverseAnswerGlobal": {
+    "es": "Dividí el precio de IBIT por los BTC que representa cada cuota, o escribilo en el campo de IBIT. Por ejemplo, USD 57 con 0.00057 BTC por cuota equivalen a Bitcoin a USD 100000.",
+    "en": "Divide the IBIT price by the BTC each share represents, or type it in the IBIT field. For example, USD 57 at 0.00057 BTC per share is equivalent to Bitcoin at USD 100000."
+  },
+  "faqTargetPesosQuestion": {
+    "es": "¿Por qué no lo muestran en pesos?",
+    "en": "Why is it not shown in pesos?"
+  },
+  "faqTargetPesosAnswer": {
+    "es": "Porque habría que adivinar también a cuánto estaría el dólar ese día. En dólares la cuenta depende solo de Bitcoin y de la diferencia con el CEDEAR.",
+    "en": "Because we would also have to guess the exchange rate on that day. In dollars, the result depends only on Bitcoin and its difference with the CEDEAR."
+  },
+  "faqForecastQuestion": {
+    "es": "¿Es una predicción?",
+    "en": "Is this a prediction?"
+  },
+  "faqForecastAnswerAr": {
+    "es": "No. Muestra cuánto valdría el CEDEAR si Bitcoin tuviera hoy ese precio. No dice si va a llegar ni cuándo. Con los años, las comisiones del fondo reducen de a poco los BTC de cada cuota, así que el valor sería algo menor.",
+    "en": "No. It shows what the CEDEAR would be worth if Bitcoin had that price today. It does not say whether or when it will get there. Over the years, the fund’s fees slowly reduce the BTC in each share, so the value would be slightly lower."
+  },
+  "faqForecastAnswerGlobal": {
+    "es": "No. Muestra cuánto valdría IBIT si Bitcoin tuviera hoy ese precio. No dice si va a llegar ni cuándo. Con los años, las comisiones del fondo reducen de a poco los BTC de cada cuota, así que el valor sería algo menor.",
+    "en": "No. It shows what IBIT would be worth if Bitcoin had that price today. It does not say whether or when it will get there. Over the years, the fund’s fees slowly reduce the BTC in each share, so the value would be slightly lower."
   },
   "averageStatusAr": {
     "es": "Ratio {ratio} · Informe iShares del {date}",

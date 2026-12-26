@@ -25,6 +25,7 @@ La carga está restringida a `ibit.ezevillo.com`; localhost y otros hostnames no
 | `calculator_used` | Primera entrada positiva y válida del usuario que obtiene una equivalencia positiva en BTC durante esa apertura de página |
 | `average_cost_used` | Primer resultado de precio promedio obtenido con datos editados por el usuario durante esa apertura. Las compras restauradas del navegador no cuentan hasta que se editan |
 | `average_cost_combined` | Primera vez que ese resultado suma al menos dos compras completas. Comparado con el anterior, indica cuántos usan la página para juntar compras |
+| `price_target_used` | Primer precio objetivo calculado con un número escrito por el usuario durante esa apertura. El ejemplo inicial no cuenta |
 | `methodology_opened` | Primera apertura de «¿Cómo se calcula?» durante esa apertura de página |
 
 El número de eventos no es el número de personas. Para estimar usuarios que calcularon, usar visitantes únicos del evento cuando la vista de Umami lo permita; no sumar ejecuciones como si fueran personas. Un usuario puede usar varias aperturas, mercados o funciones.
@@ -37,7 +38,7 @@ Todos los eventos incluyen `project` y `market`. El evento del conversor incluye
 
 1. Elegir el sitio compartido `ezevillo.com` y filtrar por Tag `ibit-to-btc`. Las rutas `/` y `/ar/` por sí solas no separan proyectos que comparten el website ID; no atribuir el total de la propiedad a IBIT.
 2. Comparar Visitors y Visits con los usuarios de `calculator_used` y `average_cost_used`. Registrar el período y los filtros usados.
-3. Separar mercados y páginas mediante la ruta (`/average-cost/` y `/ar/precio-promedio/` son las de precio promedio) y, en eventos, `market=ar` o `market=global`.
+3. Separar mercados y páginas mediante la ruta (`/average-cost/` y `/ar/precio-promedio/` son las de precio promedio; `/price-target/` y `/ar/precio-objetivo/`, las de precio objetivo) y, en eventos, `market=ar` o `market=global`.
 4. Comparar fuentes y campañas por uso, además de por visitas. Ejemplo: `https://ibit.ezevillo.com/ar/?utm_source=reddit&utm_medium=community&utm_campaign=primeras_pruebas`.
 5. Usar Retention para observar retorno por cohortes dentro de un mes si el plan de la cuenta lo incluye. Verificar que la vista respete el filtro de IBIT antes de atribuirle las cifras; el sitio de Umami es compartido con otros proyectos. No presentar el retorno global de ezevillo.com como retorno de IBIT.
 

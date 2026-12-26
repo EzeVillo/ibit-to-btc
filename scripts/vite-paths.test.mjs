@@ -11,6 +11,7 @@ describe('Vite HTML at the application root', () => {
       for (const [path, language, heading] of [
         ['/', 'en', 'How many IBIT shares equal one Bitcoin?'], ['/ar/', 'es-AR', '¿Cuánto Bitcoin representan tus CEDEAR de IBIT?'],
         ['/average-cost/', 'en', 'Bitcoin average cost calculator'], ['/ar/precio-promedio/', 'es-AR', 'Tu precio promedio de Bitcoin'],
+        ['/price-target/', 'en', 'What will IBIT be worth if Bitcoin hits your price target?'], ['/ar/precio-objetivo/', 'es-AR', '¿Cuánto valdría el CEDEAR de IBIT si cambia Bitcoin?'],
       ]) {
         const page = await (await fetch(origin + path)).text();
         expect(page).toContain(`<html lang="${language}"`);

@@ -75,6 +75,7 @@ export function createUsageAnalytics(market: Market) {
     conversionUsed: (source: Asset) => once('calculator_used', { source }),
     averageCostUsed: () => once('average_cost_used'),
     averageCostCombined: () => once('average_cost_combined'),
+    priceTargetUsed: () => once('price_target_used'),
     methodologyOpened: () => once('methodology_opened'),
   };
 }

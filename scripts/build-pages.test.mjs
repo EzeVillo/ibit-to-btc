@@ -37,6 +37,8 @@ describe('deployment at the application root', () => {
     const ar = await readFile(join(appDirectory, 'ar', 'index.html'), 'utf8');
     const average = await readFile(join(appDirectory, 'average-cost', 'index.html'), 'utf8');
     const averageAr = await readFile(join(appDirectory, 'ar', 'precio-promedio', 'index.html'), 'utf8');
+    const target = await readFile(join(appDirectory, 'price-target', 'index.html'), 'utf8');
+    const targetAr = await readFile(join(appDirectory, 'ar', 'precio-objetivo', 'index.html'), 'utf8');
     expect(page).toContain('<link rel="canonical" href="https://ibit.ezevillo.com/"');
     expect(ar).toContain('lang="es-AR"');
     expect(ar).toContain('<link rel="canonical" href="https://ibit.ezevillo.com/ar/"');
@@ -47,6 +49,8 @@ describe('deployment at the application root', () => {
       [page, '/', 'en_US', 'IBIT shares', ['/', '/ar/']], [ar, '/ar/', 'es_AR', 'CEDEAR de IBIT', ['/', '/ar/']],
       [average, '/average-cost/', 'en_US', 'Bitcoin average cost calculator', ['/average-cost/', '/ar/precio-promedio/']],
       [averageAr, '/ar/precio-promedio/', 'es_AR', 'Tu precio promedio de Bitcoin', ['/average-cost/', '/ar/precio-promedio/']],
+      [target, '/price-target/', 'en_US', 'What will IBIT be worth', ['/price-target/', '/ar/precio-objetivo/']],
+      [targetAr, '/ar/precio-objetivo/', 'es_AR', '¿Cuánto valdría el CEDEAR de IBIT', ['/price-target/', '/ar/precio-objetivo/']],
     ]) {
       const document = new JSDOM(html).window.document;
       expect(document.querySelectorAll('h1')).toHaveLength(1);
@@ -94,7 +98,9 @@ describe('deployment at the application root', () => {
     // Only the canonical variants, all permanent; never the old Netlify paths.
     expect(await readFile(join(distDirectory, '_redirects'), 'utf8')).toBe('/index.html / 301\n/ar /ar/ 301\n/ar/index.html /ar/ 301\n'
       + '/average-cost /average-cost/ 301\n/average-cost/index.html /average-cost/ 301\n'
-      + '/ar/precio-promedio /ar/precio-promedio/ 301\n/ar/precio-promedio/index.html /ar/precio-promedio/ 301\n');
+      + '/ar/precio-promedio /ar/precio-promedio/ 301\n/ar/precio-promedio/index.html /ar/precio-promedio/ 301\n'
+      + '/price-target /price-target/ 301\n/price-target/index.html /price-target/ 301\n'
+      + '/ar/precio-objetivo /ar/precio-objetivo/ 301\n/ar/precio-objetivo/index.html /ar/precio-objetivo/ 301\n');
     const notFound = new JSDOM(await readFile(join(distDirectory, '404.html'), 'utf8')).window.document;
     expect(notFound.querySelector('meta[name="robots"]').content).toBe('noindex');
     expect(notFound.querySelector('link[rel="canonical"]')).toBeNull();
@@ -102,7 +108,7 @@ describe('deployment at the application root', () => {
     expect(notFound.querySelectorAll('h1')).toHaveLength(1);
     expect([...notFound.querySelectorAll('main a')].map(a => a.getAttribute('href'))).toEqual(['/', '/ar/']);
     const sitemap = await readFile(join(appDirectory, 'sitemap.xml'), 'utf8');
-    for (const path of ['/', '/ar/', '/average-cost/', '/ar/precio-promedio/']) expect(sitemap).toContain(`<loc>https://ibit.ezevillo.com${path}</loc>`);
+    for (const path of ['/', '/ar/', '/average-cost/', '/ar/precio-promedio/', '/price-target/', '/ar/precio-objetivo/']) expect(sitemap).toContain(`<loc>https://ibit.ezevillo.com${path}</loc>`);
     expect(await readFile(join(distDirectory, 'robots.txt'), 'utf8')).toContain('Sitemap: https://ibit.ezevillo.com/sitemap.xml');
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain('/assets/*');
     expect(await readFile(join(distDirectory, '_headers'), 'utf8')).toContain("connect-src 'self' https://rates.workers.dev");

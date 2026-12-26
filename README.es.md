@@ -2,14 +2,14 @@
 
 [English](README.md) · **Español**
 
-Conversor de cuotas de IBIT y CEDEAR de IBIT a Bitcoin, satoshis y su valor en moneda. Una segunda página junta compras en BTC, satoshis, IBIT o CEDEAR en un solo precio promedio por BTC.
+Conversor de cuotas de IBIT y CEDEAR de IBIT a Bitcoin, satoshis y su valor en moneda. Una segunda página junta compras en BTC, satoshis, IBIT o CEDEAR en un solo precio promedio por BTC y muestra la ganancia en USD. Una tercera calcula cuánto valdría IBIT o su CEDEAR con otro precio de Bitcoin.
 
 | Versión | Dirección | Idioma | Unidades disponibles |
 | --- | --- | --- | --- |
 | Internacional | [ibit.ezevillo.com/](https://ibit.ezevillo.com/) | Inglés | IBIT, BTC, satoshis y USD |
 | Argentina | [ibit.ezevillo.com/ar/](https://ibit.ezevillo.com/ar/) | Español argentino | CEDEAR, IBIT, BTC, satoshis, ARS, USD MEP y USD CCL |
 
-Cada versión tiene dos páginas, enlazadas desde el encabezado: el conversor y el precio promedio ([/ar/precio-promedio/](https://ibit.ezevillo.com/ar/precio-promedio/) y [/average-cost/](https://ibit.ezevillo.com/average-cost/)). `src/page.ts` define sus URLs y `src/main.ts` carga la que corresponde.
+Cada versión tiene tres páginas, enlazadas desde el encabezado: el conversor, el precio promedio ([/ar/precio-promedio/](https://ibit.ezevillo.com/ar/precio-promedio/) y [/average-cost/](https://ibit.ezevillo.com/average-cost/)) y el precio objetivo ([/ar/precio-objetivo/](https://ibit.ezevillo.com/ar/precio-objetivo/) y [/price-target/](https://ibit.ezevillo.com/price-target/)). `src/page.ts` define sus URLs y `src/main.ts` carga la que corresponde.
 
 El selector de versión abre la misma página en la otra versión. Cada URL determina la versión, sin redirecciones por IP o idioma. Las cantidades no pasan de una a otra; la preferencia de tema se comparte en el mismo dominio.
 
@@ -168,7 +168,7 @@ Se reutiliza el sitio de Umami de `ezevillo.com`, también usado por Git Review,
 
 El tracker solo se carga en el hostname `ibit.ezevillo.com`; localhost y previews no envían analítica. Se respetan Do Not Track y Global Privacy Control cuando están disponibles. La CSP permite exclusivamente el script `https://cloud.umami.is` y el colector `https://gateway.umami.is`, además de los recursos propios y el gateway de cotizaciones.
 
-Los eventos `calculator_used`, `average_cost_used`, `average_cost_combined` y `methodology_opened` se deduplican por apertura de página. `average_cost_combined` indica que se sumaron al menos dos compras completas. Todos menos el último requieren una entrada válida del usuario y un resultado disponible; el conversor también requiere una equivalencia positiva en BTC. El cero inicial, los refrescos automáticos y cada pulsación no se cuentan como usos independientes. Los eventos tempranos esperan la carga del tracker y sus errores no interrumpen la calculadora. Los eventos indican proyecto, mercado y unidad o moneda, sin importes, resultados ni errores con texto del usuario. La URL de analítica conserva solo los parámetros UTM conocidos y excluye fragmentos; la procedencia no incluye parámetros ni fragmentos.
+Los eventos `calculator_used`, `average_cost_used`, `average_cost_combined`, `price_target_used` y `methodology_opened` se deduplican por apertura de página. `average_cost_combined` indica que se sumaron al menos dos compras completas. Todos menos el último requieren una entrada válida del usuario y un resultado disponible; el conversor también requiere una equivalencia positiva en BTC. El cero inicial, los refrescos automáticos y cada pulsación no se cuentan como usos independientes. Los eventos tempranos esperan la carga del tracker y sus errores no interrumpen la calculadora. Los eventos indican proyecto, mercado y unidad o moneda, sin importes, resultados ni errores con texto del usuario. La URL de analítica conserva solo los parámetros UTM conocidos y excluye fragmentos; la procedencia no incluye parámetros ni fragmentos.
 
 Los visitantes son una estimación técnica, no un conteo exacto de personas. El informe Retention de Umami permite observar retornos con sus límites de identificación; verificar su disponibilidad y filtros en la cuenta antes de atribuir sus cifras al proyecto. Search Console mide descubrimiento en Google, no uso dentro de la calculadora. Ver [cómo leer las métricas y verificar la publicación](docs/medicion-uso.md).
 
@@ -200,6 +200,17 @@ Ganancia = suma(Valor_hoy) − suma(Pagado)
 Las filas se guardan en el localStorage del navegador, con una lista por versión porque cambian los formatos numéricos y los tipos. Al cargar se descartan las filas dañadas o inválidas. Si el navegador bloquea el almacenamiento, la página lo avisa y sigue calculando. Quitar una fila o borrar todo se puede deshacer hasta la siguiente edición. La lista se puede descargar en CSV con los tres números de cada compra completa, incluido el calculado, redondeado, más sus BTC, su precio por BTC, su valor de hoy y su ganancia. El nombre del archivo lleva la fecha, porque esos últimos valores solo valen ese día. La última fila tiene los totales y el promedio que muestra la página, e indica cuántas compras deja afuera. CEDEAR e IBIT se convierten con el informe cargado en ese momento. En Argentina las columnas se separan con punto y coma y todos los números usan coma decimal, también los BTC, porque una planilla de acá leería `0.015` como 15. La internacional usa coma entre columnas y punto decimal.
 
 Los precios admiten hasta dos decimales, con coma en Argentina y punto en la internacional. Las cantidades siguen las reglas del conversor para cada unidad. Cambiar el tipo de una fila conserva los números válidos en el formato nuevo.
+
+## Precio objetivo
+
+La página de precio objetivo responde cuánto valdría una cuota de IBIT, o su CEDEAR en Argentina, con otro precio de Bitcoin, y al revés. Escribir en un campo calcula el otro; una tabla muestra precios de USD 50.000 a 1 millón.
+
+```text
+Internacional: IBIT = Bitcoin_objetivo × BTC_por_IBIT
+Argentina:     CEDEAR = Bitcoin_objetivo × precio_CEDEAR_hoy / precio_Bitcoin_hoy
+```
+
+En Argentina usa dólares MEP y supone que la diferencia actual entre el CEDEAR y Bitcoin se mantiene. Con la bolsa cerrada, esa diferencia incluye lo que se movió Bitcoin desde el último precio del CEDEAR. No se muestra en pesos porque habría que adivinar también el dólar futuro. Es una cuenta, no un pronóstico.
 
 ## Despliegue
 

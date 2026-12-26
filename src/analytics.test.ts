@@ -42,6 +42,7 @@ describe('project usage analytics', () => {
     usage.conversionUsed('cedear'); usage.conversionUsed('btc');
     usage.averageCostUsed(); usage.averageCostUsed();
     usage.averageCostCombined();
+    usage.priceTargetUsed(); usage.priceTargetUsed();
     expect(track).not.toHaveBeenCalled();
     script.dispatchEvent(new Event('load'));
     usage.conversionUsed('ibit');
@@ -50,6 +51,7 @@ describe('project usage analytics', () => {
       ['calculator_used', { project: 'ibit-to-btc', market: 'ar', source: 'cedear' }],
       ['average_cost_used', { project: 'ibit-to-btc', market: 'ar' }],
       ['average_cost_combined', { project: 'ibit-to-btc', market: 'ar' }],
+      ['price_target_used', { project: 'ibit-to-btc', market: 'ar' }],
       ['methodology_opened', { project: 'ibit-to-btc', market: 'ar' }],
     ]);
   });

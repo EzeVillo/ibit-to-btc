@@ -23,6 +23,7 @@ describe('international market', () => {
       expect([pageFromPath(path), marketFromPath(path)]).toEqual([page, market]);
     }
     expect(pageFromPath('/ar/precio-promedio')).toBe('average'); expect(pageFromPath('/average-cost')).toBe('average');
+    expect(pageFromPath('/ar/precio-objetivo')).toBe('target'); expect(pageFromPath('/price-target')).toBe('target');
     expect(pageFromPath('/average-cost-other/')).toBe('converter');
   });
   it('uses explicit URLs and exposes only IBIT, BTC, sats and USD', () => {

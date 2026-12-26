@@ -130,6 +130,17 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
 .cost-totals .loss-value { color: var(--error); font-weight: 600; }
 .cost-totals .gain-row dt { color: var(--ink); font-weight: 600; }
 .cost-omitted { margin: 14px 0 0; font-size: 0.8125rem; line-height: 1.7; }
+.target-panel { min-width: 0; container-type: inline-size; }
+.target-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; margin-top: 18px; }
+@container (max-width: 460px) { .target-fields { grid-template-columns: minmax(0, 1fr); } }
+.target-fields .number-input { min-height: 56px; font-size: 1.25rem; }
+.target-fields .calculated { background: var(--accent-surface); }
+.target-result { margin: 20px 0 0; font-size: 1.0625rem; line-height: 1.7; overflow-wrap: anywhere; }
+.target-table { width: 100%; margin: 12px 0 8px; border-collapse: collapse; font-size: 0.8125rem; line-height: 1.7; }
+.target-table th, .target-table td { padding: 7px 0 7px 10px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
+.target-table th:first-child { padding-left: 0; text-align: left; }
+.target-table thead th { color: var(--muted); }
+.target-table tbody :is(th, td) { font-family: 'IBM Plex Mono', monospace; }
 .source-explanation { margin-top: auto; padding-top: 32px; display: flex; align-items: flex-start; gap: 10px; }
 .explanation-icon { margin-top: 3px; color: var(--blue); }
 .explanation-icon svg { width: 18px; height: 18px; }
@@ -206,6 +217,10 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
 }
 @media (max-width: 700px) {
   .site-header, .main { padding-inline: 18px; }
+  /* Three sections fit on a phone; on narrower ones they scroll sideways. */
+  .site-nav { gap: 16px; overflow-x: auto; scrollbar-width: none; }
+  .site-nav a { font-size: 0.8125rem; }
+  .site-nav a:focus-visible { outline-offset: -3px; }
   .brand { font-size: 1.1875rem; gap: 9px; }
   .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
   .header-caption { display: none; }

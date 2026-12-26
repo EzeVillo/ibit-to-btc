@@ -427,7 +427,7 @@ it('opens the same page in the other version', async () => {
   version.value = 'global'; version.dispatchEvent(new Event('change', { bubbles: true }));
   expect(location.assign).toHaveBeenCalledWith('/average-cost/');
   expect(version.value).toBe('ar');
-  expect([...document.querySelectorAll('.site-nav a')].map(link => [link.getAttribute('href'), link.getAttribute('aria-current')])).toEqual([['/ar/', null], ['/ar/precio-promedio/', 'page']]);
+  expect([...document.querySelectorAll('.site-nav a')].map(link => [link.getAttribute('href'), link.getAttribute('aria-current')])).toEqual([['/ar/', null], ['/ar/precio-promedio/', 'page'], ['/ar/precio-objetivo/', null]]);
 });
 
 it('measures a user calculation once, without amounts, names or restored lists', async () => {

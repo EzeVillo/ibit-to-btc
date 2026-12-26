@@ -3,4 +3,5 @@ import '@fontsource/ibm-plex-mono/latin-400.css';
 import './style.css';
 import { pageFromPath } from './page';
 
-await (pageFromPath(location.pathname) === 'average' ? import('./average-page') : import('./converter-page'));
+const page = pageFromPath(location.pathname);
+await (page === 'average' ? import('./average-page') : page === 'target' ? import('./target-page') : import('./converter-page'));

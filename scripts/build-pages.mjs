@@ -23,7 +23,7 @@ export function structuredData({ page, market, origin, messages }) {
       {
         '@type': 'WebApplication',
         '@id': `${pageUrl}#app`,
-        name: page === 'average' ? plain(messages.averageHeading[lang]) : 'IBIT to BTC',
+        name: page === 'converter' ? 'IBIT to BTC' : plain(messages[pageMeta(page, market).heading][lang]),
         url: pageUrl,
         description: messages[pageMeta(page, market).description][lang],
         inLanguage,

@@ -129,7 +129,7 @@ describe('average-cost page', () => {
     expect([field(0, 'quantity').value, field(0, 'price').value, cost()]).toEqual(['0.01', '', '65.000,00']);
     enter(field(0, 'price'), '61000');
     expect([field(0, 'quantity').value, field(0, 'paid').value, cost()]).toEqual(['0.01', '', '61.000,00']);
-    expect(saved()).toEqual([{ type: 'btc', name: '', quantity: '0.01', price: '61000', paid: '' }]);
+    expect(saved()).toMatchObject([{ type: 'btc', name: '', quantity: '0.01', price: '61000', paid: '' }]);
   });
 
   it('uses English, USD per share and no CEDEAR in the international version', async () => {
@@ -324,7 +324,7 @@ describe('saved purchases', () => {
     fill(0, 'cedear', '100', '5,04');
     enter(field(0, 'name'), '<b>Broker</b>');
     click('holding-add'); fill(1, 'btc', '0.01', '60000');
-    expect(saved()).toEqual([
+    expect(saved()).toMatchObject([
       { type: 'cedear', name: '<b>Broker</b>', quantity: '100', price: '5,04', paid: '' }, { type: 'btc', name: '', quantity: '0.01', price: '60000', paid: '' },
     ]);
     const result = cost();
@@ -397,6 +397,21 @@ describe('saved purchases', () => {
     expect(loadHoldings('ar')).toEqual([{ ...old, paid: '' }, { ...old, paid: '' }]);
   });
 
+  it('remembers when each purchase was last typed, not when the page was opened or a name changed', async () => {
+    vi.setSystemTime('2026-10-08T17:00:00Z');
+    await boot();
+    fill(0, 'cedear', '100', '5,04'); click('holding-add'); fill(1, 'btc', '0.01', '60000');
+    vi.setSystemTime('2026-11-02T12:00:00Z');
+    await boot();
+    enter(field(0, 'name'), 'Broker');
+    enter(field(1, 'quantity'), '0.02');
+    expect(saved()!.map(({ editedAt }) => editedAt)).toEqual(['2026-10-08T17:00:00.000Z', '2026-11-02T12:00:00.000Z']);
+    // Lists saved without it, or with a damaged one, are still valid.
+    const row = { type: 'btc', name: '', quantity: '0.5', price: '1', paid: '' };
+    localStorage.setItem(holdingsKey('ar'), JSON.stringify([row, { ...row, editedAt: 'x' }, { ...row, editedAt: 5 }]));
+    expect(loadHoldings('ar')).toEqual([row, row, row]);
+  });
+
   it('ignores a CCL mark where it does not apply', () => {
     const row = { type: 'cedear', name: '', quantity: '10', price: '1', paid: '' };
     localStorage.setItem(holdingsKey('ar'), JSON.stringify([{ ...row, ccl: true }, { ...row, ccl: 'x' }, { ...row, type: 'btc', ccl: true }, { ...row, ccl: true, pesos: { dollar: '1600', bitcoin: '' } }]));
@@ -419,7 +434,7 @@ describe('saved purchases', () => {
     enter(field(0, 'bitcoin'), '50000');
     expect([cost(), field(0, 'dollar').value, field(0, 'dollar').placeholder]).toEqual(['50.000,00', '', '= 2.000,00']);
     const pesos = { dollar: '', bitcoin: '50000' };
-    expect(saved()).toEqual([{ type: 'btc', name: '', quantity: '0.0005', price: '', paid: '50000', pesos }]);
+    expect(saved()).toMatchObject([{ type: 'btc', name: '', quantity: '0.0005', price: '', paid: '50000', pesos }]);
     expect(loadHoldings('ar')[0].pesos).toEqual(pesos);
     select(0, 'cedear'); enter(field(0, 'quantity'), '100');
     expect(field(0, 'bitcoin').parentElement!.hidden).toBe(true);

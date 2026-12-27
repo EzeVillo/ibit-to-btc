@@ -25,7 +25,7 @@ function restorePesos(value: unknown, type: HoldingType, market: Market): PesoRa
 function restoreHolding(value: unknown, market: Market): Holding | null {
   if (!value || typeof value !== 'object') return null;
   // Lists saved before the total existed do not include it.
-  const { type, name, quantity, price, paid = '', pesos: storedPesos, ccl } = value as Record<string, unknown>;
+  const { type, name, quantity, price, paid = '', pesos: storedPesos, ccl, editedAt } = value as Record<string, unknown>;
   const known = holdingTypesFor(market).find(candidate => candidate === type);
   if (!known || typeof name !== 'string' || typeof quantity !== 'string' || typeof price !== 'string' || typeof paid !== 'string') return null;
   if (numericInputError(quantity, getAmountInputRules(known, market), true) || [price, paid].some(cost => numericInputError(cost, getCostInputRules(market), true))) return null;
@@ -33,7 +33,8 @@ function restoreHolding(value: unknown, market: Market): Holding | null {
   const pesos = restorePesos(storedPesos, known, market);
   if (pesos === null) return null;
   const holding: Holding = { type: known, name: name.slice(0, MAX_NAME_LENGTH), quantity, price, paid, ...pesos && { pesos },
-    ...ccl === true && market === 'ar' && known === 'cedear' && !pesos && { ccl } };
+    ...ccl === true && market === 'ar' && known === 'cedear' && !pesos && { ccl },
+    ...typeof editedAt === 'string' && Number.isFinite(Date.parse(editedAt)) && { editedAt } };
   const redundant = redundantNumber(holding, 'price');
   return redundant ? { ...holding, [redundant]: '' } : holding;
 }

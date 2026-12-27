@@ -241,7 +241,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
       rules: field === 'quantity' ? quantityRules : () => getCostInputRules(market),
       onReject: feedback.show,
       onAccept: () => {
-        holding[field] = numbers[field].value;
+        holding[field] = numbers[field].value; holding.editedAt = new Date().toISOString();
         const redundant = redundantNumber(holding, field);
         if (redundant) { holding[redundant] = numbers[redundant].value = ''; guards[redundant].sync(); }
         accept();
@@ -269,7 +269,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
     }
     name.addEventListener('input', () => { holding.name = name.value; change(); });
     type.addEventListener('change', () => {
-      holding.type = type.value as HoldingType;
+      holding.type = type.value as HoldingType; holding.editedAt = new Date().toISOString();
       holding.quantity = numbers.quantity.value = adaptNumber(numbers.quantity.value, quantityRules());
       guards.quantity.sync(); renderCurrencies(currency?.value ?? ''); saveCurrency(); accept();
     });

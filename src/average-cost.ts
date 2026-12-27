@@ -25,6 +25,11 @@ export interface Holding extends Record<HoldingNumber, string> {
   pesos?: PesoRate;
   /** Only in CEDEARs paid in CCL dollars, which are also valued in CCL. The others are valued in MEP. */
   ccl?: true;
+  /**
+   * When its type or one of its numbers was last typed. After a split, it tells which purchases are still in the old units.
+   * Opening the page does not change it: someone could visit between the split and the release that knows about it.
+   */
+  editedAt?: string;
 }
 
 /** Only these are priced per BTC. The CEDEAR and IBIT have their own market price, so Bitcoin's would give a wrong rate. */

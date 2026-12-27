@@ -1,5 +1,6 @@
 import Decimal from 'decimal.js';
-import type { MarketPrices } from './market-prices';
+import { NO_PRICES } from './market-prices';
+import type { MarketPrice, MarketPrices } from './market-prices';
 import { isGlobalRates } from './rates';
 import type { AnyRates } from './rates';
 
@@ -13,6 +14,19 @@ const MINIMUM_EXAMPLE_RISE = '1.1';
 export function examplePrice(today: Decimal | null): number {
   if (!today) return DEFAULT_EXAMPLE_PRICE;
   return REFERENCE_PRICES.find(price => today.mul(MINIMUM_EXAMPLE_RISE).lte(price)) ?? REFERENCE_PRICES.at(-1)!;
+}
+
+/** Today's prices with Bitcoin at another one. The CEDEAR moves in the same proportion, so its difference with Bitcoin stays. */
+export function pricesAt(bitcoin: Decimal, prices: MarketPrices): MarketPrices {
+  if (!prices.bitcoin) return NO_PRICES;
+  const growth = bitcoin.div(prices.bitcoin.usd);
+  const move = (price: MarketPrice | null) => price && { ...price, usd: price.usd.mul(growth) };
+  return { bitcoin: move(prices.bitcoin), cedear: move(prices.cedear), cedearCcl: move(prices.cedearCcl) };
+}
+
+/** Bitcoin price at which something that changed this much since it was bought is worth what was paid. */
+export function breakEvenPrice(change: Decimal, bitcoinToday: Decimal): Decimal {
+  return bitcoinToday.div(change.plus(1));
 }
 
 /** What an IBIT share, or a CEDEAR in Argentina, is worth for each dollar of the Bitcoin price. */

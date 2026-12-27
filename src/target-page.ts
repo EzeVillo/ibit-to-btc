@@ -7,5 +7,5 @@ import { targetMethodologyMarkup } from './view';
 const market = marketFromPath(location.pathname);
 const analytics = createUsageAnalytics(market);
 const app = renderPricedPage(market, 'target', priceTargetMarkup(market), targetMethodologyMarkup(market));
-const priceTarget = createPriceTargetUI(app, market, analytics.priceTargetUsed);
-startPricedPage(market, analytics, priceTarget);
+const priceTarget = createPriceTargetUI(app, market, { onCalculate: analytics.priceTargetUsed, onHoldingsChange: () => page.showWarnings() });
+const page = startPricedPage(market, analytics, priceTarget);

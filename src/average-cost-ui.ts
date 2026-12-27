@@ -119,6 +119,22 @@ function signOf(value: Decimal, text: string): string {
 }
 
 type FormattedValue = ReturnType<typeof formatAmount>;
+
+/** One sign for the whole text, however many of its values are rounded. */
+export function approximately(text: string, ...values: FormattedValue[]): string {
+  return `${values.some(value => value.approximate && !value.text.startsWith('<')) ? '≈ ' : ''}${text}`;
+}
+
+/** "Ganancia" or "Pérdida" with its amount, when the quantity is known, and its percentage. */
+export function describeGain({ value, paid, change }: Pick<AverageCostView, 'value' | 'paid' | 'change'>, market: Market): { label: string; text: string; className: string } | null {
+  if (!change) return null;
+  const percentage = formatChange(change, market);
+  const gain = value && paid && value.minus(paid);
+  const amount = gain && formatCost(gain.abs(), market).text;
+  return { label: translator(market)(change.isNegative() ? 'loss' : 'gain'), text: gain && amount ? `${signOf(gain, amount)}USD ${amount} (${percentage})` : percentage,
+    className: change.isNegative() ? 'loss-value' : 'gain-value' };
+}
+
 interface Row { holding: Holding; element: HTMLFieldSetElement; render: (index: number, view: HoldingView, only: boolean) => void }
 interface AverageCostEvents {
   onCalculate?: () => void;
@@ -146,8 +162,6 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
   let announcementTimer: ReturnType<typeof setTimeout> | undefined;
 
   const emptyHolding = (type: HoldingType): Holding => ({ type, name: '', quantity: '', price: '', paid: '' });
-  /** One sign for the whole text, however many of its values are rounded. */
-  const approximately = (text: string, ...values: FormattedValue[]) => `${values.some(value => value.approximate && !value.text.startsWith('<')) ? '≈ ' : ''}${text}`;
   const holdings = () => rows.map(row => row.holding);
   const usesCcl = () => rows.some(({ holding }) => holding.ccl);
 
@@ -323,22 +337,17 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
 
   /** Shows today's value and the difference with what was paid; returns the text to announce. */
   function renderGain(view: AverageCostView): string {
-    element('gain').hidden = !view.change;
-    if (!view.change) return '';
-    const change = formatChange(view.change, market);
-    const label = t(view.change.isNegative() ? 'loss' : 'gain');
-    let text = change;
+    const gain = describeGain(view, market);
+    element('gain').hidden = !gain;
+    if (!gain) return '';
     element('value-row').hidden = !view.value;
-    if (view.value && view.paid) {
+    if (view.value) {
       const value = formatCost(view.value, market);
-      const gain = view.value.minus(view.paid);
-      const amount = formatCost(gain.abs(), market).text;
       element('value-today').textContent = approximately(`USD ${value.text}`, value);
-      text = `${signOf(gain, amount)}USD ${amount} (${change})`;
     }
-    element('gain-label').textContent = label;
-    element('gain-value').textContent = text;
-    element('gain-value').className = view.change.isNegative() ? 'loss-value' : 'gain-value';
+    element('gain-label').textContent = gain.label;
+    element('gain-value').textContent = gain.text;
+    element('gain-value').className = gain.className;
     const used = holdings().filter((_holding, index) => view.rows[index].change);
     const priceNote = (key: 'gainBitcoinPrice' | 'gainMepPrice' | 'gainCclPrice', price: MarketPrices['bitcoin']) => price ? [t(key, { price: formatCost(price.usd, market).text, date: timestampLabel(price.at, market) })] : [];
     element('gain-note').textContent = [
@@ -347,7 +356,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
       ...used.some(({ ccl }) => ccl) ? priceNote('gainCclPrice', prices.cedearCcl) : [],
       t('gainExcludes'),
     ].join(' ');
-    return `${label}: ${text}.`;
+    return `${gain.label}: ${gain.text}.`;
   }
 
   function resultNote(view: AverageCostView): string {

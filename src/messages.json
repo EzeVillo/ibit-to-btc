@@ -784,8 +784,8 @@
     "en": "Privacy and usage measurement"
   },
   "privacyCalculations": {
-    "es": "Las cantidades y los precios que ingresás se calculan en tu navegador y no se envían a la analítica. En este navegador guardamos tu elección manual de tema y las compras que cargues en Precio promedio, que podés borrar desde esa página.",
-    "en": "The amounts and prices you enter are calculated in your browser and are not sent to analytics. In this browser we save your manual theme choice and the purchases you enter in Average cost, which you can delete from that page."
+    "es": "Las cantidades y los precios que ingresás se calculan en tu navegador y no se envían a la analítica. En este navegador guardamos tu elección manual de tema y las compras que cargues en Precio promedio, que también usa Precio objetivo. Las podés borrar desde Precio promedio.",
+    "en": "The amounts and prices you enter are calculated in your browser and are not sent to analytics. In this browser we save your manual theme choice and the purchases you enter in Average cost, which Price target also uses. You can delete them from Average cost."
   },
   "privacyAnalytics": {
     "es": "Usamos Umami para estimar visitas, visitantes y uso de la calculadora. Recibe datos técnicos de la conexión y el navegador, la página visitada, la procedencia y eventos de uso sin tus importes. No agregamos cookies de analítica ni un identificador propio. Los conteos son aproximados; cambiar de conexión o dispositivo puede alterar la identificación. Respetamos las señales Do Not Track y Global Privacy Control cuando están disponibles.",
@@ -924,8 +924,8 @@
     "en": "Purchases deleted."
   },
   "holdingsSaved": {
-    "es": "Se guardan solo en este navegador. No se envían a ningún lado.",
-    "en": "Saved only in this browser. They are not sent anywhere."
+    "es": "Se guardan solo en este navegador y también se usan en Precio objetivo. No se envían a ningún lado.",
+    "en": "Saved only in this browser and also used in Price target. They are not sent anywhere."
   },
   "holdingsNotSaved": {
     "es": "Tu navegador no permite guardarlas: se pierden al cerrar la página.",
@@ -1334,6 +1334,30 @@
   "targetBreakEven": {
     "es": "¿Querés saber con qué precio de Bitcoin recuperás lo que pagaste? Escribí tu precio por CEDEAR en dólares MEP, no tu promedio por BTC: ese se calcula con el Bitcoin que representa el CEDEAR, sin esta diferencia.",
     "en": "Want to know at which Bitcoin price you recover what you paid? Enter your price per CEDEAR in MEP dollars, not your average per BTC: that one is calculated from the Bitcoin the CEDEAR represents, without this difference."
+  },
+  "targetHoldingsTitle": {
+    "es": "Tus compras",
+    "en": "Your purchases"
+  },
+  "targetHoldingsValue": {
+    "es": "Valdrían",
+    "en": "Would be worth"
+  },
+  "targetHoldingsBreakEven": {
+    "es": "Recuperás lo pagado con Bitcoin a",
+    "en": "You break even with Bitcoin at"
+  },
+  "targetHoldingsNote": {
+    "es": "Según las compras que cargaste en Precio promedio, sin comisiones ni impuestos.",
+    "en": "Based on the purchases you entered in Average cost, excluding fees and taxes."
+  },
+  "targetHoldingsOmitted": {
+    "es": "Compras sin completar que no se cuentan: {count}.",
+    "en": "Unfinished purchases not counted: {count}."
+  },
+  "targetHoldingsLink": {
+    "es": "Ver mis compras",
+    "en": "See my purchases"
   },
   "targetNoteGlobal": {
     "es": "Es una cuenta, no un pronóstico. El precio de mercado de IBIT puede ser algo mayor o menor.",

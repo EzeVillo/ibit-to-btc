@@ -784,8 +784,8 @@
     "en": "e543edb0ee2d30d4ed013cc635de40ff81725366fef3f71da9400e8c095c8a2e"
   },
   "privacyCalculations": {
-    "es": "f230a5a0aea0ccefc7c2d98af9c27d848ca4448fa0250cd90f27e4be9f1a99f8",
-    "en": "2fcfb318897a78348c68b95f883e13eb94a2d83558ad068676b18b0c4d015b3f"
+    "es": "398d4f1fa79bf5737dd2c28a9fb7d8a1d8b28466fe6b5caa882f0aaedae2bf05",
+    "en": "cf175626ed26f79b2cee91bcab85fc69d4afafbdfbbad6261713bad75e691b68"
   },
   "privacyAnalytics": {
     "es": "4dacc1bc54f2fca0af0fe18df47078b6cacb7fe289ca3b24d7ad3caa631df913",
@@ -924,8 +924,8 @@
     "en": "0717772949dad8ebd650f2898745708bfe3f7b931f729f743201c1060e519cf2"
   },
   "holdingsSaved": {
-    "es": "4b4af15e914c52a7e22a128e8f3f7909281bc08b1e916df7b9600c1d365acf47",
-    "en": "cf8072aa2a21f57ea6e710ac02b13b69a12095f5b61dd4fb25c2edc6fef0bfca"
+    "es": "e72a8affffb185e5fbf55356fd22d6b1a0d94a14da1189366e285b2ba6279ec2",
+    "en": "12a2f815e628b6925861713e0c3df3b1a9a5ceafddca3b4e210ddb8b2cf0e836"
   },
   "holdingsNotSaved": {
     "es": "4eb13cc78107f5cd6bbd55a541141f015f86a55c9504c07bf77bfceecb09a97c",
@@ -1334,6 +1334,30 @@
   "targetBreakEven": {
     "es": "5d044c4bfbb7bb27ea9349b0a2cf02afae306aefd8f77a14564ac1ed1cb01e6e",
     "en": "7144242623f988c166e051b8fbca48c7df88f1dd219995fa9fcfebd6b3da21b6"
+  },
+  "targetHoldingsTitle": {
+    "es": "d09d4a32c1e33cdc44372d78fa81f853eb720c09172693ae3a1e6f2f8b6a716e",
+    "en": "f2096359c6c7a541c3808d9ddbaa0a048fc0b49e7358f1cd7ccbf9b48409a58e"
+  },
+  "targetHoldingsValue": {
+    "es": "13abc0fdc0abd6691675391f602ed729b2cc5815cb61b510e8830f79d8ecf989",
+    "en": "1abb7ca5d85ed8c9e322eefa49dd6c48662058735d96b6271f277f539d4a3f6b"
+  },
+  "targetHoldingsBreakEven": {
+    "es": "92996509ca20e6c48a574d35bd313042617beddab76cba9923553b9dcfac3bb8",
+    "en": "5dcb03641633a34ba662c45b95ee920a46f1717829a0f968ea3f6a63db858e3d"
+  },
+  "targetHoldingsNote": {
+    "es": "b8c3f1d1dc9cc5ee0403eafae0a3400d4374fcb2f4cdf20b34661046aeae18cc",
+    "en": "3a268b597bba7859702ed8133af2f438f14f3970f667a81bb49cafa6dcebcba3"
+  },
+  "targetHoldingsOmitted": {
+    "es": "6f6f43f4e3eec089bdddec8a50b62c4232b35a114645bff3b14719acdae0f73c",
+    "en": "cb7683a72a74fda4bf398250495a50c05699ecac0b16ec33c7a1d4ac3d272d38"
+  },
+  "targetHoldingsLink": {
+    "es": "83510726e40ef4aeb6864881bf0d7d627b28c660e6e34eba75d66c76b38a30f2",
+    "en": "4a8dd73814910896934a54d457ae6a97712cad4bc1cdd6c10e711f85d92aafe5"
   },
   "targetNoteGlobal": {
     "es": "8de6a9b9bd7db77c861a00b50bbd73ac266722c21c5409ba050c1cdcb0384736",

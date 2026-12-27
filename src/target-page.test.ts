@@ -4,6 +4,8 @@ import Decimal from 'decimal.js';
 import type { Market } from './market';
 import { fixture } from '../shared/test-fixtures';
 import { examplePrice } from './price-target';
+import { holdingsKey } from './holdings-storage';
+import type { Holding } from './average-cost';
 
 const { requestRates } = vi.hoisted(() => ({ requestRates: vi.fn() }));
 vi.mock('./rates-client', async importOriginal => ({ ...await importOriginal<object>(), requestRates }));
@@ -35,7 +37,7 @@ async function boot(market: Market = 'ar') {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers(); vi.setSystemTime('2026-10-08T17:05:00Z');
+  localStorage.clear(); vi.useFakeTimers(); vi.setSystemTime('2026-10-08T17:05:00Z');
   requestRates.mockReset(); requestRates.mockImplementation(async (market: Market) => priced()[market]);
 });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -117,6 +119,50 @@ describe('price-target page', () => {
     expect(unit().value).toBe(''); expect(result()).toContain('Falta una cotización');
     expect(table()[2]).toEqual(['100.000', '—', '56,00']); expect(byId('target-compare').hidden).toBe(true);
     expect(byId('data-warning').textContent).toContain('CEDEAR en USD MEP');
+  });
+
+  describe('with saved purchases', () => {
+    const save = (market: Market, ...purchases: Array<Partial<Holding>>) => localStorage.setItem(holdingsKey(market), JSON.stringify(purchases.map(purchase => ({ name: '', quantity: '', price: '', paid: '', ...purchase }))));
+    const mine = () => ['value', 'gain-label', 'gain', 'break-even'].map(id => byId(`target-holdings-${id}`).textContent);
+
+    it('is hidden without them and does not mix versions', async () => {
+      save('global', { type: 'btc', quantity: '0.01', price: '60000' });
+      await boot(); expect(byId('target-holdings').hidden).toBe(true); expect(byId('target-break-even').hidden).toBe(false);
+    });
+
+    it('values Bitcoin and CEDEARs at the target and finds the Bitcoin price that recovers what was paid', async () => {
+      save('ar', { type: 'cedear', quantity: '100', price: '3,50' }, { type: 'btc', quantity: '0.01', price: '60000' });
+      await boot();
+      enter(bitcoin(), '100000');
+      // Today 294 + 500 against 350 + 600; at twice the price, 588 + 1000. It breaks even at 50000 × 950 / 794.
+      expect(mine()).toEqual(['USD 1.588,00', 'Ganancia', '+USD 638,00 (+67,16\u00a0%)', '≈ USD 59.823,68']);
+      expect(byId('target-break-even').hidden).toBe(true);
+      vi.advanceTimersByTime(450); expect(byId('target-announcement').textContent).toContain('Tus compras: Ganancia +USD 638,00');
+      // Rounded to cents, it recovers what was paid except for less than a cent.
+      enter(bitcoin(), '59823,68'); expect(mine()[2]).toBe('USD < 0,01 (< 0,01\u00a0%)');
+      enter(unit(), '2,94'); expect(mine().slice(0, 3)).toEqual(['USD 794,00', 'Pérdida', '−USD 156,00 (−16,42\u00a0%)']);
+      enter(bitcoin(), ''); expect(mine()).toEqual(['—', 'Ganancia', '—', '≈ USD 59.823,68']);
+    });
+
+    it('values a purchase in CCL with its own price and warns if it is missing', async () => {
+      save('ar', { type: 'cedear', quantity: '100', price: '2,80', ccl: true });
+      requestRates.mockImplementation(async (market: Market) => market === 'ar' ? { ...priced().ar, cedearUsdCcl: { ...priced().ar.cedearUsdCcl!, price: '2.80' } } : priced().global);
+      await boot(); enter(bitcoin(), '100000');
+      expect(mine()).toEqual(['USD 560,00', 'Ganancia', '+USD 280,00 (+100,00\u00a0%)', 'USD 50.000,00']);
+      requestRates.mockImplementation(async (market: Market) => market === 'ar' ? { ...priced().ar, cedearUsdCcl: null } : priced().global);
+      await boot(); expect(byId('target-holdings').hidden).toBe(true); expect(byId('data-warning').textContent).toContain('USD CCL');
+    });
+
+    it('works internationally, with a price alone, and counts unfinished purchases apart', async () => {
+      save('global', { type: 'ibit', price: '35' });
+      await boot('global'); enter(bitcoin(), '100000');
+      expect(mine().slice(1)).toEqual(['Gain', '+60.00%', 'USD 62,500.00']); expect(byId('target-holdings-value-row').hidden).toBe(true);
+      save('global', { type: 'ibit', quantity: '10', price: '35' }, { type: 'btc', price: '1' });
+      window.dispatchEvent(new StorageEvent('storage', { key: holdingsKey('global') }));
+      expect(mine()).toEqual(['USD 560.00', 'Gain', '+USD 210.00 (+60.00%)', 'USD 62,500.00']);
+      expect(byId('target-holdings-note').textContent).toContain('not counted: 1');
+      expect(document.querySelector('#target-holdings a')!.getAttribute('href')).toBe('/average-cost/');
+    });
   });
 
   it('does not fill a field with a number it would not let edit', async () => {

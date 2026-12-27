@@ -824,8 +824,8 @@
     "en": "We could not refresh the Bitcoin price from alternative.me. We use an estimated IBIT value of USD {price}, last retrieved on {checkedAt}. Conversions involving USD use that value."
   },
   "cedearPriceMissing": {
-    "es": "No hay cotización del CEDEAR en USD MEP. No mostramos los resultados que la necesitan.",
-    "en": "There is no CEDEAR quote in USD MEP. Results that need it are not shown."
+    "es": "No hay cotización del CEDEAR en {currency}. No mostramos los resultados que la necesitan.",
+    "en": "There is no CEDEAR quote in {currency}. Results that need it are not shown."
   },
   "bitcoinPriceMissing": {
     "es": "No pudimos obtener el precio de Bitcoin. No mostramos los resultados que lo necesitan.",
@@ -912,8 +912,8 @@
     "en": "Fill in two details of each purchase: the quantity you hold today, the average price or the total paid, in USD. The other one is calculated."
   },
   "holdingsDollars": {
-    "es": "Contamos todos los dólares por igual, sean MEP, CCL o cripto. Si pagaste en pesos, elegilo en la compra y poné el dólar de ese momento, no el de hoy.",
-    "en": "We count all dollars equally, whether MEP, CCL or crypto. If you paid in pesos, choose it in the purchase and enter the dollar rate at the time, not today’s."
+    "es": "En los CEDEAR, elegí si pagaste en dólares MEP o CCL: usamos ese mismo dólar para la ganancia. En los totales, contamos todos los dólares por igual. Si pagaste en pesos, elegilo en la compra y poné el dólar de ese momento, no el de hoy.",
+    "en": "For CEDEARs, choose whether you paid in MEP or CCL dollars: we use that same dollar for the gain. In the totals, we count all dollars equally. If you paid in pesos, choose it in the purchase and enter the dollar rate at the time, not today’s."
   },
   "holdingsClear": {
     "es": "Borrar todo",
@@ -1071,6 +1071,14 @@
     "es": "Dólares",
     "en": "Dollars"
   },
+  "currencyMep": {
+    "es": "Dólares MEP",
+    "en": "MEP dollars"
+  },
+  "currencyCcl": {
+    "es": "Dólares CCL",
+    "en": "CCL dollars"
+  },
   "currencyPesos": {
     "es": "Pesos",
     "en": "Pesos"
@@ -1187,9 +1195,13 @@
     "es": "Bitcoin a USD {price}, del {date}.",
     "en": "Bitcoin at USD {price}, from {date}."
   },
-  "gainCedearPrice": {
+  "gainMepPrice": {
     "es": "CEDEAR a USD {price} MEP, su último precio, consultado el {date}.",
     "en": "CEDEAR at USD {price} MEP, its last price, checked on {date}."
+  },
+  "gainCclPrice": {
+    "es": "CEDEAR a USD {price} CCL, su último precio, consultado el {date}.",
+    "en": "CEDEAR at USD {price} CCL, its last price, checked on {date}."
   },
   "gainExcludes": {
     "es": "Sin comisiones ni impuestos.",
@@ -1320,8 +1332,8 @@
     "en": "Difference"
   },
   "targetBreakEven": {
-    "es": "¿Querés saber con qué precio de Bitcoin recuperás lo que pagaste? Escribí tu precio por CEDEAR en dólares, no tu promedio por BTC: ese se calcula con el Bitcoin que representa el CEDEAR, sin esta diferencia.",
-    "en": "Want to know at which Bitcoin price you recover what you paid? Enter your price per CEDEAR in dollars, not your average per BTC: that one is calculated from the Bitcoin the CEDEAR represents, without this difference."
+    "es": "¿Querés saber con qué precio de Bitcoin recuperás lo que pagaste? Escribí tu precio por CEDEAR en dólares MEP, no tu promedio por BTC: ese se calcula con el Bitcoin que representa el CEDEAR, sin esta diferencia.",
+    "en": "Want to know at which Bitcoin price you recover what you paid? Enter your price per CEDEAR in MEP dollars, not your average per BTC: that one is calculated from the Bitcoin the CEDEAR represents, without this difference."
   },
   "targetNoteGlobal": {
     "es": "Es una cuenta, no un pronóstico. El precio de mercado de IBIT puede ser algo mayor o menor.",
@@ -1448,8 +1460,8 @@
     "en": "Gain"
   },
   "gainMethodAr": {
-    "es": "Valuamos BTC, satoshis e IBIT con el precio de Bitcoin, y los CEDEAR con su último precio en dólares MEP (IBITD). La ganancia es ese valor menos lo que pagaste, sin comisiones ni impuestos. El precio del CEDEAR no sigue exacto al de Bitcoin: por eso una compra puede dar ganancia aunque Bitcoin esté por debajo de tu precio promedio, o al revés.",
-    "en": "We value BTC, satoshis and IBIT at the Bitcoin price, and CEDEARs at their last price in MEP dollars (IBITD). The gain is that value minus what you paid, excluding fees and taxes. The CEDEAR price does not follow Bitcoin exactly: that is why a purchase can show a gain while Bitcoin is below your average price, or the other way round."
+    "es": "Valuamos BTC, satoshis e IBIT con el precio de Bitcoin, y los CEDEAR con su último precio en el dólar con el que los compraste: MEP (IBITD) o CCL (IBITC). Si pagaste en pesos, usamos el MEP. La ganancia es ese valor menos lo que pagaste, sin comisiones ni impuestos. El precio del CEDEAR no sigue exacto al de Bitcoin: por eso una compra puede dar ganancia aunque Bitcoin esté por debajo de tu precio promedio, o al revés.",
+    "en": "We value BTC, satoshis and IBIT at the Bitcoin price, and CEDEARs at their last price in the dollar you bought them with: MEP (IBITD) or CCL (IBITC). If you paid in pesos, we use MEP. The gain is that value minus what you paid, excluding fees and taxes. The CEDEAR price does not follow Bitcoin exactly: that is why a purchase can show a gain while Bitcoin is below your average price, or the other way round."
   },
   "gainMethodGlobal": {
     "es": "Valuamos BTC, satoshis e IBIT con el precio de Bitcoin. La ganancia es ese valor menos lo que pagaste, sin comisiones ni impuestos. El precio de mercado de IBIT puede ser algo mayor o menor que el Bitcoin que representa.",

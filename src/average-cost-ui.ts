@@ -97,7 +97,7 @@ export function holdingsCsv(holdings: Holding[], market: Market, rates: AnyRates
   ];
   const purchases = holdings.map((holding, index) => {
     const row = view.rows[index];
-    return [holding.name, holding.type.toUpperCase(), ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, row, field)), btc(row.btc), usd(row.costPerBtc), ...today(row), ...withPesos ? pesoCells(holding, row) : []];
+    return [holding.name, holding.ccl ? 'CEDEAR (CCL)' : holding.type.toUpperCase(), ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, row, field)), btc(row.btc), usd(row.costPerBtc), ...today(row), ...withPesos ? pesoCells(holding, row) : []];
   });
   const currencies = view.currencies.map(group => [t(group.currency === 'ars' ? 'csvTotalPesos' : 'csvTotalDollars'), '', '', '', usd(group.paid), btc(group.btc), usd(group.costPerBtc), ...today(group), '', usd(group.pesos?.paid ?? null), usd(group.pesos?.costPerBtc ?? null), '']);
   const totalName = view.omitted ? t('csvTotalOmitted', { count: view.omitted }) : t('csvTotal');
@@ -120,9 +120,14 @@ function signOf(value: Decimal, text: string): string {
 
 type FormattedValue = ReturnType<typeof formatAmount>;
 interface Row { holding: Holding; element: HTMLFieldSetElement; render: (index: number, view: HoldingView, only: boolean) => void }
-interface UsageEvents { onCalculate?: () => void; onCombine?: () => void }
+interface AverageCostEvents {
+  onCalculate?: () => void;
+  onCombine?: () => void;
+  /** A purchase in CCL dollars was added or removed, so its quote started or stopped being needed. */
+  onCclChange?: () => void;
+}
 
-export function createAverageCostUI(root: HTMLElement, market: Market, events: UsageEvents = {}) {
+export function createAverageCostUI(root: HTMLElement, market: Market, events: AverageCostEvents = {}) {
   const t = translator(market);
   const element = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!;
   const list = element<HTMLDivElement>('holdings');
@@ -137,12 +142,14 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
   let prices = NO_PRICES;
   let undo: (() => void) | null = null;
   let edited = false;
+  let usedCcl = false;
   let announcementTimer: ReturnType<typeof setTimeout> | undefined;
 
   const emptyHolding = (type: HoldingType): Holding => ({ type, name: '', quantity: '', price: '', paid: '' });
   /** One sign for the whole text, however many of its values are rounded. */
   const approximately = (text: string, ...values: FormattedValue[]) => `${values.some(value => value.approximate && !value.text.startsWith('<')) ? '≈ ' : ''}${text}`;
   const holdings = () => rows.map(row => row.holding);
+  const usesCcl = () => rows.some(({ holding }) => holding.ccl);
 
   function createRow(holding: Holding): Row {
     const id = `holding-${nextId++}`;
@@ -152,7 +159,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
       <button class="text-button holding-remove" type="button">${t('holdingRemove')}</button>
       <div class="holding-fields">
         <div class="cost-field"><label for="${id}-type">${t('holdingType')}</label><select id="${id}-type" data-field="type">${holdingTypesFor(market).map(type => `<option value="${type}">${typeNames[type]}</option>`).join('')}</select></div>
-        ${market === 'ar' ? `<div class="cost-field"><label for="${id}-currency">${t('holdingCurrency')}</label><select id="${id}-currency" data-field="currency"><option value="usd">${t('currencyDollars')}</option><option value="ars">${t('currencyPesos')}</option></select></div>` : ''}
+        ${market === 'ar' ? `<div class="cost-field"><label for="${id}-currency">${t('holdingCurrency')}</label><select id="${id}-currency" data-field="currency"></select></div>` : ''}
         <div class="cost-field"><label for="${id}-name">${t('holdingName')}</label><input id="${id}-name" data-field="name" type="text" maxlength="${MAX_NAME_LENGTH}" autocomplete="off" placeholder="${t('holdingNameExample')}" /></div>
         ${(['quantity', 'price', 'paid'] as const).map(field => `<div class="cost-field"><label for="${id}-${field}" data-label="${field}"></label><input id="${id}-${field}" class="number-input" data-field="${field}" type="text" autocomplete="off" spellcheck="false" aria-describedby="${id}-feedback ${id}-note" /></div>`).join('')}
       </div>
@@ -177,9 +184,16 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
     // User text is assigned as a value, never as HTML.
     type.value = holding.type; name.value = holding.name;
     for (const field of fields) numbers[field].value = holding[field];
-    if (rates && holding.pesos) {
-      currency.value = 'ars'; rates.dollar.value = holding.pesos.dollar; rates.bitcoin.value = holding.pesos.bitcoin;
+    /** Only the CEDEAR has a price in each dollar; for the rest, a dollar is a dollar. */
+    function renderCurrencies(selected: string): void {
+      if (!currency) return;
+      const options = holding.type === 'cedear' ? { usd: 'currencyMep', usd_ccl: 'currencyCcl', ars: 'currencyPesos' } as const
+        : { usd: 'currencyDollars', ars: 'currencyPesos' } as const;
+      currency.innerHTML = Object.entries(options).map(([value, label]) => `<option value="${value}">${t(label)}</option>`).join('');
+      currency.value = selected in options ? selected : 'usd';
     }
+    renderCurrencies(holding.pesos ? 'ars' : holding.ccl ? 'usd_ccl' : 'usd');
+    if (rates && holding.pesos) { rates.dollar.value = holding.pesos.dollar; rates.bitcoin.value = holding.pesos.bitcoin; }
 
     /** The field stays empty, so typing in it simply replaces the calculated number. */
     function showCalculated(input: HTMLInputElement, label: string, example: string, result: string | null): void {
@@ -241,14 +255,15 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
         onAccept: () => {
           // Two numbers for the same rate could contradict each other: the last one typed stays.
           if (rates[field].value) { rates[other].value = ''; rateGuards[other].sync(); }
-          savePesos(); accept();
+          saveCurrency(); accept();
         },
       });
       const rateGuards: Record<RateNumber, ReturnType<typeof bindNumericInput>> = { dollar: bindRate('dollar', 'bitcoin'), bitcoin: bindRate('bitcoin', 'dollar') };
-      currency.addEventListener('change', () => { savePesos(); accept(); });
+      currency.addEventListener('change', () => { saveCurrency(); accept(); });
     }
     /** The rate stays in its fields when changing the currency or the type by mistake. */
-    function savePesos(): void {
+    function saveCurrency(): void {
+      if (currency?.value === 'usd_ccl') holding.ccl = true; else delete holding.ccl;
       if (!rates || currency.value !== 'ars') { delete holding.pesos; return; }
       holding.pesos = { dollar: rates.dollar.value, bitcoin: acceptsBitcoinRate(holding.type) ? rates.bitcoin.value : '' } satisfies PesoRate;
     }
@@ -256,7 +271,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
     type.addEventListener('change', () => {
       holding.type = type.value as HoldingType;
       holding.quantity = numbers.quantity.value = adaptNumber(numbers.quantity.value, quantityRules());
-      guards.quantity.sync(); savePesos(); accept();
+      guards.quantity.sync(); renderCurrencies(currency?.value ?? ''); saveCurrency(); accept();
     });
     remove.addEventListener('click', () => removeRow(row));
     return row;
@@ -325,10 +340,11 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
     element('gain-value').textContent = text;
     element('gain-value').className = view.change.isNegative() ? 'loss-value' : 'gain-value';
     const used = holdings().filter((_holding, index) => view.rows[index].change);
-    const priceNote = (key: 'gainBitcoinPrice' | 'gainCedearPrice', price: MarketPrices['bitcoin']) => price ? [t(key, { price: formatCost(price.usd, market).text, date: timestampLabel(price.at, market) })] : [];
+    const priceNote = (key: 'gainBitcoinPrice' | 'gainMepPrice' | 'gainCclPrice', price: MarketPrices['bitcoin']) => price ? [t(key, { price: formatCost(price.usd, market).text, date: timestampLabel(price.at, market) })] : [];
     element('gain-note').textContent = [
       ...used.some(({ type }) => type !== 'cedear') ? priceNote('gainBitcoinPrice', prices.bitcoin) : [],
-      ...used.some(({ type }) => type === 'cedear') ? priceNote('gainCedearPrice', prices.cedear) : [],
+      ...used.some(({ type, ccl }) => type === 'cedear' && !ccl) ? priceNote('gainMepPrice', prices.cedear) : [],
+      ...used.some(({ ccl }) => ccl) ? priceNote('gainCclPrice', prices.cedearCcl) : [],
       t('gainExcludes'),
     ].join(' ');
     return `${label}: ${text}.`;
@@ -375,6 +391,12 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
     if (edited && view.rows.filter(row => row.status === 'complete').length > 1) events.onCombine?.();
   }
 
+  function reportCcl(): void {
+    if (usesCcl() === usedCcl) return;
+    usedCcl = !usedCcl;
+    events.onCclChange?.();
+  }
+
   function setUndo(message: string, action: (() => void) | null): void {
     undo = action; undoText.textContent = message; undoButton.hidden = !action;
   }
@@ -382,7 +404,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
   function change(): void {
     edited = true;
     setUndo('', null);
-    save(); render();
+    save(); render(); reportCcl();
   }
 
   function save(): void {
@@ -430,9 +452,9 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: U
   // Another tab saved its list: show it instead of overwriting it with the next edit here.
   window.addEventListener('storage', event => {
     if (event.key !== holdingsKey(market) && event.key !== null) return;
-    replaceRows(loadHoldings(market)); setUndo('', null); render();
+    replaceRows(loadHoldings(market)); setUndo('', null); render(); reportCcl();
   });
 
-  replaceRows(loadHoldings(market)); render();
-  return { update(newRates: AnyRates | null, newPrices: MarketPrices) { rates = newRates; prices = newPrices; render(); } };
+  replaceRows(loadHoldings(market)); render(); usedCcl = usesCcl();
+  return { usesCcl, update(newRates: AnyRates | null, newPrices: MarketPrices) { rates = newRates; prices = newPrices; render(); } };
 }

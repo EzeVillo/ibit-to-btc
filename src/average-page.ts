@@ -7,5 +7,5 @@ import { averageMethodologyMarkup } from './view';
 const market = marketFromPath(location.pathname);
 const analytics = createUsageAnalytics(market);
 const app = renderPricedPage(market, 'average', averageCostMarkup(market), averageMethodologyMarkup(market));
-const averageCost = createAverageCostUI(app, market, { onCalculate: analytics.averageCostUsed, onCombine: analytics.averageCostCombined });
-startPricedPage(market, analytics, averageCost.update);
+const averageCost = createAverageCostUI(app, market, { onCalculate: analytics.averageCostUsed, onCombine: analytics.averageCostCombined, onCclChange: () => page.showWarnings() });
+const page = startPricedPage(market, analytics, averageCost);

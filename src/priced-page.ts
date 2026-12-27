@@ -34,21 +34,28 @@ export function renderPricedPage(market: Market, page: Page, content: string, me
   return app;
 }
 
+interface PricedContent {
+  update: (rates: AnyRates, prices: MarketPrices) => void;
+  /** Whether the page needs the CEDEAR price in CCL dollars. */
+  usesCcl?: () => boolean;
+}
+
 /** Load the report and the prices, and keep the data bar, warnings and methodology in step with them. */
-export function startPricedPage(market: Market, analytics: ReturnType<typeof createUsageAnalytics>, update: (rates: AnyRates, prices: MarketPrices) => void): void {
+export function startPricedPage(market: Market, analytics: ReturnType<typeof createUsageAnalytics>, { update, usesCcl }: PricedContent): { showWarnings: () => void } {
   const t = translator(market);
   const statusEl = document.querySelector<HTMLSpanElement>('#data-status')!;
   const warningEl = document.querySelector<HTMLUListElement>('#data-warning')!;
   const refreshButton = document.querySelector<HTMLButtonElement>('#refresh')!;
   let rates: AnyRates | null = null;
   let globalRates: GlobalRates | null = null;
-  const showWarnings = (error: RatesLoadError | null = null) =>
-    renderWarnings(warningEl, [...reportWarnings(rates, market, error), ...rates ? priceWarnings(rates, globalRates, market) : []]);
+  let error: RatesLoadError | null = null;
+  const showWarnings = () =>
+    renderWarnings(warningEl, [...reportWarnings(rates, market, error), ...rates ? priceWarnings(rates, globalRates, market, usesCcl?.()) : []]);
 
   const ratesRefresher = createRatesRefresher(market, {
     onStart() { refreshButton.disabled = true; statusEl.textContent = t('loading'); statusEl.classList.add('loading'); },
     onLoaded(loaded) {
-      rates = loaded;
+      rates = loaded; error = null;
       update(rates, marketPrices(rates, globalRates));
       const date = reportDateLabel(rates.asOf, market);
       if (isGlobalRates(rates)) statusEl.textContent = t('averageStatusGlobal', { date });
@@ -66,9 +73,10 @@ export function startPricedPage(market: Market, analytics: ReturnType<typeof cre
       if (rates) update(rates, marketPrices(rates, globalRates));
       showWarnings();
     },
-    onFailed(error) {
-      statusEl.textContent = rates ? t('refreshFailed', { date: reportDateLabel(rates.asOf, market) }) : ratesFailureMessage(error, market);
-      showWarnings(error);
+    onFailed(failure) {
+      error = failure;
+      statusEl.textContent = rates ? t('refreshFailed', { date: reportDateLabel(rates.asOf, market) }) : ratesFailureMessage(failure, market);
+      showWarnings();
     },
     onSettled() { refreshButton.disabled = false; statusEl.classList.remove('loading'); },
   });
@@ -77,4 +85,5 @@ export function startPricedPage(market: Market, analytics: ReturnType<typeof cre
     if ((event.currentTarget as HTMLDetailsElement).open) analytics.methodologyOpened();
   });
   void ratesRefresher.refresh();
+  return { showWarnings };
 }

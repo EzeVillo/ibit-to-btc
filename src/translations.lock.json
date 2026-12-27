@@ -824,8 +824,8 @@
     "en": "258cde36bd19de1c3ccfc7f79a8f9e49e34f9c653997ed30d406e78592d30ef7"
   },
   "cedearPriceMissing": {
-    "es": "558f34dc7d95d4675863b7c9150d8ba8d0de0ae9bac11804093518f639f5f234",
-    "en": "3133879036d9435bf6188b6f82d00b8c461a9ccf9a6f4057c11f254b8f55fe67"
+    "es": "d64de538c1c3c09d352fea1cc61d382d4014011804ebe963a38351f6cba399fb",
+    "en": "90ac150b74307422e82ba30298886efab3591a61b8ac5d30b19c8f1d80d03a86"
   },
   "bitcoinPriceMissing": {
     "es": "b14f5ee5f498762fa02567f9b18d53bc1bccdc357cbe868e89392cc8e89d8db7",
@@ -912,8 +912,8 @@
     "en": "d96b86d6edc785117e05f2551d3176d09040a2999ad7c93c24055f63eb9d633e"
   },
   "holdingsDollars": {
-    "es": "845ee6cde6e736fcd5b13fc3ec3c2b9f695847781f5ebf3bbd125a3078107fdc",
-    "en": "6d0854bd84d7f59d31b9eda956314923123613b2ae9041065f7b348c7dc94600"
+    "es": "81b15b24cf31904b9e2ed47c8b26d7a525c5bd4f1db6659455cb8e2a7bdbf605",
+    "en": "b0aa0ce12f2fe87bfd20b7bed40f8bd26fa3e91b36d2f2600f010d908d5043e4"
   },
   "holdingsClear": {
     "es": "9dd1b873bf0ea34504a4fcb8069215a834ecc7b818ef6964d855fd7eea78cc6a",
@@ -1071,6 +1071,14 @@
     "es": "40317e3007c55bc1f80316cce4b362fdefaa8d93070435ce3c1888b197075f7d",
     "en": "4227cb0785fc40c9b11b322746407d46392f3ec90f2566b99f6831f8be437531"
   },
+  "currencyMep": {
+    "es": "4c893b3c4c9cf47a8267aa9ceb88fdf7c29a1aa920db1c78f595eba3f15d2a6d",
+    "en": "cee175be28bd9e43cf038645294d7d5bfd4e2ec07e87c2f430c9305042136c2b"
+  },
+  "currencyCcl": {
+    "es": "7ae93f40b63be2f82a7844cad9aeee6ae064a95b5b98cb80994ccbd22d2318fd",
+    "en": "2291d82268aa420d0bb0c0bf508b6cf609963aa0e4b76a445d43bb7936f6be10"
+  },
   "currencyPesos": {
     "es": "08d3b3ad5e1ca26a5ad6f32622f8da0b7e9156053bd98daca072e3ecaea58e2e",
     "en": "08d3b3ad5e1ca26a5ad6f32622f8da0b7e9156053bd98daca072e3ecaea58e2e"
@@ -1187,9 +1195,13 @@
     "es": "33b9b89a946e6557f60622aa1a2d2ed49b8c9cf9d5b96e37472793dd6a36575a",
     "en": "9f00f94a7ecc89071a64dee056a984eb0da476cfc272c9ae9e7a4c2b42231065"
   },
-  "gainCedearPrice": {
+  "gainMepPrice": {
     "es": "23b09dc7c0d4b8bd43dca6c152ebaae5543b481bbbe80821bb40bb4474e760b1",
     "en": "a7cb9d109384f1aaf3f5243ca25dbbbc501fc30c7bb7a57813012c3f33859c73"
+  },
+  "gainCclPrice": {
+    "es": "de1868b9b84a38afbd1cbe293d0c34511bec877a066e5dd987484f5fb08d906a",
+    "en": "6a9b9e9198b3e234305c9b8feac7442c8a4a117890c25d3ade4bc36a85e0e392"
   },
   "gainExcludes": {
     "es": "f6fc024be9f32abbbf2b303004c5d8034abb6a3b7e713799c6f9c8fd78176491",
@@ -1320,8 +1332,8 @@
     "en": "4d280a451d04b7a51a7e302e0222ad77bb1e531f922b6193be115358256c245f"
   },
   "targetBreakEven": {
-    "es": "702d96c8757512f1c557b27920427e5ad750faf33a78f24948de6e6d6ba49965",
-    "en": "2f832bf0b16d2c11b2bd232a408059187951c6681d9e6179abc1e4e1bed19a95"
+    "es": "5d044c4bfbb7bb27ea9349b0a2cf02afae306aefd8f77a14564ac1ed1cb01e6e",
+    "en": "7144242623f988c166e051b8fbca48c7df88f1dd219995fa9fcfebd6b3da21b6"
   },
   "targetNoteGlobal": {
     "es": "8de6a9b9bd7db77c861a00b50bbd73ac266722c21c5409ba050c1cdcb0384736",
@@ -1448,8 +1460,8 @@
     "en": "4e125a3ef68a00b029459c9aa8aa94aa07e74cc54188ffef7f60f38f016e61ca"
   },
   "gainMethodAr": {
-    "es": "e803a92337878d75da89943a81ff83edcc4f6c608373da888f0c9b13264394c6",
-    "en": "854ec3492ff0246e0e4999fd6ffee4a885e07f6aa6a8cc4a7da2f979f335a9d5"
+    "es": "ed618f3de9b14858355bde83e1d7e2a9a99d39309d4052594ffb63977d8fdc5d",
+    "en": "989081e761615e321d920ac77c2c0ac2e29817b3fe8ea56a8a709cb97be983f3"
   },
   "gainMethodGlobal": {
     "es": "165e26be4941bfffe19d75404f9cbcd923a5d897d7d4b044c32b7fb039399602",

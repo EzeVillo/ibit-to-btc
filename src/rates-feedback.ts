@@ -76,13 +76,16 @@ function cedearQuoteWarning(rates: Rates, currency: CurrencyAsset, market: Marke
   return quote.quotedAt && isCedearQuoteStuck(quoteKey, quote) ? t('oldCedearQuote', { ...values, quotedAt: timestampLabel(quote.quotedAt, market) }) : null;
 }
 
-/** The prices used to value holdings: Bitcoin and, in Argentina, the CEDEAR in MEP dollars. */
-export function priceWarnings(rates: AnyRates, globalRates: GlobalRates | null, market: Market): string[] {
+/** The prices used to value holdings: Bitcoin and, in Argentina, the CEDEAR in MEP dollars and, if a purchase needs it, in CCL. */
+export function priceWarnings(rates: AnyRates, globalRates: GlobalRates | null, market: Market, usesCcl = false): string[] {
   const t = translator(market);
   const warnings: string[] = [];
   if (!isGlobalRates(rates)) {
-    const warning = rates.cedearUsd ? cedearQuoteWarning(rates, 'usd', market) : t('cedearPriceMissing');
-    if (warning) warnings.push(warning);
+    for (const currency of usesCcl ? ['usd', 'usd_ccl'] as const : ['usd'] as const) {
+      const warning = getCurrencyQuote(rates, currency) ? cedearQuoteWarning(rates, currency, market)
+        : t('cedearPriceMissing', { currency: assetInfo(market)[currency].label });
+      if (warning) warnings.push(warning);
+    }
   }
   const quote = globalRates?.ibitUsd;
   const bitcoin = marketPrices(null, globalRates).bitcoin;

@@ -23,6 +23,8 @@ export interface Holding extends Record<HoldingNumber, string> {
   name: string;
   /** Only in purchases paid in pesos, whose price and total are in pesos. */
   pesos?: PesoRate;
+  /** Only in CEDEARs paid in CCL dollars, which are also valued in CCL. The others are valued in MEP. */
+  ccl?: true;
 }
 
 /** Only these are priced per BTC. The CEDEAR and IBIT have their own market price, so Bitcoin's would give a wrong rate. */
@@ -164,8 +166,9 @@ function viewHolding(holding: Holding, rates: AnyRates | null, market: Market, p
   const btcPerUnit = btcPerPricedUnit(holding.type, rates);
   if (!btcPerUnit) return { ...none, status: units ? 'waiting' : 'missingQuantity', calculated, calculatedRate, usd };
   const costPerBtc = price.div(btcPerUnit);
-  // The CEDEAR has its own market price, which can differ from the Bitcoin it represents.
-  const priceToday = holding.type === 'cedear' ? prices.cedear?.usd : prices.bitcoin?.usd.mul(btcPerUnit);
+  // The CEDEAR has its own market price, which can differ from the Bitcoin it represents. Valuing a purchase in CCL at the
+  // MEP price would show the difference between both dollars as a gain.
+  const priceToday = holding.type === 'cedear' ? (holding.ccl ? prices.cedearCcl : prices.cedear)?.usd : prices.bitcoin?.usd.mul(btcPerUnit);
   const change = priceToday?.div(price).minus(1) ?? null;
   if (!units) return { ...none, status: 'missingQuantity', costPerBtc, calculatedRate, usd, change };
   return { status: 'complete', costPerBtc, btc: units.mul(btcPerUnit), paid, paidPesos, calculated, calculatedRate, usd, value: priceToday?.mul(units) ?? null, change };

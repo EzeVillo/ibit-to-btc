@@ -194,7 +194,7 @@ describe('average-cost page', () => {
 
   it('counts all dollars equally and says what to do with pesos, only in Argentina', async () => {
     await boot();
-    expect(document.querySelector('.holdings-panel')!.textContent).toContain('Contamos todos los dólares por igual');
+    expect(document.querySelector('.holdings-panel')!.textContent).toContain('contamos todos los dólares por igual');
     await boot('global');
     expect(document.querySelector('.holdings-panel')!.textContent).not.toMatch(/pesos|equally/);
   });
@@ -223,6 +223,39 @@ describe('gain at today’s prices', () => {
     expect(byId('gain-value').className).toBe('gain-value');
     vi.advanceTimersByTime(450);
     expect(byId('cost-announcement').textContent).toContain('Ganancia: +USD 244,00');
+  });
+
+  it('values a CEDEAR in the dollar it was bought with, so the gap between MEP and CCL is not a gain', async () => {
+    requestRates.mockImplementation(async (market: Market) => market === 'ar' ? { ...priced().ar, cedearUsdCcl: { ...priced().ar.cedearUsdCcl!, price: '2.80' } } : priced().global);
+    await boot();
+    const currency = (value: string) => { const input = field<HTMLSelectElement>(0, 'currency'); input.value = value; input.dispatchEvent(new Event('change', { bubbles: true })); };
+    const options = () => [...field<HTMLSelectElement>(0, 'currency').options].map(option => option.textContent);
+    expect(options()).toEqual(['Dólares MEP', 'Dólares CCL', 'Pesos']);
+    fill(0, 'cedear', '100', '2,80');
+    expect(gain()).toEqual(['Ganancia', '+USD 14,00 (+5,00\u00a0%)']);
+    currency('usd_ccl');
+    expect(gain()).toEqual(['Ganancia', 'USD 0,00 (0,00\u00a0%)']);
+    expect(byId('gain-note').textContent).toContain('CEDEAR a USD 2,80 CCL'); expect(byId('gain-note').textContent).not.toContain('MEP');
+    expect(saved()![0].ccl).toBe(true); expect(loadHoldings('ar')[0].ccl).toBe(true);
+    expect(holdingsCsv(loadHoldings('ar'), 'ar', fixture().ar!)).toContain('"CEDEAR (CCL)"');
+    await boot();
+    expect(field<HTMLSelectElement>(0, 'currency').value).toBe('usd_ccl');
+    // The other types have a single dollar.
+    select(0, 'ibit');
+    expect(options()).toEqual(['Dólares', 'Pesos']); expect(saved()![0]).not.toHaveProperty('ccl');
+  });
+
+  it('warns about the CCL price only while a purchase needs it', async () => {
+    vi.setSystemTime('2026-10-08T17:05:00Z');
+    requestRates.mockImplementation(async (market: Market) => market === 'ar' ? { ...priced().ar, cedearUsdCcl: null } : priced().global);
+    await boot();
+    fill(0, 'cedear', '100', '2,80');
+    expect(byId('data-warning').hidden).toBe(true); expect(byId('gain').hidden).toBe(false);
+    const currency = field<HTMLSelectElement>(0, 'currency');
+    currency.value = 'usd_ccl'; currency.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(byId('data-warning').textContent).toContain('No hay cotización del CEDEAR en USD CCL'); expect(byId('gain').hidden).toBe(true);
+    click('holdings-clear');
+    expect(byId('data-warning').hidden).toBe(true);
   });
 
   it('can gain with a CEDEAR although Bitcoin is below the average price', async () => {
@@ -364,6 +397,12 @@ describe('saved purchases', () => {
     expect(loadHoldings('ar')).toEqual([{ ...old, paid: '' }, { ...old, paid: '' }]);
   });
 
+  it('ignores a CCL mark where it does not apply', () => {
+    const row = { type: 'cedear', name: '', quantity: '10', price: '1', paid: '' };
+    localStorage.setItem(holdingsKey('ar'), JSON.stringify([{ ...row, ccl: true }, { ...row, ccl: 'x' }, { ...row, type: 'btc', ccl: true }, { ...row, ccl: true, pesos: { dollar: '1600', bitcoin: '' } }]));
+    expect(loadHoldings('ar').map(({ ccl }) => ccl)).toEqual([true, undefined, undefined, undefined]);
+  });
+
   it('converts a purchase in pesos with either rate and keeps results in dollars', async () => {
     await boot();
     const currency = (row: number, value: string) => { const input = field<HTMLSelectElement>(row, 'currency'); input.value = value; input.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -443,7 +482,7 @@ describe('saved purchases', () => {
     await boot();
     fill(0, 'cedear', '100', '5,04'); click('holding-add'); fill(1, 'btc', '0.01', '60000');
     const price = (usd: string) => ({ usd: new Decimal(usd), at: '2026-10-08T17:00:00Z' });
-    const prices = { bitcoin: price('60000'), cedear: price('2.94') };
+    const prices = { bitcoin: price('60000'), cedear: price('2.94'), cedearCcl: null };
     const lines = (list: Holding[], rates: Parameters<typeof holdingsCsv>[2] = fixture().ar!) => holdingsCsv(list, 'ar', rates, prices).trimEnd().split('\r\n').map(line => line.replaceAll('"', '').split(';'));
     expect(lines(saved()!)).toEqual([
       ['Nombre', 'Tipo', 'Cantidad', 'Precio promedio USD', 'Total pagado USD', 'Bitcoin (BTC)', 'Precio por BTC USD', 'Valor hoy USD', 'Ganancia USD', 'Ganancia %'],

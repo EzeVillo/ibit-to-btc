@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fixture } from '../shared/test-fixtures';
+import { fixture, fundFacts } from '../shared/test-fixtures';
 import { GLOBAL_SOURCES, SOURCES } from '../src/rates';
 import { manualCedearRatio } from './cedear-ratio';
 import { refreshRates } from './refresh-rates';
@@ -7,13 +7,12 @@ import { BYMA_SESSION_URL } from './byma-session';
 import { BITCOIN_PRICE_URL } from './sources';
 import { cloudflareSnapshotStore } from './snapshot-store';
 
-const csv = 'Fund Holdings as of,"Oct 08, 2026"\nShares Outstanding,"100000"\nTicker,Name,Quantity\nBTC,BITCOIN,56';
 afterEach(() => { vi.unstubAllGlobals(); });
 
 function providers(fail?: string) {
   const fetch = vi.fn(async (url: string) => {
     if (url === fail || fail === 'all') return new Response('failure', { status: 429 });
-    if (url === SOURCES.holdings) return new Response(csv);
+    if (url === SOURCES.holdings) return Response.json(fundFacts());
     if (url === SOURCES.quotes) return Response.json(['IBIT', 'IBITD', 'IBITC'].map(symbol => ({ symbol, c: 50 })));
     if (url === BITCOIN_PRICE_URL) return Response.json({ data: { 1: { symbol: 'BTC', quotes: { USD: { price: 100000 } }, last_updated: Math.floor(Date.now() / 1000) } } });
     if (url === BYMA_SESSION_URL) return Response.json({ isWorkingDay: true, marketOpeningTime: '10:30:00', marketClosingTime: '17:00:00' });

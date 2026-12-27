@@ -57,7 +57,7 @@ export function startPricedPage(market: Market, analytics: ReturnType<typeof cre
         const [cedears, shares] = rates.cedearRatio.split(':');
         document.querySelector('#cedear-method')!.textContent = t('cedearMethodLoaded', { cedears, shares });
       }
-      document.querySelector('#btc-method')!.textContent = t('btcMethodLoaded', { btc: formatAmount(new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding), 'btc', market).text, date });
+      document.querySelector('#btc-method')!.textContent = t('btcMethodLoaded', { btc: formatAmount(new Decimal(rates.btcPerShare), 'btc', market).text, date });
       renderWarnings(warningEl, reportWarnings(rates, market));
     },
     onGlobalRates(loaded) {

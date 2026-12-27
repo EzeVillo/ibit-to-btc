@@ -124,7 +124,7 @@ function needsReport(type: HoldingType): boolean {
 function btcPerPricedUnit(type: HoldingType, rates: AnyRates | null): Decimal | null {
   if (!needsReport(type)) return new Decimal(1);
   if (!rates) return null;
-  const btcPerShare = new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding);
+  const btcPerShare = new Decimal(rates.btcPerShare);
   if (type === 'ibit') return btcPerShare;
   return isGlobalRates(rates) ? null : btcPerShare.div(rates.cedearsPerShare);
 }

@@ -26,7 +26,7 @@ export interface TargetRatios {
 }
 
 export function targetRatios(rates: AnyRates, { bitcoin, cedear }: MarketPrices): TargetRatios {
-  const ibit = new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding);
+  const ibit = new Decimal(rates.btcPerShare);
   if (isGlobalRates(rates)) return { unit: ibit, ibit, today: bitcoin?.usd.mul(ibit) ?? null, represented: null };
   // The CEDEAR in MEP dollars does not match the Bitcoin it represents; today's difference is assumed to stay.
   return { unit: bitcoin && cedear ? cedear.usd.div(bitcoin.usd) : null, ibit, today: cedear?.usd ?? null, represented: bitcoin?.usd.mul(ibit).div(rates.cedearsPerShare) ?? null };

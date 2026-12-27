@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { SNAPSHOT_KEY, validateSnapshot } from '../shared/snapshot.ts';
-import { fixture } from '../shared/test-fixtures.ts';
+import { fixture, fundFacts } from '../shared/test-fixtures.ts';
 import { SOURCES } from '../src/rates.ts';
 import { manualCedearRatio } from '../server/cedear-ratio.ts';
 import { BYMA_SESSION_URL } from '../server/byma-session.ts';
@@ -19,7 +19,7 @@ const runtime = new Miniflare(convertV4MiniflareOptions({
     calls.push(request.url);
     if (request.url === SOURCES.holdings) return redirectHoldings
       ? new Response(null, { status: 302, headers: { Location: 'https://untrusted.test/holdings' } })
-      : new Response('Fund Holdings as of,"Oct 08, 2026"\nShares Outstanding,"100000"\nTicker,Name,Quantity\nBTC,BITCOIN,56\n\n"Legal notice, with ""quotes""\non multiple lines."');
+      : Response.json(fundFacts());
     if (request.url === SOURCES.quotes) return Response.json(['IBIT', 'IBITD', 'IBITC'].map(symbol => ({ symbol, c: 50 })));
     if (request.url === BITCOIN_PRICE_URL) return Response.json({ data: { 1: { symbol: 'BTC', quotes: { USD: { price: 100000 } }, last_updated: Math.floor(Date.now() / 1000) } } });
     if (request.url === BYMA_SESSION_URL) return Response.json({ isWorkingDay: true, marketOpeningTime: '10:30:00', marketClosingTime: '17:00:00' });
@@ -50,5 +50,5 @@ try {
   assert.deepEqual(retained.ar.refreshFailures, ['holdings']);
   assert.deepEqual(retained.global.refreshFailures, ['holdings']);
   assert.notEqual(retained.ar.cedearArs.fetchedAt, stored.ar.cedearArs.fetchedAt);
-  console.log('Scheduled Worker runtime verified: multiline CSV, private event, three providers, BYMA session, manual ratio, KV writes, redirect rejection and independent source retention.');
+  console.log('Scheduled Worker runtime verified: private event, three providers, BYMA session, manual ratio, KV writes, redirect rejection and independent source retention.');
 } finally { await runtime.dispose(); }

@@ -7,7 +7,7 @@ import type { Rates } from './rates';
 
 const rates: Rates = {
   asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z',
-  holdingsBtc: '56', sharesOutstanding: '100000', cedearsPerShare: '10', cedearRatio: '10:1',
+  btcPerShare: '0.00056', cedearsPerShare: '10', cedearRatio: '10:1',
   cedearUsd: { price: '5', fetchedAt: '2026-10-06T17:00:00Z' },
   cedearUsdCcl: { price: '4', fetchedAt: '2026-10-06T17:00:00Z' },
   cedearArs: { price: '7500', fetchedAt: '2026-10-06T17:00:00Z' }, sources: SOURCES,
@@ -127,7 +127,7 @@ describe('satoshis', () => {
     expect(formatAmount(new Decimal('0'), 'sats')).toEqual({ text: '0', approximate: false });
   });
   it('conserva satoshis fraccionarios en la equivalencia y redondea al usarlos como entrada', () => {
-    const preciseRates = { ...rates, holdingsBtc: '56.005' };
+    const preciseRates = { ...rates, btcPerShare: '0.00056005' };
     const theoretical = convert(new Decimal('1'), 'cedear', preciseRates);
     expect(theoretical.sats!.toFixed()).toBe('5600.5');
     const text = inputAmount(theoretical.sats!, 'sats');
@@ -296,7 +296,7 @@ describe('entrada y presentación', () => {
 describe('validación de datos externos', () => {
   it('acepta fuentes conocidas y rechaza datos incompletos o inconsistentes', () => {
     expect(validateRates(rates)).toBe(rates);
-    expect(() => validateRates({ ...rates, holdingsBtc: '0' })).toThrow();
+    expect(() => validateRates({ ...rates, btcPerShare: '0' })).toThrow();
     expect(() => validateRates({ ...rates, cedearsPerShare: '5' })).toThrow();
     expect(() => validateRates({ ...rates, sources: { ...SOURCES, quotes: 'https://example.com' } })).toThrow();
     expect(() => validateRates({ ...rates, cedearUsd: { price: '-1', fetchedAt: rates.fetchedAt } })).toThrow();

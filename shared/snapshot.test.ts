@@ -30,8 +30,15 @@ describe('stored rates snapshots', () => {
     for (const invalid of [{ quotedAt: 'invalid' }, { quotedAt: '2026-10-08T17:00:01Z' }, { operations: -1 }, { idleChecks: 0.5 }]) expect(() => quote(invalid)).toThrow();
     expect(() => validateSnapshot({ ...old, global: { ...old.global, refreshFailures: ['cedearRatio'] } })).toThrow();
   });
+  it('reads a snapshot stored with the previous iShares report until the next refresh', () => {
+    const current = fixture();
+    const holdings = 'https://www.ishares.com/us/products/333011/ishares-bitcoin-trust-etf/latest-holdings.csv';
+    const store = <T extends { btcPerShare: string; sources: object }>({ btcPerShare: _btcPerShare, ...data }: T, holdingsBtc = '56') => ({ ...data, holdingsBtc, sharesOutstanding: '100000', sources: { ...data.sources, holdings } });
+    expect(validateSnapshot({ version: 1, ar: store(current.ar!), global: store(current.global!) })).toEqual(current);
+    expect(() => validateSnapshot({ version: 1, ar: store(current.ar!, '0'), global: null })).toThrow();
+  });
   it.each([null, {}, { version: 2, ar: null, global: null }, { version: 1, global: null },
-    { ...fixture(), ar: { ...fixture().ar, holdingsBtc: '0' } }])('rejects corrupted snapshots %j', value => {
+    { ...fixture(), ar: { ...fixture().ar, btcPerShare: '0' } }])('rejects corrupted snapshots %j', value => {
     expect(() => validateSnapshot(value)).toThrow();
   });
 });

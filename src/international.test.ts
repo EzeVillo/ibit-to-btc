@@ -11,7 +11,7 @@ import { averageMethodologyMarkup, methodologyMarkup } from './view';
 import { pageFromPath, pagePath, PAGES } from './page';
 
 const rates: GlobalRates = {
-  market: 'global', asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z', holdingsBtc: '56', sharesOutstanding: '100000',
+  market: 'global', asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z', btcPerShare: '0.00056',
   ibitUsd: { price: '50', quotedAt: '2026-10-06T16:59:00Z', fetchedAt: '2026-10-06T17:00:00Z' },
   quoteStatus: 'available', sources: GLOBAL_SOURCES,
 };
@@ -110,7 +110,7 @@ describe('global average purchase cost and copy', () => {
     const purchase = [{ type: 'ibit' as const, name: '', quantity: '', price: '43.68', paid: '' }];
     expect(calculateAverageCost(purchase, rates, 'global').costPerBtc!.eq(78000)).toBe(true);
     expect(calculateAverageCost(purchase, { ...rates, ibitUsd: null, quoteStatus: 'unavailable' }, 'global').costPerBtc!.eq(78000)).toBe(true);
-    expect(calculateAverageCost(purchase, { ...rates, holdingsBtc: '28' }, 'global').costPerBtc!.eq(156000)).toBe(true);
+    expect(calculateAverageCost(purchase, { ...rates, btcPerShare: '0.00028' }, 'global').costPerBtc!.eq(156000)).toBe(true);
   });
   it('rejects zero and excess average-price precision', () => {
     expect(() => parseAverageCost('0', 'global')).toThrow('greater than zero');
@@ -132,7 +132,7 @@ describe('global response validation', () => {
     expect(validateGlobalRates(stored)).toBe(stored);
   });
   it.each([
-    { market: 'ar' }, { asOf: '2026-02-31' }, { sharesOutstanding: '0' }, { holdingsBtc: 'NaN' },
+    { market: 'ar' }, { asOf: '2026-02-31' }, { btcPerShare: '1' }, { btcPerShare: 'NaN' },
     { sources: { ...GLOBAL_SOURCES, quotes: 'https://untrusted.test/' } }, { ibitUsd: null }, { quoteStatus: 'not_configured' },
     { ibitUsd: { ...rates.ibitUsd!, price: '0' } }, { ibitUsd: { ...rates.ibitUsd!, quotedAt: '2026-10-07T17:00:00Z' } },
   ])('rejects invalid data %j', override => { expect(() => validateGlobalRates({ ...rates, ...override })).toThrow(); });

@@ -166,7 +166,7 @@ describe('average-cost page', () => {
     fill(0, 'cedear', '100', '4,48');
     const price = field(0, 'price');
     price.focus(); price.setSelectionRange(1, 2);
-    requestRates.mockResolvedValue({ ...fixture().ar, holdingsBtc: '28' });
+    requestRates.mockResolvedValue({ ...fixture().ar, btcPerShare: '0.00028' });
     click('refresh'); await vi.advanceTimersByTimeAsync(0);
     expect(cost()).toBe('160.000,00');
     expect(document.activeElement).toBe(price);

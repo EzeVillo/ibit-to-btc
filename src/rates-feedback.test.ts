@@ -4,7 +4,7 @@ import { RatesLoadError } from './rates-client';
 import { GLOBAL_SOURCES, SOURCES } from './rates';
 import type { GlobalRates, Rates } from './rates';
 
-const ar: Rates = { asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z', holdingsBtc: '56', sharesOutstanding: '100000',
+const ar: Rates = { asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z', btcPerShare: '0.00056',
   cedearsPerShare: '10', cedearRatio: '10:1', cedearArs: null, cedearUsd: null, cedearUsdCcl: null, sources: SOURCES };
 const global: GlobalRates = { ...ar, market: 'global', ibitUsd: null, quoteStatus: 'unavailable', sources: GLOBAL_SOURCES };
 afterEach(() => vi.useRealTimers());

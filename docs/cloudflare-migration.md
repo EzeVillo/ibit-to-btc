@@ -77,8 +77,9 @@ administración. `fetch` usa redirects manuales y rechaza 3xx sin seguirlos; un
 ciclo fallido mantiene el snapshot y las actualizaciones parciales conservan las
 fechas originales de cada fuente que no pudo actualizarse.
 
-Desde el 2026-11-23, el lector CSV admite campos entre comillas con saltos de
-línea, incluidas las notas legales de iShares. Cada mercado conserva
+Los BTC por cuota salen de la API de la página del fondo (ver el README). Los
+snapshots guardados con el CSV anterior de iShares se convierten al leerlos,
+hasta la primera actualización. Cada mercado conserva
 `holdingsFetchedAt`. Las
 cotizaciones mantienen su propio `fetchedAt` y el valor estimado de IBIT
 además `quotedAt`, la hora del precio de Bitcoin.

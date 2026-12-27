@@ -13,8 +13,8 @@ export interface MarketPrices { bitcoin: MarketPrice | null; cedear: MarketPrice
 export const NO_PRICES: MarketPrices = { bitcoin: null, cedear: null };
 
 /** The international data stores the value of an IBIT share, estimated from this same Bitcoin price. */
-function bitcoinPrice({ ibitUsd, holdingsBtc, sharesOutstanding }: GlobalRates): MarketPrice | null {
-  return ibitUsd && { usd: new Decimal(ibitUsd.price).mul(sharesOutstanding).div(holdingsBtc), at: ibitUsd.quotedAt };
+function bitcoinPrice({ ibitUsd, btcPerShare }: GlobalRates): MarketPrice | null {
+  return ibitUsd && { usd: new Decimal(ibitUsd.price).div(btcPerShare), at: ibitUsd.quotedAt };
 }
 
 export function marketPrices(rates: AnyRates | null, globalRates: GlobalRates | null): MarketPrices {

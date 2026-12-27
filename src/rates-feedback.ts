@@ -56,7 +56,7 @@ export function reportWarnings(rates: AnyRates | null, market: Market, error: Ra
   const holdingsFetchedAt = rates.holdingsFetchedAt ?? rates.fetchedAt;
   if (rates.refreshFailures?.includes('holdings') || outdated(holdingsFetchedAt)) {
     warnings.push(t('holdingsRefreshFailed', { checkedAt: checkedAt(holdingsFetchedAt), reportDate,
-      btc: formatAmount(new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding), 'btc', market).text }));
+      btc: formatAmount(new Decimal(rates.btcPerShare), 'btc', market).text }));
     if (!isGlobalRates(rates)) warnings[warnings.length - 1] += ` ${t('holdingsCedearEffect')}`;
   }
   if (isStale(rates.asOf)) warnings.push(t('oldReport', { reportDate }));

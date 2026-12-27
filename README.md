@@ -39,7 +39,7 @@ file or rules to preserve previous URLs are generated.
 
 ## International quote and production setup
 
-The USD value of IBIT is an estimate: BTC per share × Bitcoin price. BTC per share comes from the iShares report, and the Bitcoin price from the public [alternative.me](https://alternative.me/crypto/api/) API: `GET https://api.alternative.me/v2/ticker/bitcoin/`. It needs no key and its terms allow any use. Bitcoin always trades, so the value also changes while the stock market is closed. It isn't IBIT's market price: over a month of data the typical difference was 0.2%. The price date (`last_updated`) and the fetch time are kept separately. The interface links to the source and shows the date in UTC and the 15-minute refresh; it doesn't promise real time.
+The USD value of IBIT is an estimate: BTC per share × Bitcoin price. BTC per share comes from the creation basket reported by iShares, and the Bitcoin price from the public [alternative.me](https://alternative.me/crypto/api/) API: `GET https://api.alternative.me/v2/ticker/bitcoin/`. It needs no key and its terms allow any use. Bitcoin always trades, so the value also changes while the stock market is closed. It isn't IBIT's market price: over a month of data the typical difference was 0.2%. The price date (`last_updated`) and the fetch time are kept separately. The interface links to the source and shows the date in UTC and the 15-minute refresh; it doesn't promise real time.
 
 1. For development, copy `.env.example` to `.env` and run `npm run refresh:local` once. The development server only reads `work/rates-snapshot.json`; opening the page or retrying never queries the sources.
 2. Use `SITE_URL=https://ibit.ezevillo.com`; `npm run build:cloudflare` configures the domain and the gateway for production. Pages are always served from `/` and `/ar/`.
@@ -61,7 +61,7 @@ quotes or amounts that could go stale.
 The gateway accepts `GET /api/rates?market=global` and `?market=ar`. Omitting `market` is the same as `ar`; other parameters, duplicate markets and write methods are rejected. Responses are cached per market, but a single private Durable Object coordinates reading the snapshot for both markets: 100 simultaneous uncached requests share a single KV read. The international quote doesn't depend on Data912 succeeding. If there has never been a valid USD quote, that conversion is disabled; if there was one and its update fails, it's kept with its original timestamp and a staleness warning. Prices are never made up and their dates are not updated when they're reused.
 
 ```text
-BTC_per_IBIT = fund_BTC / shares_outstanding
+BTC_per_IBIT = basket_BTC / 40000
 From USD:
 IBIT = USD / IBIT_price_USD
 BTC = IBIT × BTC_per_IBIT
@@ -113,7 +113,7 @@ npm run preview
 ## References and formulas
 
 - CEDEAR/IBIT ratio: Banco Comafi's program, kept by hand in `server/cedear-ratio.ts`, because Comafi's site answers automated requests with a CAPTCHA. On weekdays, a workflow compares it with the ratio implied by closing prices. See [how to update it](docs/gateway-deployment.md#ratio-del-cedear) (in Spanish).
-- BTC per share: fund BTC / shares outstanding. Both come from the same dated iShares CSV; days are never mixed.
+- BTC per share: the BTC in a creation basket ("Basket Bitcoin Amount") / 40,000 shares. It comes from the API behind the fund page, which gives it without rounding and with its date; it has no public documentation. The fund's BTC isn't divided by its shares outstanding because iShares publishes those shares "as of the prior day": on 2026-12-24 that calculation was 0.41% too high. If a basket stops having 40,000 shares, for example after a split, the data is rejected and the previous one is kept.
 - Satoshis: 1 BTC = 100000000 sats. Calculated directly from BTC, without fetching another quote.
 - ARS: latest reference price of the **IBIT** ticker (the CEDEAR in pesos).
 - USD MEP: latest reference price of **IBITD** (the CEDEAR settled in local dollars). Internally it maps to `asset: usd` and `cedearUsd`.
@@ -150,7 +150,7 @@ The CEDEAR price of each ticker is used, without fetching a generic exchange rat
 
 - Frontend: Vite + TypeScript, semantic HTML and CSS. Fonts are hosted with the app.
 - Calculations: Decimal.js with 50 digits of precision. In Argentina, rounding currencies to whole CEDEARs affects every result; the international version doesn't round shares. Any remaining visual rounding only affects presentation.
-- Private refresh set up for Cloudflare: `refresh/worker.ts`; only one active scheduler, every 15 minutes, with no public URL. It queries alternative.me, iShares, Data912 and BYMA's trading hours once each, with no automatic retries. The iShares CSV is shared between markets.
+- Private refresh set up for Cloudflare: `refresh/worker.ts`; only one active scheduler, every 15 minutes, with no public URL. It queries alternative.me, iShares, Data912 and BYMA's trading hours once each, with no automatic retries. The iShares data is shared between markets.
 - Data: one validated snapshot for both markets in Cloudflare KV, keeping the last valid values and their dates.
 - Public API: a Cloudflare Worker, 30-second response cache, normalized parameters and a limit of 60 requests per minute per IP and Cloudflare location. CORS restricts browsers to the configured origin, but doesn't authenticate bots or clients without `Origin`.
 - Coordination: a SQLite-backed Durable Object, compatible with Workers Free, merges simultaneous KV reads across all instances and regions. Its cache persists across restarts; when KV fails it waits a minute before trying another read and keeps the previous valid snapshot.

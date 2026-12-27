@@ -24,8 +24,7 @@ export interface CedearQuote {
 export interface Rates extends SourceFreshness {
   asOf: string;
   fetchedAt: string;
-  holdingsBtc: string;
-  sharesOutstanding: string;
+  btcPerShare: string;
   cedearsPerShare: string;
   cedearRatio: string;
   cedearUsd: CedearQuote | null;
@@ -42,8 +41,7 @@ export interface GlobalRates extends SourceFreshness {
   market: 'global';
   asOf: string;
   fetchedAt: string;
-  holdingsBtc: string;
-  sharesOutstanding: string;
+  btcPerShare: string;
   /** Estimated from the BTC per share and the Bitcoin price; quotedAt is the time of the Bitcoin price. */
   ibitUsd: { price: string; fetchedAt: string; quotedAt: string } | null;
   quoteStatus: 'available' | 'unavailable';
@@ -58,7 +56,8 @@ export function isGlobalRates(rates: AnyRates): rates is GlobalRates {
 
 export const SOURCES = {
   fund: 'https://www.ishares.com/us/products/333011/ishares-bitcoin-trust-etf',
-  holdings: 'https://www.ishares.com/us/products/333011/ishares-bitcoin-trust-etf/latest-holdings.csv',
+  /** The API behind the fund page. It gives the BTC of a creation basket without rounding. */
+  holdings: 'https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v2/get-product-data?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=333011&component=keyFundFacts',
   cedear: 'https://www.comafi.com.ar/custodiaglobal/Programas-CEDEARs-2483.note.aspx',
   quotes: 'https://data912.com/live/arg_cedears',
 } as const;
@@ -72,22 +71,28 @@ export const GLOBAL_SOURCES = {
 /** Only accepted so snapshots stored before the change of source remain readable until the next refresh. */
 const PREVIOUS_GLOBAL_QUOTES = 'https://finnhub.io/docs/api/quote';
 
+/** The same, for the report that gave the fund's BTC and its shares outstanding, which iShares publishes a day late. */
+const PREVIOUS_HOLDINGS = 'https://www.ishares.com/us/products/333011/ishares-bitcoin-trust-etf/latest-holdings.csv';
+
+function isPositiveDecimal(value: unknown): value is string {
+  return typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value) && new Decimal(value).gt(0);
+}
+
+function upgradeHoldings(value: object): object {
+  const { holdingsBtc, sharesOutstanding, ...data } = value as { holdingsBtc?: unknown; sharesOutstanding?: unknown; sources?: { holdings?: unknown } };
+  if (data.sources?.holdings !== PREVIOUS_HOLDINGS || !isPositiveDecimal(holdingsBtc) || !isPositiveDecimal(sharesOutstanding)) return value;
+  return { ...data, btcPerShare: new Decimal(holdingsBtc).div(sharesOutstanding).toDecimalPlaces(18).toFixed(), sources: { ...data.sources, holdings: SOURCES.holdings } };
+}
+
 export function validateGlobalRates(value: unknown): GlobalRates {
   if (!value || typeof value !== 'object') throw new Error('Invalid fund data.');
-  const data = value as Partial<GlobalRates>;
+  const data = upgradeHoldings(value) as Partial<GlobalRates>;
   validateFreshness(data, ['holdings', 'ibitUsd']);
   if (data.market !== 'global' || typeof data.asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.asOf)
     || !Number.isFinite(Date.parse(`${data.asOf}T00:00:00Z`))
     || new Date(`${data.asOf}T00:00:00Z`).toISOString().slice(0, 10) !== data.asOf
     || !validTimestamp(data.fetchedAt)) throw new Error('Invalid fund date.');
-  for (const key of ['holdingsBtc', 'sharesOutstanding'] as const) {
-    if (typeof data[key] !== 'string' || !/^\d+(?:\.\d+)?$/.test(data[key]!)
-      || !new Decimal(data[key]!).gt(0) || new Decimal(data[key]!).gt('1000000000000000')) {
-      throw new Error('Invalid fund equivalent.');
-    }
-  }
-  const perShare = new Decimal(data.holdingsBtc!).div(data.sharesOutstanding!);
-  if (!perShare.gt(0) || perShare.gte(1)) throw new Error('Invalid IBIT equivalent.');
+  if (!isPositiveDecimal(data.btcPerShare) || new Decimal(data.btcPerShare).gte(1)) throw new Error('Invalid IBIT equivalent.');
   if (!data.sources || data.sources.fund !== GLOBAL_SOURCES.fund || data.sources.holdings !== GLOBAL_SOURCES.holdings
     || ![GLOBAL_SOURCES.quotes, PREVIOUS_GLOBAL_QUOTES].includes(data.sources.quotes)) {
     throw new Error('Unverified data source.');
@@ -117,7 +122,7 @@ function validateFreshness(data: SourceFreshness, allowed: RefreshFailure[]): vo
 export function validateRates(value: unknown): Rates {
   if (!value || typeof value !== 'object') throw new Error('Datos de equivalencia inválidos.');
   if ('market' in value && value.market !== 'ar') throw new Error('Datos de mercado argentino inválidos.');
-  const data = value as Partial<Rates>;
+  const data = upgradeHoldings(value) as Partial<Rates>;
   validateFreshness(data, ['holdings', 'cedearRatio', 'cedearArs', 'cedearUsd', 'cedearUsdCcl']);
   if (typeof data.asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.asOf)
     || !Number.isFinite(Date.parse(`${data.asOf}T00:00:00Z`))
@@ -127,25 +132,18 @@ export function validateRates(value: unknown): Rates {
   if (new Date(`${data.asOf}T00:00:00Z`).toISOString().slice(0, 10) !== data.asOf) {
     throw new Error('La fecha del informe no es válida.');
   }
-  for (const key of ['holdingsBtc', 'sharesOutstanding', 'cedearsPerShare'] as const) {
-    if (typeof data[key] !== 'string' || !/^\d+(?:\.\d+)?$/.test(data[key]!)) {
-      throw new Error('La fuente no incluyó una equivalencia válida.');
-    }
-    const number = new Decimal(data[key]!);
-    if (!number.isFinite() || !number.gt(0) || number.gt('1000000000000000')) {
-      throw new Error('La fuente no incluyó una equivalencia válida.');
-    }
+  if (!isPositiveDecimal(data.cedearsPerShare) || new Decimal(data.cedearsPerShare).gt('1000000000000000')) {
+    throw new Error('La fuente no incluyó una equivalencia válida.');
   }
+  if (!isPositiveDecimal(data.btcPerShare) || new Decimal(data.btcPerShare).gte(1)) throw new Error('La equivalencia de IBIT no es válida.');
   if (typeof data.cedearRatio !== 'string' || !/^\d+:\d+$/.test(data.cedearRatio)
     || !data.sources || data.sources.fund !== SOURCES.fund || data.sources.quotes !== SOURCES.quotes
     || data.sources.holdings !== SOURCES.holdings || data.sources.cedear !== SOURCES.cedear) {
     throw new Error('No se pudo verificar la fuente de las equivalencias.');
   }
   if (data.sessionCheckedAt !== undefined && !validTimestamp(data.sessionCheckedAt)) throw new Error('La fecha de consulta a BYMA no es válida.');
-  const btcPerShare = new Decimal(data.holdingsBtc!).div(data.sharesOutstanding!);
-  if (!btcPerShare.gt(0) || btcPerShare.gte(1)) throw new Error('La equivalencia de IBIT no es válida.');
   const [cedearUnits, shareUnits] = data.cedearRatio.split(':');
-  if (!new Decimal(shareUnits).gt(0) || !new Decimal(cedearUnits).div(shareUnits).eq(data.cedearsPerShare!)) {
+  if (!new Decimal(shareUnits).gt(0) || !new Decimal(cedearUnits).div(shareUnits).eq(data.cedearsPerShare)) {
     throw new Error('El ratio de CEDEAR no coincide con su equivalencia.');
   }
   for (const key of ['cedearUsd', 'cedearUsdCcl', 'cedearArs'] as const) {

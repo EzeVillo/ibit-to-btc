@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { requestRates } from './rates-client';
 import { GLOBAL_SOURCES, SOURCES } from './rates';
 
-const fund = { asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z', holdingsBtc: '56', sharesOutstanding: '100000' };
+const fund = { asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z', btcPerShare: '0.00056' };
 const ar = { ...fund, cedearsPerShare: '10', cedearRatio: '10:1', cedearArs: null, cedearUsd: null, cedearUsdCcl: null, sources: SOURCES };
 const global = { ...fund, market: 'global', ibitUsd: null, quoteStatus: 'unavailable', sources: GLOBAL_SOURCES };
 
@@ -51,7 +51,7 @@ describe('loading rates in the browser', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ error: '<script>secret</script>' }, { status: 500 })));
     await expect(requestRates('ar')).rejects.toMatchObject({ kind: 'backend', message: 'backend' });
   });
-  it.each(['not JSON', JSON.stringify({ ...ar, holdingsBtc: '0' }), JSON.stringify({ ...ar, sources: {} })])('rejects malformed or invalid successful responses', async body => {
+  it.each(['not JSON', JSON.stringify({ ...ar, btcPerShare: '0' }), JSON.stringify({ ...ar, sources: {} })])('rejects malformed or invalid successful responses', async body => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body)));
     await expect(requestRates('ar')).rejects.toMatchObject({ kind: 'invalid' });
   });

@@ -1,28 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { manualCedearRatio } from './cedear-ratio';
-import { csvRow, parseHoldings, parseQuotes } from './sources';
-
-const csv = `iShares Bitcoin Trust ETF
-Fund Holdings as of,"Oct 05, 2026"
-Shares Outstanding,"1,422,160,000.00"
-
-Ticker,Name,Sector,Asset Class,Market Value,Weight (%),Notional Value,Quantity,Market Currency,Accrual Date
-"BTC","BITCOIN","-","Alternative","68,712,220,343.18","100.00","68,712,220,343.18","806,037.57110","BTC","-"`;
+import { parseHoldings, parseQuotes } from './sources';
+import { fundFacts } from '../shared/test-fixtures';
 
 describe('fuentes oficiales', () => {
-  it('obtiene BTC y cuotas del mismo informe fechado, sin confundir valor de mercado con cantidad', () => {
-    expect(parseHoldings(csv)).toEqual({ asOf: '2026-10-05', holdingsBtc: '806037.57110', sharesOutstanding: '1422160000.00' });
+  it('obtiene los BTC por cuota de la canasta oficial, con su fecha', () => {
+    // iShares, 2026-12-24.
+    const facts = fundFacts({ btc: 22.62797244998686, asOfDate: 20261224 });
+    expect(parseHoldings(facts)).toEqual({ asOf: '2026-12-24', btcPerShare: '0.000565699311249672' });
   });
-  it('maneja CSV con comillas y falla si faltan campos esenciales', () => {
-    expect(csvRow('"a,b","a""b",c')).toEqual(['a,b', 'a"b', 'c']);
-    expect(() => parseHoldings(csv.replace('Shares Outstanding', 'Different field'))).toThrow();
-    expect(() => parseHoldings(csv.replace('Oct 05, 2026', 'Feb 31, 2026'))).toThrow();
-    expect(() => parseHoldings('<html>Error</html>')).toThrow();
+  it.each([null, [], {}, { error: 'BAD_REQUEST' }, fundFacts({ btc: 0 }), fundFacts({ btc: 40_000 }), fundFacts({ asOfDate: 20260231 }), fundFacts({ asOfDate: 0 })])('rechaza una ficha incompleta o inválida: %j', value => {
+    expect(() => parseHoldings(value)).toThrow();
   });
-  it.each(['\n', '\r\n'])('lee notas legales con saltos de línea %j y comillas escapadas', newline => {
-    const report = csv.replace(/\r?\n/g, newline);
-    expect(parseHoldings(`${report}${newline}${newline}"Legal notice, with ""quotes""${newline}on multiple lines."${newline}`)).toEqual(parseHoldings(csv));
-    expect(() => parseHoldings(`${report}${newline}"Unclosed${newline}notice`)).toThrow('incompleto');
+  it('rechaza una canasta de otro tamaño, que daría otra equivalencia', () => {
+    expect(() => parseHoldings(fundFacts({ sharesPerBasket: 80_000 }))).toThrow('cuotas por canasta');
   });
   it('convierte el ratio cargado a mano, y el valor vigente es válido', () => {
     expect(manualCedearRatio('20:1')).toEqual({ cedearRatio: '20:1', cedearsPerShare: '20' });

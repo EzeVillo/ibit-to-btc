@@ -120,7 +120,7 @@ describe('datos incompletos', () => {
   it('recalcula con un informe nuevo sin cambiar lo pagado', () => {
     const holdings = [holding('ibit', '10', '43,68')];
     const before = calculateAverageCost(holdings, rates, 'ar');
-    const after = calculateAverageCost(holdings, { ...rates, holdingsBtc: '28' }, 'ar');
+    const after = calculateAverageCost(holdings, { ...rates, btcPerShare: '0.00028' }, 'ar');
     expect(after.paid!.eq(before.paid!)).toBe(true);
     expect(after.costPerBtc!.eq(156000)).toBe(true);
   });

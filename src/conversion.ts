@@ -125,7 +125,7 @@ function usdPrice(rates: GlobalRates): string {
 export function convert(amount: Decimal, source: Asset, rates: AnyRates): Amounts {
   if (isGlobalRates(rates)) {
     validateAmount(amount, source, 'global');
-    const btcPerShare = new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding);
+    const btcPerShare = new Decimal(rates.btcPerShare);
     const ibit = source === 'usd' ? amount.div(usdPrice(rates))
       : source === 'btc' ? amount.div(btcPerShare)
       : source === 'sats' ? amount.div(SATOSHIS_PER_BTC).div(btcPerShare) : amount;
@@ -135,7 +135,7 @@ export function convert(amount: Decimal, source: Asset, rates: AnyRates): Amount
       usd: rates.ibitUsd ? ibit.mul(rates.ibitUsd.price) : null };
   }
   validateAmount(amount, source);
-  const btcPerShare = new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding);
+  const btcPerShare = new Decimal(rates.btcPerShare);
   const cedearsPerShare = new Decimal(rates.cedearsPerShare);
   const monetary = isCurrencyAsset(source) ? getMonetaryRounding(amount, source, rates) : null;
   const ibit = source === 'cedear' ? amount.div(cedearsPerShare)

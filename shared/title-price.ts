@@ -13,9 +13,9 @@ const RECOVERED_PRICE_RATIO = 0.9;
  * First price the title should name. Between both ratios it keeps the published one, so Bitcoin moving
  * around a price cannot publish the site again and again.
  */
-export function nextTitlePrice({ ibitUsd, holdingsBtc, sharesOutstanding }: GlobalRates, published: number): number {
+export function nextTitlePrice({ ibitUsd, btcPerShare }: GlobalRates, published: number): number {
   if (!ibitUsd) return published;
-  const bitcoin = Number(ibitUsd.price) * Number(sharesOutstanding) / Number(holdingsBtc);
+  const bitcoin = Number(ibitUsd.price) / Number(btcPerShare);
   const firstWithin = (ratio: number) => TITLE_PRICES.find(price => bitcoin < price * ratio) ?? MILLION;
   return Math.min(Math.max(published, firstWithin(PASSED_PRICE_RATIO)), firstWithin(RECOVERED_PRICE_RATIO));
 }

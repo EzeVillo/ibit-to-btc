@@ -5,52 +5,32 @@ import type { RatesSnapshot } from '../shared/snapshot.ts';
 import { fetchSession } from './byma-session.ts';
 import { manualCedearRatio } from './cedear-ratio.ts';
 
-/** Quoted CSV fields are necessary because issuer numbers contain commas. */
-function csvRows(csv: string): string[][] {
-  const rows: string[][] = [];
-  let cells: string[] = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < csv.length; i++) {
-    const char = csv[i];
-    if (char === '"' && quoted && csv[i + 1] === '"') { cell += '"'; i++; }
-    else if (char === '"') quoted = !quoted;
-    else if (char === ',' && !quoted) { cells.push(cell.trim()); cell = ''; }
-    else if ((char === '\n' || char === '\r') && !quoted) {
-      cells.push(cell.trim()); rows.push(cells); cells = []; cell = '';
-      if (char === '\r' && csv[i + 1] === '\n') i++;
-    }
-    else cell += char;
-  }
-  if (quoted) throw new Error('El archivo de iShares está incompleto.');
-  cells.push(cell.trim());
-  rows.push(cells);
-  return rows;
-}
+/** Shares that a creation basket has had since the fund started. */
+const SHARES_PER_BASKET = 40_000;
 
-export function csvRow(line: string): string[] {
-  return csvRows(line)[0];
-}
-
-export function parseHoldings(csv: string): Pick<Rates, 'asOf' | 'holdingsBtc' | 'sharesOutstanding'> {
-  const rows = csvRows(csv.replace(/^\uFEFF/, ''));
-  const date = rows.find(row => row[0] === 'Fund Holdings as of')?.[1];
-  const shares = rows.find(row => row[0] === 'Shares Outstanding')?.[1];
-  const headerIndex = rows.findIndex(row => row[0] === 'Ticker' && row.includes('Quantity'));
-  const header = rows[headerIndex];
-  const btc = rows.slice(headerIndex + 1).find(row => row[0] === 'BTC' && row[1] === 'BITCOIN');
-  if (!date || !shares || headerIndex < 0 || !btc) throw new Error('Faltan datos en el archivo de iShares.');
-  const match = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{4})$/.exec(date);
-  if (!match) throw new Error('La fecha de iShares no es válida.');
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const month = String(months.indexOf(match[1]) + 1).padStart(2, '0');
-  const asOf = `${match[3]}-${month}-${match[2].padStart(2, '0')}`;
-  if (new Date(`${asOf}T00:00:00Z`).toISOString().slice(0, 10) !== asOf) throw new Error('La fecha de iShares no es válida.');
-  const report = { asOf, holdingsBtc: btc[header.indexOf('Quantity')]?.replaceAll(',', ''), sharesOutstanding: shares.replaceAll(',', '') };
-  // Validate at the source boundary so malformed reports can retain the previous report.
-  const valid = validateGlobalRates({ ...report, market: 'global', fetchedAt: new Date().toISOString(),
-    ibitUsd: null, quoteStatus: 'unavailable', sources: GLOBAL_SOURCES });
-  return { asOf: valid.asOf, holdingsBtc: valid.holdingsBtc, sharesOutstanding: valid.sharesOutstanding };
+/**
+ * BTC per share from the fund's creation basket. The total BTC divided by the shares outstanding is not used because iShares
+ * publishes those shares "as of the prior day": when money moved in or out of the fund, it was off by up to 1%.
+ */
+export function parseHoldings(value: unknown): Pick<Rates, 'asOf' | 'btcPerShare'> {
+  const component = (value as { componentsByNameMap?: { keyFundFacts?: { containersByNameMap?: { default?: { dataPointsByNameMap?: Record<string, { value?: unknown; asOfDate?: unknown }> } } } } } | null)
+    ?.componentsByNameMap?.keyFundFacts?.containersByNameMap?.default?.dataPointsByNameMap;
+  const read = (name: string) => {
+    const { value: number, asOfDate } = component?.[name] ?? {};
+    if (typeof number !== 'number' || !Number.isFinite(number) || number <= 0) throw new Error(`Falta un dato en la ficha de iShares: ${name}.`);
+    return { number: new Decimal(number), date: String(asOfDate) };
+  };
+  // Despite its name, BasketBitcoinAmount is the basket in dollars; basketAmt is the one in BTC.
+  const [btc, dollars, shares, netAssets] = ['basketAmt', 'BasketBitcoinAmount', 'sharesOutstanding', 'totalNetAssetsFundLevel'].map(read);
+  // The basket in dollars divided by the net assets per share gives its size, which a split could change.
+  if ([dollars, shares, netAssets].every(({ date }) => date === btc.date)
+    && dollars.number.mul(shares.number).div(netAssets.number).div(SHARES_PER_BASKET).minus(1).abs().gt('0.01')) throw new Error('Cambió la cantidad de cuotas por canasta de iShares.');
+  const [, year, month, day] = /^(\d{4})(\d{2})(\d{2})$/.exec(btc.date) ?? [];
+  if (!year) throw new Error('La fecha de iShares no es válida.');
+  // Validate at the source boundary so a malformed answer can retain the previous one.
+  const valid = validateGlobalRates({ asOf: `${year}-${month}-${day}`, btcPerShare: btc.number.div(SHARES_PER_BASKET).toDecimalPlaces(18).toFixed(),
+    market: 'global', fetchedAt: new Date().toISOString(), ibitUsd: null, quoteStatus: 'unavailable', sources: GLOBAL_SOURCES });
+  return { asOf: valid.asOf, btcPerShare: valid.btcPerShare };
 }
 
 async function retainSource<T>(source: RefreshFailure, request: Promise<T>, previous: T | null, failures: RefreshFailure[]): Promise<T> {
@@ -64,14 +44,14 @@ async function retainSource<T>(source: RefreshFailure, request: Promise<T>, prev
 }
 
 function readHoldings(request: Promise<string>, previous: AnyRates | undefined, failures: RefreshFailure[]) {
-  return retainSource('holdings', request.then(csv => ({ ...parseHoldings(csv), holdingsFetchedAt: new Date().toISOString() })),
-    previous ? { asOf: previous.asOf, holdingsBtc: previous.holdingsBtc, sharesOutstanding: previous.sharesOutstanding,
+  return retainSource('holdings', request.then(body => ({ ...parseHoldings(JSON.parse(body)), holdingsFetchedAt: new Date().toISOString() })),
+    previous ? { asOf: previous.asOf, btcPerShare: previous.btcPerShare,
       holdingsFetchedAt: previous.holdingsFetchedAt ?? previous.fetchedAt } : null, failures);
 }
 
-async function getSource(url: string, extraHeaders: Record<string, string> = {}): Promise<string> {
+async function getSource(url: string): Promise<string> {
   const response = await fetch(url, {
-    headers: { Accept: 'text/csv, text/html;q=0.9, */*;q=0.5', ...extraHeaders },
+    headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(10_000),
     // Workers supports manual/follow; reject 3xx via response.ok without following it.
     redirect: 'manual',
@@ -99,13 +79,13 @@ export function parseBitcoinPrice(value: unknown, fetchedAt: string): { price: D
 /** IBIT in USD is estimated as BTC per share × Bitcoin price, so it also moves while the stock market is closed. */
 export async function fetchGlobalRates(holdingsRequest = getSource(GLOBAL_SOURCES.holdings), previous?: GlobalRates): Promise<GlobalRates> {
   const refreshFailures: RefreshFailure[] = [];
-  const priceRequest = getSource(BITCOIN_PRICE_URL, { Accept: 'application/json' }).then(body => {
+  const priceRequest = getSource(BITCOIN_PRICE_URL).then(body => {
     const fetchedAt = new Date().toISOString();
     return { ...parseBitcoinPrice(JSON.parse(body), fetchedAt), fetchedAt };
   }).catch(() => null);
   const [holdings, bitcoin] = await Promise.all([readHoldings(holdingsRequest, previous, refreshFailures), priceRequest]);
   if (!bitcoin) refreshFailures.push('ibitUsd');
-  const ibitUsd = bitcoin && { price: bitcoin.price.mul(holdings.holdingsBtc).div(holdings.sharesOutstanding).toDecimalPlaces(8).toFixed(),
+  const ibitUsd = bitcoin && { price: bitcoin.price.mul(holdings.btcPerShare).toDecimalPlaces(8).toFixed(),
     fetchedAt: bitcoin.fetchedAt, quotedAt: bitcoin.quotedAt };
   return validateGlobalRates({ ...holdings, market: 'global', ibitUsd, refreshFailures,
     quoteStatus: ibitUsd ? 'available' : 'unavailable',

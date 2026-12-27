@@ -4,12 +4,12 @@ import type { GlobalRates, Rates } from './rates';
 import { quickAnswer } from './quick-answer';
 
 const globalRates: GlobalRates = {
-  market: 'global', asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z', holdingsBtc: '56', sharesOutstanding: '100000',
+  market: 'global', asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z', btcPerShare: '0.00056',
   ibitUsd: null, quoteStatus: 'unavailable', sources: GLOBAL_SOURCES,
 };
 const arRates: Rates = {
   asOf: '2026-10-05', fetchedAt: '2026-10-06T17:00:00Z',
-  holdingsBtc: '56', sharesOutstanding: '100000', cedearsPerShare: '10', cedearRatio: '10:1',
+  btcPerShare: '0.00056', cedearsPerShare: '10', cedearRatio: '10:1',
   cedearUsd: null, cedearUsdCcl: null, cedearArs: null, sources: SOURCES,
 };
 
@@ -25,7 +25,7 @@ describe('answer to the page heading', () => {
       'Según el informe de iShares del 5 oct 2026 y el ratio de Comafi, 1 Bitcoin equivale a unos 17.857,14 CEDEAR de IBIT y cada CEDEAR representa 0.00005600 BTC.');
   });
   it('follows the report: fewer BTC per share means more shares per Bitcoin', () => {
-    const later = { ...globalRates, holdingsBtc: '50' };
+    const later = { ...globalRates, btcPerShare: '0.0005' };
     expect(quickAnswer(later, 'global', 'Nov 5, 2026')).toContain('1 Bitcoin equals about 2,000 IBIT shares');
   });
 });

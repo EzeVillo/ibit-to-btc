@@ -217,7 +217,7 @@ const ratesRefresher = createRatesRefresher(market, {
     }
     const answer = quickAnswer(rates, market, dateLabel(rates.asOf));
     text('#quick-answer', answer); document.querySelector<HTMLParagraphElement>('#quick-answer')!.hidden = !answer;
-    text('#btc-method', t('btcMethodLoaded', { btc: format(new Decimal(rates.holdingsBtc).div(rates.sharesOutstanding), 'btc').text, date: dateLabel(rates.asOf) }));
+    text('#btc-method', t('btcMethodLoaded', { btc: format(new Decimal(rates.btcPerShare), 'btc').text, date: dateLabel(rates.asOf) }));
   },
   onFailed(error) {
     loadError = error;

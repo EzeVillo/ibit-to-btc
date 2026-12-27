@@ -39,7 +39,7 @@ genera un archivo de redirects ni reglas para conservar URLs anteriores.
 
 ## Cotización internacional y configuración de producción
 
-El valor de IBIT en USD es una estimación: BTC por cuota × precio de Bitcoin. Los BTC por cuota salen del informe de iShares y el precio de Bitcoin, de la API pública de [alternative.me](https://alternative.me/crypto/api/): `GET https://api.alternative.me/v2/ticker/bitcoin/`. No necesita clave y sus condiciones permiten cualquier uso. Como Bitcoin cotiza siempre, el valor también cambia con la bolsa cerrada. No es el precio de mercado de IBIT: en un mes de datos la diferencia típica fue de 0,2 %. Se conservan por separado la fecha del precio (`last_updated`) y la hora de consulta. La interfaz enlaza la fuente e indica la fecha en UTC y la actualización de 15 minutos; no promete tiempo real.
+El valor de IBIT en USD es una estimación: BTC por cuota × precio de Bitcoin. Los BTC por cuota salen de la canasta que informa iShares y el precio de Bitcoin, de la API pública de [alternative.me](https://alternative.me/crypto/api/): `GET https://api.alternative.me/v2/ticker/bitcoin/`. No necesita clave y sus condiciones permiten cualquier uso. Como Bitcoin cotiza siempre, el valor también cambia con la bolsa cerrada. No es el precio de mercado de IBIT: en un mes de datos la diferencia típica fue de 0,2 %. Se conservan por separado la fecha del precio (`last_updated`) y la hora de consulta. La interfaz enlaza la fuente e indica la fecha en UTC y la actualización de 15 minutos; no promete tiempo real.
 
 1. Para desarrollo, copiar `.env.example` a `.env` y ejecutar `npm run refresh:local` una vez. El servidor de desarrollo solo lee `work/rates-snapshot.json`; abrir la página o reintentar nunca consulta fuentes.
 2. Usar `SITE_URL=https://ibit.ezevillo.com`; `npm run build:cloudflare` configura el dominio y el gateway para producción. Las páginas se sirven siempre desde `/` y `/ar/`.
@@ -61,7 +61,7 @@ cotizaciones ni cantidades que puedan quedar desactualizadas.
 El gateway admite `GET /api/rates?market=global` y `?market=ar`. Omitir `market` equivale a `ar`; otros parámetros, mercados duplicados y métodos de actualización se rechazan. Las respuestas se cachean por mercado, pero un único Durable Object privado coordina la lectura del snapshot de ambos mercados: 100 solicitudes simultáneas sin caché comparten una sola lectura de KV. La consulta internacional no depende del éxito de Data912. Si nunca hubo una cotización USD válida se deshabilita esa conversión; si hubo una y su actualización falla se conserva con su timestamp original y un aviso de antigüedad. No se inventan precios ni se actualizan sus fechas al reutilizarlos.
 
 ```text
-BTC_por_IBIT = BTC_del_fondo / cuotas_en_circulación
+BTC_por_IBIT = BTC_de_la_canasta / 40000
 Desde USD:
 IBIT = USD / precio_IBIT_USD
 BTC = IBIT × BTC_por_IBIT
@@ -113,7 +113,7 @@ npm run preview
 ## Referencias y fórmulas
 
 - Ratio CEDEAR/IBIT: programa de Banco Comafi, cargado a mano en `server/cedear-ratio.ts`, porque el sitio de Comafi responde con un CAPTCHA a las consultas automáticas. De lunes a viernes, un workflow lo compara con el que surge de los precios de cierre. Ver [cómo actualizarlo](docs/gateway-deployment.md#ratio-del-cedear).
-- BTC por cuota: BTC del fondo / cuotas en circulación. Ambos salen del mismo CSV fechado de iShares; no se mezclan días.
+- BTC por cuota: los BTC de una canasta de creación («Basket Bitcoin Amount») / 40.000 cuotas. Salen de la API que usa la página del fondo, que los da sin redondear y con su fecha; no tiene documentación pública. No se dividen los BTC del fondo por las cuotas en circulación porque iShares publica esas cuotas «as of the prior day»: el 2026-12-24 esa cuenta daba 0,41 % de más. Si la canasta deja de tener 40.000 cuotas, por ejemplo por un split, el dato se rechaza y se conserva el anterior.
 - Satoshis: 1 BTC = 100000000 sats. Se calculan directamente desde BTC, sin consultar otra cotización.
 - ARS: último precio de referencia de la especie **IBIT** (CEDEAR en pesos).
 - USD MEP: último precio de referencia de **IBITD** (el CEDEAR con liquidación en dólares locales). Internamente corresponde a `asset: usd` y `cedearUsd`.
@@ -150,7 +150,7 @@ Se usa el precio del CEDEAR en cada especie, sin consultar un tipo de cambio gen
 
 - Frontend: Vite + TypeScript, HTML semántico y CSS. Tipografías alojadas con la aplicación.
 - Cálculos: Decimal.js con 50 dígitos de precisión. En Argentina, el redondeo de monedas a CEDEAR enteros afecta todos los resultados; la internacional no redondea las cuotas. El redondeo visual restante solo afecta su presentación.
-- Actualización privada preparada para Cloudflare: `refresh/worker.ts`; Sólo un programador activo, cada 15 minutos, sin URL pública. Consulta alternative.me, iShares, Data912 y el horario de BYMA una vez cada uno, sin reintentos automáticos. El CSV de iShares se comparte entre mercados.
+- Actualización privada preparada para Cloudflare: `refresh/worker.ts`; Sólo un programador activo, cada 15 minutos, sin URL pública. Consulta alternative.me, iShares, Data912 y el horario de BYMA una vez cada uno, sin reintentos automáticos. La ficha de iShares se comparte entre mercados.
 - Datos: un snapshot validado de ambos mercados en Cloudflare KV, conservando los últimos valores válidos y sus fechas.
 - API pública: Worker de Cloudflare, caché de respuestas de 30 segundos, parámetros normalizados y límite de 60 solicitudes por minuto por IP y ubicación de Cloudflare. CORS restringe navegadores al origen configurado, pero no autentica bots o clientes sin `Origin`.
 - Coordinación: un Durable Object con SQLite, compatible con Workers Free, une las lecturas simultáneas de KV entre todas las instancias y regiones. Su caché persiste entre reinicios; ante fallos de KV se espera un minuto antes de intentar otra lectura y se conserva el snapshot válido anterior.

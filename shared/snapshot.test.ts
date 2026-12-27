@@ -16,6 +16,34 @@ describe('stored rates snapshots', () => {
     const finnhub = { ...old, global: { ...old.global!, sources: { ...old.global!.sources, quotes: 'https://finnhub.io/docs/api/quote' } } };
     expect(mergeSnapshot(finnhub, null, { ...old.global!, ibitUsd: null, quoteStatus: 'unavailable' }).global!.ibitUsd).toBeNull();
   });
+  describe('Bitcoin price of the last CEDEAR movement', () => {
+    const at = (time: string) => `2026-10-08T${time}:00Z`;
+    const cycle = (previous: ReturnType<typeof fixture> | null, time: string, bitcoin: number | null, moved: string | undefined, bitcoinAt = time) => {
+      const { ar, global } = fixture();
+      return mergeSnapshot(previous, { ...ar!, cedearUsd: { ...ar!.cedearUsd!, fetchedAt: at(time), ...moved && { quotedAt: at(moved) } } },
+        { ...global!, ...bitcoin ? { ibitUsd: { price: String(bitcoin * 0.00056), fetchedAt: at(time), quotedAt: at(bitcoinAt) } } : { ibitUsd: null, quoteStatus: 'unavailable' as const } });
+    };
+    const reference = (snapshot: ReturnType<typeof fixture>) => snapshot.ar!.cedearUsd!.bitcoinUsd;
+    it('is saved with each movement and stays while Bitcoin goes on alone', () => {
+      expect(reference(cycle(null, '17:00', 50000, undefined))).toBeUndefined();
+      const traded = cycle(null, '17:00', 50000, '17:00');
+      expect(reference(traded)).toBe('50000');
+      const closed = cycle(traded, '20:00', 45000, '17:00');
+      expect(reference(closed)).toBe('50000');
+      expect(reference(cycle(closed, '20:15', 46000, '20:15'))).toBe('46000');
+      expect(reference(mergeSnapshot(closed, { ...closed.ar!, cedearUsd: null }, null))).toBe('50000');
+    });
+    it('is not invented for a movement seen before it was saved', () => {
+      const old = fixture(); old.ar!.cedearUsd!.quotedAt = at('17:00');
+      expect(reference(cycle(old, '20:00', 45000, '17:00'))).toBeUndefined();
+    });
+    it('uses the previous price if one update fails, but never one over an hour old', () => {
+      const traded = cycle(null, '17:00', 50000, '17:00');
+      expect(reference(cycle(traded, '17:15', null, '17:15'))).toBe('50000');
+      expect(reference(cycle(traded, '18:15', null, '18:15'))).toBeUndefined();
+      expect(reference(cycle(traded, '18:15', 50000, '18:15', '17:10'))).toBeUndefined();
+    });
+  });
   it('does not invent a market or quote on the first incomplete update', () => {
     const snapshot = mergeSnapshot(null, null, { ...fixture().global!, ibitUsd: null, quoteStatus: 'unavailable' });
     expect(snapshot.ar).toBeNull();
@@ -27,7 +55,7 @@ describe('stored rates snapshots', () => {
     expect(() => validateSnapshot({ ...old, global: { ...old.global, holdingsFetchedAt: 'invalid' } })).toThrow();
     const quote = (extra: object) => validateSnapshot({ ...old, ar: { ...old.ar, cedearArs: { ...old.ar!.cedearArs, ...extra } } });
     expect(quote({ quotedAt: old.ar!.fetchedAt, operations: 0 }).ar!.cedearArs!.quotedAt).toBe(old.ar!.fetchedAt);
-    for (const invalid of [{ quotedAt: 'invalid' }, { quotedAt: '2026-10-08T17:00:01Z' }, { operations: -1 }, { idleChecks: 0.5 }]) expect(() => quote(invalid)).toThrow();
+    for (const invalid of [{ quotedAt: 'invalid' }, { quotedAt: '2026-10-08T17:00:01Z' }, { operations: -1 }, { bitcoinUsd: '0' }, { bitcoinUsd: 50000 }, { idleChecks: 0.5 }]) expect(() => quote(invalid)).toThrow();
     expect(() => validateSnapshot({ ...old, global: { ...old.global, refreshFailures: ['cedearRatio'] } })).toThrow();
   });
   it('reads a snapshot stored with the previous iShares report until the next refresh', () => {

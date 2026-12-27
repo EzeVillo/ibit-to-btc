@@ -15,6 +15,8 @@ export interface CedearQuote {
   fetchedAt: string;
   /** Data912 does not report trade times: this is the check that last detected a movement. Absent until the first one. */
   quotedAt?: string;
+  /** Bitcoin price at that movement, to compare both at the same moment. Absent if it was not known. */
+  bitcoinUsd?: string;
   /** Trades of the session, which reveal a movement even when the price is the same. */
   operations?: number;
   /** Checks in a row with the market open and without a movement. */
@@ -153,6 +155,7 @@ export function validateRates(value: unknown): Rates {
       || !new Decimal(quote.price).gt(0) || new Decimal(quote.price).gt('1000000000')
       || typeof quote.fetchedAt !== 'string' || !Number.isFinite(Date.parse(quote.fetchedAt))
       || (quote.quotedAt !== undefined && (!validTimestamp(quote.quotedAt) || Date.parse(quote.quotedAt) > Date.parse(quote.fetchedAt)))
+      || (quote.bitcoinUsd !== undefined && (!isPositiveDecimal(quote.bitcoinUsd) || new Decimal(quote.bitcoinUsd).gt('1000000000')))
       || [quote.operations, quote.idleChecks].some(count => count !== undefined && (!Number.isSafeInteger(count) || count < 0))) {
       throw new Error('La cotización del CEDEAR no es válida.');
     }

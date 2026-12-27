@@ -225,6 +225,57 @@ describe('gain at today’s prices', () => {
     expect(byId('cost-announcement').textContent).toContain('Ganancia: +USD 244,00');
   });
 
+  it('compares the average with what buying the same costs today, not with Bitcoin', async () => {
+    await boot();
+    expect(byId('cost-today').hidden).toBe(true);
+    fill(0, 'cedear', '1000', '2,94');
+    // Bitcoin is at 50000: without the comparison, no gain would look like a loss.
+    expect([cost(), gain()[1], byId('cost-today-value').textContent]).toEqual(['52.500,00', 'USD 0,00 (0,00\u00a0%)', 'Comprar lo mismo hoy: USD 52.500,00 por BTC']);
+    enter(field(0, 'quantity'), ''); enter(field(0, 'price'), '3');
+    expect(byId('cost-today-value').textContent).toBe('Comprar lo mismo hoy: USD 52.500,00 por BTC');
+    select(0, 'btc'); enter(field(0, 'price'), '60000');
+    expect(byId('gain').hidden).toBe(false); expect(byId('cost-today').hidden).toBe(true);
+    await boot('global'); expect(document.getElementById('cost-today')).toBeNull();
+  });
+
+  describe('when Bitcoin moved since the last CEDEAR price', () => {
+    const moved = () => byId('gain-moved').hidden ? null : byId('gain-moved').textContent;
+    const at = (bitcoin: number, references: { mep?: string; ccl?: string }) => requestRates.mockImplementation(async (market: Market) => {
+      const { ar, global } = priced();
+      const quote = (bitcoinUsd?: string) => ({ ...ar.cedearUsd, ...bitcoinUsd && { bitcoinUsd } });
+      return market === 'ar' ? { ...ar, cedearUsd: quote(references.mep), cedearUsdCcl: quote(references.ccl) } : { ...global, ibitUsd: { ...global.ibitUsd, price: String(bitcoin * 0.00056) } };
+    });
+
+    it('estimates what the purchases would be worth, next to their last price', async () => {
+      at(45000, { mep: '50000' }); await boot();
+      fill(0, 'cedear', '1000', '2,94');
+      expect(gain()[1]).toBe('USD 0,00 (0,00\u00a0%)');
+      expect(moved()).toBe('Bitcoin bajó 10,00\u00a0% desde el último precio del CEDEAR. Si el CEDEAR lo sigue, tus compras valdrían unos USD 2.646,00 (−10,00\u00a0%).');
+      vi.advanceTimersByTime(450); expect(byId('cost-announcement').textContent).toContain('Bitcoin bajó 10,00');
+      // Bitcoin is already valued at its current price: 2646 + 450 against 2940 + 500.
+      click('holding-add'); fill(1, 'btc', '0.01', '50000');
+      expect(moved()).toContain('unos USD 3.096,00 (−10,00\u00a0%)');
+      enter(field(1, 'quantity'), ''); enter(field(1, 'price'), ''); enter(field(0, 'quantity'), '');
+      expect(moved()).toContain('Si el CEDEAR lo sigue, el cambio sería de −10,00\u00a0%.');
+    });
+
+    it('says when it rose and uses the price of each dollar', async () => {
+      at(55000, { mep: '54900', ccl: '50000' }); await boot();
+      fill(0, 'cedear', '1000', '2,94'); expect(moved()).toBeNull();
+      const currency = field<HTMLSelectElement>(0, 'currency');
+      currency.value = 'usd_ccl'; currency.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(moved()).toBe('Bitcoin subió 10,00\u00a0% desde el último precio del CEDEAR. Si el CEDEAR lo sigue, tus compras valdrían unos USD 3.234,00 (+10,00\u00a0%).');
+    });
+
+    it('says nothing with a small move, an unknown one or no CEDEAR in the total', async () => {
+      at(50400, { mep: '50000' }); await boot(); fill(0, 'cedear', '1000', '2,94'); expect(moved()).toBeNull();
+      at(45000, {}); await boot(); expect(gain()[1]).not.toBe(''); expect(moved()).toBeNull();
+      at(45000, { mep: '50000' }); await boot(); expect(moved()).not.toBeNull();
+      enter(field(0, 'quantity'), ''); enter(field(0, 'price'), ''); click('holding-add'); fill(1, 'btc', '0.01', '50000');
+      expect(byId('gain').hidden).toBe(false); expect(moved()).toBeNull();
+    });
+  });
+
   it('values a CEDEAR in the dollar it was bought with, so the gap between MEP and CCL is not a gain', async () => {
     requestRates.mockImplementation(async (market: Market) => market === 'ar' ? { ...priced().ar, cedearUsdCcl: { ...priced().ar.cedearUsdCcl!, price: '2.80' } } : priced().global);
     await boot();

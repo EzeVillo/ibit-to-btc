@@ -1207,6 +1207,30 @@
     "es": "Sin comisiones ni impuestos.",
     "en": "Excludes fees and taxes."
   },
+  "gainBitcoinFell": {
+    "es": "Bitcoin bajó {change} desde el último precio del CEDEAR.",
+    "en": "Bitcoin fell {change} since the last CEDEAR price."
+  },
+  "gainBitcoinRose": {
+    "es": "Bitcoin subió {change} desde el último precio del CEDEAR.",
+    "en": "Bitcoin rose {change} since the last CEDEAR price."
+  },
+  "gainEstimate": {
+    "es": "Si el CEDEAR lo sigue, tus compras valdrían unos USD {value} ({change}).",
+    "en": "If the CEDEAR follows it, your purchases would be worth about USD {value} ({change})."
+  },
+  "gainEstimateChange": {
+    "es": "Si el CEDEAR lo sigue, el cambio sería de {change}.",
+    "en": "If the CEDEAR follows it, the change would be {change}."
+  },
+  "costToday": {
+    "es": "Comprar lo mismo hoy: {price} por BTC",
+    "en": "Buying the same today: {price} per BTC"
+  },
+  "costTodayHelp": {
+    "es": "Compará tu promedio con este número y no con el precio de Bitcoin: el CEDEAR cuesta distinto, en parte por el dólar en que se paga.",
+    "en": "Compare your average with this number and not with the Bitcoin price: the CEDEAR costs a different amount, partly because of the dollar it is paid in."
+  },
   "averageEnter": {
     "es": "Ingresá un precio promedio, o una cantidad y lo que pagaste, para ver el resultado.",
     "en": "Enter an average price, or a quantity and what you paid, to see the result."
@@ -1496,8 +1520,8 @@
     "en": "Price target"
   },
   "targetMethodAr": {
-    "es": "Dividimos el último precio del CEDEAR en dólares MEP (IBITD) por el precio de Bitcoin, y multiplicamos el resultado por el precio que ingresás. El valor de lo que representa son los BTC de cada CEDEAR por el precio de Bitcoin. Los dos pueden ser distintos por el dólar en que se mide el CEDEAR (MEP) y porque, con la bolsa cerrada, conserva su último precio mientras Bitcoin sigue moviéndose. La columna de IBIT multiplica el precio de Bitcoin por los BTC de cada cuota.",
-    "en": "We divide the last CEDEAR price in MEP dollars (IBITD) by the Bitcoin price, and multiply the result by the price you enter. The value of what it represents is the BTC in each CEDEAR times the Bitcoin price. The two can differ because of the dollar used to measure the CEDEAR (MEP) and because, while the stock market is closed, it keeps its last price and Bitcoin keeps moving. The IBIT column multiplies the Bitcoin price by the BTC in each share."
+    "es": "Dividimos el último precio del CEDEAR en dólares MEP (IBITD) por el precio que tenía Bitcoin en ese momento, y multiplicamos el resultado por el precio que ingresás. El valor de lo que representa son los BTC de cada CEDEAR por ese mismo precio de Bitcoin. Los dos pueden ser distintos, sobre todo por el dólar en que se mide el CEDEAR (MEP). Si no conocemos el precio de Bitcoin de ese momento, usamos el actual. La columna de IBIT multiplica el precio de Bitcoin por los BTC de cada cuota.",
+    "en": "We divide the last CEDEAR price in MEP dollars (IBITD) by the Bitcoin price at that moment, and multiply the result by the price you enter. The value of what it represents is the BTC in each CEDEAR times that same Bitcoin price. The two can differ, mostly because of the dollar used to measure the CEDEAR (MEP). If we do not know the Bitcoin price at that moment, we use the current one. The IBIT column multiplies the Bitcoin price by the BTC in each share."
   },
   "targetMethodGlobal": {
     "es": "Multiplicamos el precio de Bitcoin que ingresás por los BTC que representa cada cuota de IBIT. Al revés, dividimos el precio de IBIT por esos BTC. El precio de hoy se estima de la misma forma, con el precio actual de Bitcoin.",
@@ -1592,8 +1616,8 @@
     "en": "Gain"
   },
   "gainMethodAr": {
-    "es": "Valuamos BTC, satoshis e IBIT con el precio de Bitcoin, y los CEDEAR con su último precio en el dólar con el que los compraste: MEP (IBITD) o CCL (IBITC). Si pagaste en pesos, usamos el MEP. La ganancia es ese valor menos lo que pagaste, sin comisiones ni impuestos. El precio del CEDEAR no sigue exacto al de Bitcoin: por eso una compra puede dar ganancia aunque Bitcoin esté por debajo de tu precio promedio, o al revés.",
-    "en": "We value BTC, satoshis and IBIT at the Bitcoin price, and CEDEARs at their last price in the dollar you bought them with: MEP (IBITD) or CCL (IBITC). If you paid in pesos, we use MEP. The gain is that value minus what you paid, excluding fees and taxes. The CEDEAR price does not follow Bitcoin exactly: that is why a purchase can show a gain while Bitcoin is below your average price, or the other way round."
+    "es": "Valuamos BTC, satoshis e IBIT con el precio de Bitcoin, y los CEDEAR con su último precio en el dólar con el que los compraste: MEP (IBITD) o CCL (IBITC). Si pagaste en pesos, usamos el MEP. La ganancia es ese valor menos lo que pagaste, sin comisiones ni impuestos. Con la bolsa cerrada, el CEDEAR conserva su último precio mientras Bitcoin sigue moviéndose: si la diferencia llega al 1 %, estimamos aparte cuánto valdrían tus compras si el CEDEAR lo siguiera. El precio del CEDEAR no sigue exacto al de Bitcoin: por eso una compra puede dar ganancia aunque Bitcoin esté por debajo de tu precio promedio, o al revés.",
+    "en": "We value BTC, satoshis and IBIT at the Bitcoin price, and CEDEARs at their last price in the dollar you bought them with: MEP (IBITD) or CCL (IBITC). If you paid in pesos, we use MEP. The gain is that value minus what you paid, excluding fees and taxes. While the stock market is closed, the CEDEAR keeps its last price and Bitcoin keeps moving: if the difference reaches 1%, we estimate separately what your purchases would be worth if the CEDEAR followed it. The CEDEAR price does not follow Bitcoin exactly: that is why a purchase can show a gain while Bitcoin is below your average price, or the other way round."
   },
   "gainMethodGlobal": {
     "es": "Valuamos BTC, satoshis e IBIT con el precio de Bitcoin. La ganancia es ese valor menos lo que pagaste, sin comisiones ni impuestos. El precio de mercado de IBIT puede ser algo mayor o menor que el Bitcoin que representa.",

@@ -139,6 +139,10 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
 .average-cost-value { display: flex; align-items: baseline; gap: 7px; margin: 12px 0 4px; font-family: 'IBM Plex Mono', monospace; font-size: clamp(1.625rem, 3vw, 2rem); color: var(--blue); letter-spacing: -1px; line-height: 1.5; }
 .average-cost-value output { min-width: 0; overflow-wrap: anywhere; }
 .cost-result-unit { margin: 0; color: var(--muted); font-size: 0.75rem; line-height: 1.8; }
+.cost-today { margin-top: 12px; }
+.cost-today p { margin: 0; }
+.cost-today p:first-child { font-size: 0.8125rem; font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
+.gain-moved { margin: 10px 0 0; font-size: 0.8125rem; line-height: 1.7; overflow-wrap: anywhere; }
 .cost-totals { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.8125rem; line-height: 1.7; }
 .cost-totals div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
 .cost-totals div + div { margin-top: 6px; }

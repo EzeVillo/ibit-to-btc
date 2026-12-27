@@ -10,7 +10,7 @@ import { decimalSeparator } from './market';
 import type { Market } from './market';
 import { bindNumericInput, numericInputError } from './numeric-input';
 import type { NumericInputRules } from './numeric-input';
-import { NO_PRICES } from './market-prices';
+import { bitcoinMove, NO_PRICES, pricesAt } from './market-prices';
 import type { MarketPrices } from './market-prices';
 import type { AnyRates } from './rates';
 import { reportDateLabel, timestampLabel } from './rates-feedback';
@@ -18,6 +18,8 @@ import { createSplitPanel, updatedMessage } from './split-ui';
 import { createTransientFeedback } from './transient-feedback';
 
 const ANNOUNCEMENT_DELAY_MS = 450;
+/** With the stock market open, Bitcoin rarely gets this far from the last price of the CEDEAR. */
+const NOTABLE_BITCOIN_MOVE = '0.01';
 
 export function averageCostMarkup(market: Market): string {
   const t = translator(market);
@@ -35,12 +37,14 @@ export function averageCostMarkup(market: Market): string {
     <section class="average-cost-result" aria-labelledby="cost-result-title">
       <h2 id="cost-result-title">${t('averageResultTitle')}</h2>
       <div class="average-cost-value"><span id="cost-approximation" class="approximation" aria-label="${t('approximately')}" hidden>≈</span><output id="cost-per-btc">—</output></div>
-      <p class="cost-result-unit">${t('costResultUnit', { currency: 'USD' })}</p>
+      <p class="cost-result-unit">${t('costResultUnit', { currency: 'USD' })}</p>${market === 'ar' ? `
+      <div id="cost-today" class="cost-today" hidden><p id="cost-today-value"></p><p class="cost-help">${t('costTodayHelp')}</p></div>` : ''}
       <dl id="cost-totals" class="cost-totals" hidden><div><dt>${t('totalBtc')}</dt><dd id="total-btc"></dd></div><div><dt>${t('totalPaid')}</dt><dd id="total-paid"></dd></div></dl>
       <div id="cost-currencies" class="cost-currencies" hidden><h3>${t('currenciesTitle')}</h3><dl id="cost-currencies-list" class="cost-totals"></dl></div>
       <div id="gain" class="gain" hidden>
         <dl class="cost-totals"><div id="value-row"><dt>${t('valueToday')}</dt><dd id="value-today"></dd></div><div class="gain-row"><dt id="gain-label"></dt><dd id="gain-value"></dd></div></dl>
         <p id="gain-note" class="cost-help"></p>
+        <p id="gain-moved" class="gain-moved" hidden></p>
       </div>
       <p id="cost-omitted" class="cost-omitted" hidden></p>
       <p id="cost-result-note" class="cost-help"></p>
@@ -372,7 +376,32 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
       ...used.some(({ ccl }) => ccl) ? priceNote('gainCclPrice', prices.cedearCcl) : [],
       t('gainExcludes'),
     ].join(' ');
-    return `${gain.label}: ${gain.text}.`;
+    const moved = estimateText(used);
+    element('gain-moved').textContent = moved; element('gain-moved').hidden = !moved;
+    return `${gain.label}: ${gain.text}. ${moved}`.trim();
+  }
+
+  /** What the purchases would be worth if the CEDEAR followed what Bitcoin did since its last price. */
+  function estimateText(used: Holding[]): string {
+    const cedears = used.filter(({ type }) => type === 'cedear');
+    const moves = [...new Set(cedears.map(({ ccl }) => ccl ? prices.cedearCcl : prices.cedear))].flatMap(price => bitcoinMove(price, prices) ?? []);
+    if (!prices.bitcoin || !moves.length) return '';
+    const move = moves.reduce((largest, next) => next.abs().gt(largest.abs()) ? next : largest);
+    if (move.abs().lt(NOTABLE_BITCOIN_MOVE)) return '';
+    const { value, change } = calculateAverageCost(holdings(), rates, market, pricesAt(prices.bitcoin.usd, prices));
+    if (!change) return '';
+    const total = formatChange(change, market);
+    return `${t(move.isNegative() ? 'gainBitcoinFell' : 'gainBitcoinRose', { change: formatChange(move.abs(), market).slice(1) })} ${value ? t('gainEstimate', { value: formatCost(value, market).text, change: total }) : t('gainEstimateChange', { change: total })}`;
+  }
+
+  /** A CEDEAR does not cost the same as the Bitcoin it represents, so the average is compared with what buying the same costs today. */
+  function renderCostToday({ costPerBtc, change, rows: views }: AverageCostView): void {
+    if (market !== 'ar') return;
+    const shown = costPerBtc && change && holdings().some(({ type }, index) => type === 'cedear' && views[index].change);
+    element('cost-today').hidden = !shown;
+    if (!shown) return;
+    const cost = formatCost(costPerBtc.mul(change.plus(1)), market);
+    element('cost-today-value').textContent = t('costToday', { price: approximately(`USD ${cost.text}`, cost) });
   }
 
   function resultNote(view: AverageCostView): string {
@@ -404,6 +433,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
       const dollars = view.currencies.length > 1 ? average('USD ', costPerBtc) : '';
       return `<div><dt>${t(currency === 'ars' ? 'paidInPesos' : 'paidInDollars')}</dt>${pesos ? average('$', pesos.costPerBtc) : ''}${dollars}</div>`;
     }).join('');
+    renderCostToday(view);
     const gain = renderGain(view);
     const omitted = view.omitted ? t(view.omitted === 1 ? 'averageOmittedOne' : 'averageOmittedMany', { count: view.omitted }) : '';
     element('cost-omitted').textContent = omitted; element('cost-omitted').hidden = !omitted;

@@ -1207,6 +1207,30 @@
     "es": "f6fc024be9f32abbbf2b303004c5d8034abb6a3b7e713799c6f9c8fd78176491",
     "en": "b88f667ec831fe4a3ae66cfb6aff10c8bb0e3e41224532678acd35dfadc142b0"
   },
+  "gainBitcoinFell": {
+    "es": "19c276d12364cc9622d190cf02ec8bb0998625ff47780a4864084a457cf3ce7a",
+    "en": "a3ecc72e45ec319d8032bdb923e07af70f57af20cfb371be6f87a9a4df8a35b9"
+  },
+  "gainBitcoinRose": {
+    "es": "4aa454d5bddbb62ffd717714d5744cc85b991d73a622ef8a46d7cedc4c59b41b",
+    "en": "7ce3f23d4cabaa6f6eafb02482674a3dae66490ad430d6db98f7b9818402f6d4"
+  },
+  "gainEstimate": {
+    "es": "f36fa538c3bab4b6de483ababcd5eaa59ae7bad835eae880f602536d1d78107b",
+    "en": "adea55b4b1c8260c4a927617acd2d30428075c3459d3c01489fe9b24794a8336"
+  },
+  "gainEstimateChange": {
+    "es": "d986f8f2def39f0041ab9dd529f13a603f215d409189e55c63278b86c7d98228",
+    "en": "f15ab3ccb40c97bbe5ab82f690538308c9e4cbf52dc192ca133a8d26e7ee80e4"
+  },
+  "costToday": {
+    "es": "1508fef0ceb65045a43a77bea9624b1969211efad89a8ac5271ab68a269c687f",
+    "en": "d3a0cf158f5c495d67e010461f549d0d55e3b03df7d4e2416ca2b83378317605"
+  },
+  "costTodayHelp": {
+    "es": "0b0ea1fea3022fab4ed92cf82e6392e6028f91a213197bc5404f209ac608052e",
+    "en": "0dd3b5261195b8a32e896583a6a0bd5ceca5eabdb7161105d8c4d7a347336843"
+  },
   "averageEnter": {
     "es": "2b1764f8178a6fd177cddac372ef89efa4b99f17d42a83ae29e4d6fe739118fb",
     "en": "9d0a2a0994e95d5213d832af5fc9e673cb87d7956d95dce736113edaa2b541a9"
@@ -1496,8 +1520,8 @@
     "en": "2ec2d6d3cdbd7468b736c664d04cc989e7f5892ad3a7cf29d169a59ec8c909fa"
   },
   "targetMethodAr": {
-    "es": "fa6476402a8a826ac9030a53df9927f123cb59c44320b2142d2a1fc5a6fa146d",
-    "en": "9ab092668a4f2bac904e276fc07025a9d4ba702882b81ee44c7ba442279368c7"
+    "es": "c0ccb74fc9f41c3a8e155ac401cedbaef6dd0dfdfab4efe0627b4be804962a3b",
+    "en": "84013fa72f06f7645adaedfdc0c1a0e646ebbe00bb1a0b8e693bdb7f849cfbdf"
   },
   "targetMethodGlobal": {
     "es": "2470cef2dd263c9d5f6d945828ece53d0f29aa25ae663a388c1d3017690b5e6a",
@@ -1592,8 +1616,8 @@
     "en": "4e125a3ef68a00b029459c9aa8aa94aa07e74cc54188ffef7f60f38f016e61ca"
   },
   "gainMethodAr": {
-    "es": "ed618f3de9b14858355bde83e1d7e2a9a99d39309d4052594ffb63977d8fdc5d",
-    "en": "989081e761615e321d920ac77c2c0ac2e29817b3fe8ea56a8a709cb97be983f3"
+    "es": "4f0b16c1a86dd5381ae27cbe2142d636aa86474ddad6c261434ca7e3e2281425",
+    "en": "7dff0258240e2f65fe4067514b9164e01b534f6adab34958ce8acd3e479c1a76"
   },
   "gainMethodGlobal": {
     "es": "165e26be4941bfffe19d75404f9cbcd923a5d897d7d4b044c32b7fb039399602",

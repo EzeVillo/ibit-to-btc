@@ -7,11 +7,11 @@ import { updateHoldings } from './holding-splits';
 import { holdingsKey, loadHoldings } from './holdings-storage';
 import { translator } from './i18n';
 import type { Market } from './market';
-import { NO_PRICES } from './market-prices';
+import { NO_PRICES, pricesAt } from './market-prices';
 import type { MarketPrices } from './market-prices';
 import { bindNumericInput } from './numeric-input';
 import { pagePath } from './page';
-import { breakEvenPrice, examplePrice, pricesAt, REFERENCE_PRICES, targetRatios } from './price-target';
+import { breakEvenPrice, examplePrice, REFERENCE_PRICES, targetRatios } from './price-target';
 import type { TargetRatios } from './price-target';
 import type { AnyRates } from './rates';
 import { createTransientFeedback } from './transient-feedback';
@@ -120,7 +120,9 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, events: P
     // The purchases already answer what that text explains how to find out.
     if (market === 'ar') element('target-break-even').hidden = shown;
     if (!today.change || !prices.bitcoin) return '';
-    const breakEven = formatCost(breakEvenPrice(today.change, prices.bitcoin.usd), market);
+    // Everything has to be valued with the same Bitcoin price, and the last price of the CEDEAR can be from another one.
+    const current = valueAt(pricesAt(prices.bitcoin.usd, prices));
+    const breakEven = formatCost(breakEvenPrice(current.change!, prices.bitcoin.usd), market);
     element('target-holdings-break-even').textContent = approximately(`USD ${breakEven.text}`, breakEven);
     element('target-holdings-note').textContent = [t('targetHoldingsNote'), ...today.omitted > toCheck ? [t('targetHoldingsOmitted', { count: today.omitted - toCheck })] : []].join(' ');
     const target = bitcoin && valueAt(pricesAt(bitcoin, prices));

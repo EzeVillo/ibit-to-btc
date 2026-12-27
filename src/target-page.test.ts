@@ -108,6 +108,24 @@ describe('price-target page', () => {
     await boot('global'); expect([bitcoin().value, unit().value]).toEqual(['100000', '56']);
   });
 
+  it('compares the CEDEAR with Bitcoin at the same moment, however much Bitcoin moved since then', async () => {
+    const at = (bitcoin: number | null) => requestRates.mockImplementation(async (market: Market) => market === 'ar'
+      ? { ...priced().ar, cedearUsd: { ...priced().ar.cedearUsd, bitcoinUsd: '50000' } }
+      : { ...priced().global, ...bitcoin ? { ibitUsd: { ...priced().global.ibitUsd, price: (bitcoin * 0.00056).toFixed(8) } } : { ibitUsd: null, quoteStatus: 'unavailable' } });
+    localStorage.setItem(holdingsKey('ar'), JSON.stringify([{ type: 'cedear', name: '', quantity: '1000', price: '2,94', paid: '' }, { type: 'btc', name: '', quantity: '0.01', price: '50000', paid: '' }]));
+    for (const today of [50000, 45000, 65000]) {
+      at(today); await boot(); enter(bitcoin(), '100000');
+      expect(unit().value).toBe('5,88');
+      expect(comparison()).toEqual([['Precio del CEDEAR', '2,94', '5,88'], ['Valor del Bitcoin que representa', '2,80', '5,60'], ['Diferencia', '+5,00\u00a0%', '+5,00\u00a0%']]);
+      // Both purchases were made with Bitcoin at 50000, so that is where they break even.
+      expect(['value', 'gain', 'break-even'].map(id => byId(`target-holdings-${id}`).textContent)).toEqual(['USD 6.880,00', '+USD 3.440,00 (+100,00\u00a0%)', 'USD 50.000,00']);
+    }
+    // At the current Bitcoin price, the change is the one the CEDEAR has not made yet.
+    at(45000); await boot(); enter(bitcoin(), '45000');
+    expect(result()).toContain('unos USD 2,65 MEP'); expect(result()).toContain('−10,00');
+    at(null); await boot(); enter(bitcoin(), '100000'); expect(unit().value).toBe('5,88');
+  });
+
   it('explains an empty field, an invalid character and a missing price', async () => {
     await boot();
     enter(bitcoin(), ''); expect(unit().value).toBe(''); expect(result()).toContain('Ingresá un precio');

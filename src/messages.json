@@ -1227,6 +1227,110 @@
     "es": "{count} compras todavía no están sumadas. Revisá sus avisos.",
     "en": "{count} purchases are not included yet. Check their notes."
   },
+  "splitOpen": {
+    "es": "¿Tus datos son de antes de un split?",
+    "en": "Are your numbers from before a split?"
+  },
+  "splitChecked": {
+    "es": "Revisada por el split.",
+    "en": "Checked for the split."
+  },
+  "splitChange": {
+    "es": "Cambiar",
+    "en": "Change"
+  },
+  "splitTitle": {
+    "es": "¿Cuál es tu caso?",
+    "en": "Which one is your case?"
+  },
+  "splitHappenedEach": {
+    "es": "El {date} cada {unit} pasó a ser {to}.",
+    "en": "On {date} each {unit} became {to}."
+  },
+  "splitHappened": {
+    "es": "El {date}, {from} {unit} pasaron a ser {to}.",
+    "en": "On {date}, {from} {unit} became {to}."
+  },
+  "splitBrokers": {
+    "es": "Algunos brokers siguen mostrando el precio de antes.",
+    "en": "Some brokers still show the price from before."
+  },
+  "splitWhich": {
+    "es": "Si tus datos son viejos, ¿de antes de qué split?",
+    "en": "If your numbers are old, which split are they from before?"
+  },
+  "splitDate": {
+    "es": "el split del {date}",
+    "en": "the split of {date}"
+  },
+  "splitDates": {
+    "es": "los splits del {date}",
+    "en": "the splits of {date}"
+  },
+  "splitChoice": {
+    "es": "Tengo {quantity} {unit} y pagué {paid} en total",
+    "en": "I have {quantity} {unit} and paid {paid} in total"
+  },
+  "splitChoicePrice": {
+    "es": "Pagué {price} por {unit}",
+    "en": "I paid {price} per {unit}"
+  },
+  "splitCurrent": {
+    "es": "Los datos ya están actualizados",
+    "en": "The numbers are already up to date"
+  },
+  "splitOldPrice": {
+    "es": "El precio es de antes del split",
+    "en": "The price is from before the split"
+  },
+  "splitOldAll": {
+    "es": "La cantidad y el precio son de antes",
+    "en": "The quantity and the price are from before"
+  },
+  "splitNote": {
+    "es": "Elegí tu caso para sumar esta compra.",
+    "en": "Choose your case to include this purchase."
+  },
+  "splitChanged": {
+    "es": "Ajustamos la compra al split.",
+    "en": "We adjusted the purchase to the split."
+  },
+  "splitKept": {
+    "es": "Dejamos tus datos como estaban.",
+    "en": "We left your numbers as they were."
+  },
+  "splitUpdatedOne": {
+    "es": "Actualizamos tu compra por {split}. Antes: {before}. Ahora: {after}. Lo que pagaste no cambió.",
+    "en": "We updated your purchase for {split}. Before: {before}. Now: {after}. What you paid did not change."
+  },
+  "splitUpdatedMany": {
+    "es": "Actualizamos {count} compras por {split}: cambiaron la cantidad y el precio, pero no lo que pagaste.",
+    "en": "We updated {count} purchases for {split}: the quantity and the price changed, but not what you paid."
+  },
+  "splitQuantityPrice": {
+    "es": "{quantity} a {price}",
+    "en": "{quantity} at {price}"
+  },
+  "splitUnitPrice": {
+    "es": "{price} por {unit}",
+    "en": "{price} per {unit}"
+  },
+  "splitCedear": {
+    "es": "CEDEAR",
+    "en": "CEDEAR"
+  },
+  "splitCedears": {
+    "es": "CEDEAR",
+    "en": "CEDEARs"
+  },
+  "splitShare": {
+    "es": "cuota de IBIT",
+    "en": "IBIT share"
+  },
+  "splitShares": {
+    "es": "cuotas de IBIT",
+    "en": "IBIT shares"
+  },
   "averageAnnouncement": {
     "es": "Precio promedio: {value} USD por BTC.",
     "en": "Average cost: {value} USD per BTC."
@@ -1354,6 +1458,10 @@
   "targetHoldingsOmitted": {
     "es": "Compras sin completar que no se cuentan: {count}.",
     "en": "Unfinished purchases not counted: {count}."
+  },
+  "targetHoldingsCheck": {
+    "es": "Hubo un split y hay compras que tenés que revisar para poder contarlas.",
+    "en": "There was a split and you have purchases to check before they can be counted."
   },
   "targetHoldingsLink": {
     "es": "Ver mis compras",

@@ -9,6 +9,7 @@ import type { Market } from './market';
 import { translator } from './i18n';
 import { parseNumericInput } from './numeric-input';
 import type { NumericInputRules } from './numeric-input';
+import { isSplitUnit, possibleSplitBefore, splitsOf } from './splits';
 
 /** What a purchase is held as. Its average price and total paid are always in USD. */
 export type HoldingType = 'btc' | 'sats' | 'cedear' | 'ibit';
@@ -30,6 +31,10 @@ export interface Holding extends Record<HoldingNumber, string> {
    * Opening the page does not change it: someone could visit between the split and the release that knows about it.
    */
   editedAt?: string;
+  /** Its numbers are known to be in the units after the last split, because they were converted or the person said so. */
+  splitChecked?: true;
+  /** What was typed before that changed the numbers, to be able to choose again. */
+  beforeSplit?: Record<HoldingNumber, string>;
 }
 
 /** Only these are priced per BTC. The CEDEAR and IBIT have their own market price, so Bitcoin's would give a wrong rate. */
@@ -78,7 +83,12 @@ export function formatCost(price: Decimal, market: Market = 'ar'): { text: strin
   return formatAmount(price, 'usd', market);
 }
 
-export type HoldingStatus = 'empty' | 'missingPrice' | 'missingUnits' | 'missingRate' | 'missingQuantity' | 'waiting' | 'complete';
+/** One sign for the whole text, however many of its values are rounded. */
+export function approximately(text: string, ...values: ReturnType<typeof formatAmount>[]): string {
+  return `${values.some(value => value.approximate && !value.text.startsWith('<')) ? '≈ ' : ''}${text}`;
+}
+
+export type HoldingStatus = 'empty' | 'missingPrice' | 'missingUnits' | 'missingRate' | 'missingQuantity' | 'waiting' | 'checkSplit' | 'complete';
 /** What it is worth today and how much that changed over the price paid, as a fraction. */
 interface Valuation { value: Decimal | null; change: Decimal | null }
 export interface HoldingView extends Valuation {
@@ -123,13 +133,9 @@ function positive(parse: () => Decimal | null): Decimal | null {
   try { const value = parse(); return value?.gt(0) ? value : null; } catch { return null; }
 }
 
-function needsReport(type: HoldingType): boolean {
-  return type === 'cedear' || type === 'ibit';
-}
-
 /** BTC represented by the unit that the price refers to; satoshis are priced per BTC. */
 function btcPerPricedUnit(type: HoldingType, rates: AnyRates | null): Decimal | null {
-  if (!needsReport(type)) return new Decimal(1);
+  if (!isSplitUnit(type)) return new Decimal(1);
   if (!rates) return null;
   const btcPerShare = new Decimal(rates.btcPerShare);
   if (type === 'ibit') return btcPerShare;
@@ -146,17 +152,34 @@ function priceInDollars({ type, pesos }: Holding, price: Decimal, market: Market
   return { usd: bitcoin, calculatedRate: bitcoin && { field: 'dollar', value: price.div(bitcoin) } };
 }
 
+/** The three numbers, with the one that follows from the two typed; units are those that the price refers to. */
+export function holdingNumbers(holding: Holding, market: Market): { units: Decimal | null; price: Decimal | null; paid: Decimal | null; calculated: HoldingView['calculated'] } {
+  const unitsPerPricedUnit = holding.type === 'sats' ? SATOSHIS_PER_BTC : 1;
+  const units = positive(() => parseAmount(holding.quantity, holding.type, market))?.div(unitsPerPricedUnit) ?? null;
+  const price = positive(() => parseAverageCost(holding.price, market));
+  const paid = positive(() => parseAverageCost(holding.paid, market));
+  if (units && price) { const value = units.mul(price); return { units, price, paid: value, calculated: { field: 'paid', value } }; }
+  if (units && paid) { const value = paid.div(units); return { units, price: value, paid, calculated: { field: 'price', value } }; }
+  if (price && paid) { const value = paid.div(price); return { units: value, price, paid, calculated: { field: 'quantity', value: value.mul(unitsPerPricedUnit) } }; }
+  return { units, price, paid, calculated: null };
+}
+
+/** Average price in USD, once there is enough data to know it. */
+export function dollarPrice(holding: Holding, market: Market): Decimal | null {
+  const { price } = holdingNumbers(holding, market);
+  return price && (holding.pesos ? priceInDollars(holding, price, market).usd : price);
+}
+
+/** The quantity and the price may be in different units, which would show a gain or a loss that does not exist. */
+function needsSplitCheck({ type, splitChecked }: Holding, price: Decimal): boolean {
+  return isSplitUnit(type) && !splitChecked && possibleSplitBefore(price, splitsOf(type)) >= 0;
+}
+
 function viewHolding(holding: Holding, rates: AnyRates | null, market: Market, prices: MarketPrices): HoldingView {
   const none = { costPerBtc: null, btc: null, paid: null, paidPesos: null, calculated: null, calculatedRate: null, usd: null, value: null, change: null };
   if (isEmptyHolding(holding)) return { status: 'empty', ...none };
-  const unitsPerPricedUnit = holding.type === 'sats' ? SATOSHIS_PER_BTC : 1;
-  let units = positive(() => parseAmount(holding.quantity, holding.type, market))?.div(unitsPerPricedUnit) ?? null;
-  let price = positive(() => parseAverageCost(holding.price, market));
-  let paid = positive(() => parseAverageCost(holding.paid, market));
-  let calculated: HoldingView['calculated'] = null;
-  if (units && price) { paid = units.mul(price); calculated = { field: 'paid', value: paid }; }
-  else if (units && paid) { price = paid.div(units); calculated = { field: 'price', value: price }; }
-  else if (price && paid) { units = paid.div(price); calculated = { field: 'quantity', value: units.mul(unitsPerPricedUnit) }; }
+  const { units, calculated, ...typed } = holdingNumbers(holding, market);
+  let { price, paid } = typed;
   if (!price) return { status: paid ? 'missingUnits' : 'missingPrice', ...none };
   let calculatedRate: HoldingView['calculatedRate'] = null;
   const paidPesos = holding.pesos ? paid : null;
@@ -168,6 +191,7 @@ function viewHolding(holding: Holding, rates: AnyRates | null, market: Market, p
     price = rate.usd;
   }
   const usd = { price, paid };
+  if (needsSplitCheck(holding, price)) return { ...none, status: 'checkSplit', calculated, calculatedRate, usd };
   const btcPerUnit = btcPerPricedUnit(holding.type, rates);
   if (!btcPerUnit) return { ...none, status: units ? 'waiting' : 'missingQuantity', calculated, calculatedRate, usd };
   const costPerBtc = price.div(btcPerUnit);
@@ -201,18 +225,18 @@ function averagesByCurrency(rows: HoldingView[]): CurrencyAverage[] {
 export function calculateAverageCost(holdings: Holding[], rates: AnyRates | null, market: Market, prices: MarketPrices = NO_PRICES): AverageCostView {
   const rows = holdings.map(holding => viewHolding(holding, rates, market, prices));
   const used = rows.flatMap((row, index) => row.status === 'empty' ? [] : [{ row, type: holdings[index].type }]);
-  const waiting = used.some(({ row, type }) => needsReport(type) && !rates && (row.status === 'waiting' || row.status === 'missingQuantity'));
+  const waiting = used.some(({ row, type }) => isSplitUnit(type) && !rates && (row.status === 'waiting' || row.status === 'missingQuantity'));
   const result = { rows, currencies: [], waiting, costPerBtc: null, btc: null, paid: null, value: null, change: null, omitted: 0, usesReport: false };
 
   // A single purchase needs no quantity: its own cost per BTC is the average.
   if (used.length === 1 && used[0].row.costPerBtc) {
     const { costPerBtc, btc, paid, value, change } = used[0].row;
-    return { ...result, currencies: averagesByCurrency(btc ? [used[0].row] : []), costPerBtc, btc, paid, value, change, usesReport: needsReport(used[0].type) };
+    return { ...result, currencies: averagesByCurrency(btc ? [used[0].row] : []), costPerBtc, btc, paid, value, change, usesReport: isSplitUnit(used[0].type) };
   }
   const complete = used.filter(({ row }) => row.status === 'complete');
   const omitted = used.length - complete.length;
   if (!complete.length) return { ...result, omitted };
   const btc = Decimal.sum(...complete.map(({ row }) => row.btc!));
   const paid = Decimal.sum(...complete.map(({ row }) => row.paid!));
-  return { ...result, currencies: averagesByCurrency(complete.map(({ row }) => row)), btc, paid, ...valuation(complete.map(({ row }) => row), paid), costPerBtc: paid.div(btc), omitted, usesReport: complete.some(({ type }) => needsReport(type)) };
+  return { ...result, currencies: averagesByCurrency(complete.map(({ row }) => row)), btc, paid, ...valuation(complete.map(({ row }) => row), paid), costPerBtc: paid.div(btc), omitted, usesReport: complete.some(({ type }) => isSplitUnit(type)) };
 }

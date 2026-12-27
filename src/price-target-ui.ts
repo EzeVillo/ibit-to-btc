@@ -1,8 +1,9 @@
 import Decimal from 'decimal.js';
-import { calculateAverageCost, formatCost } from './average-cost';
+import { approximately, calculateAverageCost, formatCost } from './average-cost';
 import type { AverageCostView } from './average-cost';
-import { approximately, describeGain, formatChange } from './average-cost-ui';
+import { describeGain, formatChange } from './average-cost-ui';
 import { formatAmount, getAmountInputRules, inputAmount, MAX_AMOUNT, parseAmount } from './conversion';
+import { updateHoldings } from './holding-splits';
 import { holdingsKey, loadHoldings } from './holdings-storage';
 import { translator } from './i18n';
 import type { Market } from './market';
@@ -34,6 +35,7 @@ export function priceTargetMarkup(market: Market): string {
         <dl class="cost-totals"><div id="target-holdings-value-row"><dt>${t('targetHoldingsValue')}</dt><dd id="target-holdings-value"></dd></div><div class="gain-row"><dt id="target-holdings-gain-label"></dt><dd id="target-holdings-gain"></dd></div><div><dt>${t('targetHoldingsBreakEven')}</dt><dd id="target-holdings-break-even"></dd></div></dl>
         <p class="cost-help"><span id="target-holdings-note"></span> <a href="${pagePath('average', market)}">${t('targetHoldingsLink')}</a></p>
       </div>
+      <p id="target-holdings-check" class="cost-omitted" hidden>${t('targetHoldingsCheck')} <a id="target-holdings-check-link" href="${pagePath('average', market)}">${t('targetHoldingsLink')}</a></p>
       ${market === 'ar' ? `<div id="target-compare" class="target-compare" hidden>
         <h3 id="target-compare-title">${t('targetCompareTitle')}</h3>
         <table class="target-table" aria-labelledby="target-compare-title"><thead><tr><td></td><th scope="col">${t('targetCompareToday')}</th><th scope="col">${t('targetCompareTarget')}</th></tr></thead><tbody id="target-compare-rows"></tbody></table>
@@ -67,7 +69,9 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, events: P
   let ratios: TargetRatios | null = null;
   let rates: AnyRates | null = null;
   let prices = NO_PRICES;
-  let holdings = loadHoldings(market);
+  /** Only the average-cost page saves the conversion after a split, because it is the one that shows it. */
+  const currentHoldings = () => updateHoldings(loadHoldings(market), market).holdings;
+  let holdings = currentHoldings();
   let edited = false;
   let example = '';
   let announcementTimer: ReturnType<typeof setTimeout> | undefined;
@@ -109,12 +113,16 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, events: P
     const today = valueAt(prices);
     const shown = Boolean(today.change && prices.bitcoin);
     element('target-holdings').hidden = !shown;
+    const toCheck = today.rows.filter(row => row.status === 'checkSplit').length;
+    element('target-holdings-check').hidden = !toCheck;
+    // The block above already has the same link.
+    element('target-holdings-check-link').hidden = shown;
     // The purchases already answer what that text explains how to find out.
     if (market === 'ar') element('target-break-even').hidden = shown;
     if (!today.change || !prices.bitcoin) return '';
     const breakEven = formatCost(breakEvenPrice(today.change, prices.bitcoin.usd), market);
     element('target-holdings-break-even').textContent = approximately(`USD ${breakEven.text}`, breakEven);
-    element('target-holdings-note').textContent = [t('targetHoldingsNote'), ...today.omitted ? [t('targetHoldingsOmitted', { count: today.omitted })] : []].join(' ');
+    element('target-holdings-note').textContent = [t('targetHoldingsNote'), ...today.omitted > toCheck ? [t('targetHoldingsOmitted', { count: today.omitted - toCheck })] : []].join(' ');
     const target = bitcoin && valueAt(pricesAt(bitcoin, prices));
     const gain = target && describeGain(target, market);
     const value = target?.value && formatCost(target.value, market);
@@ -179,7 +187,7 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, events: P
     onAccept: () => { source = field; edited = true; feedback.hide(); render(); },
   });
   const guards: Record<Field, ReturnType<typeof bindNumericInput>> = { bitcoin: bind('bitcoin'), unit: bind('unit') };
-  function reloadHoldings(): void { holdings = loadHoldings(market); render(); events.onHoldingsChange?.(); }
+  function reloadHoldings(): void { holdings = currentHoldings(); render(); events.onHoldingsChange?.(); }
   // Purchases edited in another tab, or before coming back here with the browser's Back button.
   window.addEventListener('storage', event => { if (event.key === holdingsKey(market) || event.key === null) reloadHoldings(); });
   window.addEventListener('pageshow', event => { if (event.persisted) reloadHoldings(); });
@@ -187,6 +195,7 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, events: P
   return {
     usesCcl: () => holdings.some(({ ccl }) => ccl),
     update(newRates: AnyRates, newPrices: MarketPrices) {
+      holdings = currentHoldings();
       rates = newRates; prices = newPrices; ratios = targetRatios(rates, prices);
       updateExample(prices); render(); renderTable();
     },

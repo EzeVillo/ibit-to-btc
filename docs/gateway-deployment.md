@@ -61,11 +61,11 @@ anterior de Netlify quedó desactivado antes de habilitar el cron nuevo. El esta
 del traslado están en [cloudflare-migration.md](cloudflare-migration.md).
 Las pruebas locales no acreditan acceso a proveedores ni CPU en Cloudflare Free.
 
-## Ratio del CEDEAR
+## Ratio del CEDEAR y splits
 
 El sitio de Comafi responde con un CAPTCHA a las consultas automáticas, así que el
-ratio está cargado a mano en `server/cedear-ratio.ts`. Solo se toca cuando cambia;
-la página muestra la relación, sin fecha ni aviso de antigüedad.
+ratio está cargado a mano en `src/split-events.ts`, junto con los splits de IBIT. Solo se
+toca cuando hay uno; la página muestra la relación, sin fecha ni aviso de antigüedad.
 
 El workflow «Controlar ratio del CEDEAR» (`npm run ratio:check` en local) lo calcula de
 lunes a viernes dos veces: a las 19:15 de Argentina lo inicia el Worker `ibit-checks`
@@ -103,13 +103,29 @@ Cloudflare y continúa el control de las 20:45, sujeto a los 60 días.
 
 Para publicarlo, ejecutar «Publicar IBIT en Cloudflare» con `deploy_checks` activado.
 
-Para actualizar el ratio:
+Cuando IBIT anuncie un split o cambie el ratio del CEDEAR:
 
-1. Copiar el ratio nuevo del [programa de Comafi](https://www.comafi.com.ar/custodiaglobal/Programas-CEDEARs-2483.note.aspx) en `CEDEAR_RATIO`.
-2. Hacer commit y push a `main`.
-3. Ejecutar el workflow «Publicar IBIT en Cloudflare» con `deploy_refresh` activado:
-   el push solo publica el frontend y el ratio lo escribe el Worker de actualización.
-   El valor nuevo aparece en el siguiente ciclo del cron.
+1. Confirmar el split en el sitio de iShares y el ratio en el [programa de Comafi](https://www.comafi.com.ar/custodiaglobal/Programas-CEDEARs-2483.note.aspx).
+   Un split de IBIT no implica que cambie el ratio, ni al revés.
+2. Agregar el evento al final de `SPLITS`, sin tocar los anteriores ni `FIRST_CEDEAR_RATIO`:
+
+   ```ts
+   {
+     date: '2027-03-15', // Primer día que opera en las unidades nuevas.
+     ibit: '2:1', // Cuotas después:antes. '1:1' si solo cambia el ratio.
+     cedearRatio: '10:1', // El que rige desde ese día, aunque no cambie.
+     priceBefore: { cedear: ['2.10', '7.60'], ibit: ['22.30', '71.30'] },
+   }
+   ```
+
+   Si los dos ocurren el mismo día es un solo evento; si no, uno por fecha.
+3. En `priceBefore` van el precio más bajo y el más alto en dólares desde el evento anterior, o
+   desde el comienzo, en las unidades viejas y sin ajustar (Yahoo ajusta los precios de antes
+   de un split: conviene tomarlos antes, o deshacer el ajuste). Para el CEDEAR hay que
+   considerar MEP y CCL. Ante la duda, un rango más amplio: solo hace que se le pregunte
+   a más gente, mientras que uno más chico deja pasar precios viejos sin preguntar.
+4. Hacer commit y push a `main`, y ejecutar el workflow «Publicar IBIT en Cloudflare» con
+   `deploy_refresh` activado. Se puede publicar antes de la fecha: se aplica solo ese día.
 
 ## Título de precio objetivo
 

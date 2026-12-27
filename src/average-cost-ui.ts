@@ -1,7 +1,8 @@
 import type Decimal from 'decimal.js';
-import { acceptsBitcoinRate, calculateAverageCost, COST_DECIMAL_PLACES, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
+import { acceptsBitcoinRate, approximately, calculateAverageCost, COST_DECIMAL_PLACES, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
 import type { AverageCostView, Holding, HoldingNumber, HoldingType, HoldingView, PesoRate, RateNumber } from './average-cost';
 import { AMOUNT_DECIMAL_PLACES, formatAmount, getAmountInputRules, inputDecimalPlaces } from './conversion';
+import { updateHoldings } from './holding-splits';
 import { holdingsKey, loadHoldings, MAX_HOLDINGS, MAX_NAME_LENGTH, saveHoldings } from './holdings-storage';
 import { translator } from './i18n';
 import { icon } from './icons';
@@ -13,6 +14,7 @@ import { NO_PRICES } from './market-prices';
 import type { MarketPrices } from './market-prices';
 import type { AnyRates } from './rates';
 import { reportDateLabel, timestampLabel } from './rates-feedback';
+import { createSplitPanel, updatedMessage } from './split-ui';
 import { createTransientFeedback } from './transient-feedback';
 
 const ANNOUNCEMENT_DELAY_MS = 450;
@@ -24,6 +26,7 @@ export function averageCostMarkup(market: Market): string {
       <div class="average-cost-title-row"><h2 id="holdings-title">${t('holdingsTitle')}</h2><button id="holdings-clear" class="text-button" type="button">${t('holdingsClear')}</button></div>
       <p class="cost-help">${t(market === 'ar' ? 'holdingsHelpAr' : 'holdingsHelpGlobal')}</p>${market === 'ar' ? `
       <p class="cost-help">${t('holdingsDollars')}</p>` : ''}
+      <div class="split-notice" hidden><p id="split-notice-text" class="cost-help" role="status"></p><button id="split-undo" class="link-button" type="button">${t('undo')}</button></div>
       <div id="holdings"></div>
       <div class="undo-notice"><span id="holdings-undo-text" role="status"></span><button id="holdings-undo" class="link-button" type="button" hidden>${t('undo')}</button></div>
       <button id="holding-add" class="add-holding" type="button">${icon('plus')}<span>${t('holdingAdd')}</span></button>
@@ -120,11 +123,6 @@ function signOf(value: Decimal, text: string): string {
 
 type FormattedValue = ReturnType<typeof formatAmount>;
 
-/** One sign for the whole text, however many of its values are rounded. */
-export function approximately(text: string, ...values: FormattedValue[]): string {
-  return `${values.some(value => value.approximate && !value.text.startsWith('<')) ? '≈ ' : ''}${text}`;
-}
-
 /** "Ganancia" or "Pérdida" with its amount, when the quantity is known, and its percentage. */
 export function describeGain({ value, paid, change }: Pick<AverageCostView, 'value' | 'paid' | 'change'>, market: Market): { label: string; text: string; className: string } | null {
   if (!change) return null;
@@ -135,7 +133,7 @@ export function describeGain({ value, paid, change }: Pick<AverageCostView, 'val
     className: change.isNegative() ? 'loss-value' : 'gain-value' };
 }
 
-interface Row { holding: Holding; element: HTMLFieldSetElement; render: (index: number, view: HoldingView, only: boolean) => void }
+interface Row { holding: Holding; element: HTMLFieldSetElement; focusSplit: () => void; render: (index: number, view: HoldingView, only: boolean) => void }
 interface AverageCostEvents {
   onCalculate?: () => void;
   onCombine?: () => void;
@@ -157,6 +155,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
   let rates: AnyRates | null = null;
   let prices = NO_PRICES;
   let undo: (() => void) | null = null;
+  let undoUpdate: (() => void) | null = null;
   let edited = false;
   let usedCcl = false;
   let announcementTimer: ReturnType<typeof setTimeout> | undefined;
@@ -182,7 +181,8 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
         <div class="rate-fields">${(['dollar', 'bitcoin'] as const).map(field => `<div class="cost-field"><label for="${id}-${field}">${t(field === 'dollar' ? 'rateDollar' : 'rateBitcoin')}</label><input id="${id}-${field}" class="number-input" data-field="${field}" type="text" autocomplete="off" spellcheck="false" aria-describedby="${id}-rate-help ${id}-feedback ${id}-note" /></div>`).join('')}</div>
       </div>` : ''}
       <p id="${id}-feedback" class="input-format-feedback" role="status" hidden></p>
-      <p id="${id}-note" class="holding-note"></p>`;
+      <p id="${id}-note" class="holding-note"></p>
+      <div class="holding-split" hidden></div>`;
     const part = <T extends HTMLElement>(selector: string) => fieldset.querySelector<T>(selector)!;
     const type = part<HTMLSelectElement>('[data-field="type"]');
     const name = part<HTMLInputElement>('[data-field="name"]');
@@ -217,8 +217,15 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
       else input.setAttribute('aria-label', t('holdingCalculated', { label, value: result }));
     }
 
+    const splitPanel = createSplitPanel(part('.holding-split'), id, market, next => {
+      const previous = { ...holding };
+      const answered = replaceRow(row, next);
+      setUndo(t(next.beforeSplit ? 'splitChanged' : 'splitKept'), () => replaceRow(answered, previous).focusSplit());
+      answered.focusSplit();
+    });
+
     const row: Row = {
-      holding, element: fieldset,
+      holding, element: fieldset, focusSplit: splitPanel.focus,
       render(index, view, only) {
         part('legend').textContent = t('holdingGroup', { number: index + 1 });
         const labels: Record<HoldingNumber, string> = {
@@ -247,7 +254,8 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
         remove.hidden = rows.length === 1;
         remove.setAttribute('aria-label', t('holdingRemoveLabel', { number: index + 1 }));
         note.textContent = noteFor(holding, view, only);
-        note.classList.toggle('holding-incomplete', view.status === 'missingPrice' || view.status === 'missingUnits' || view.status === 'missingRate' || (view.status === 'missingQuantity' && !only));
+        splitPanel.render(holding, view.status === 'checkSplit');
+        note.classList.toggle('holding-incomplete', view.status === 'checkSplit' || view.status === 'missingPrice' || view.status === 'missingUnits' || view.status === 'missingRate' || (view.status === 'missingQuantity' && !only));
       },
     };
     const accept = () => { feedback.hide(); change(); };
@@ -255,7 +263,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
       rules: field === 'quantity' ? quantityRules : () => getCostInputRules(market),
       onReject: feedback.show,
       onAccept: () => {
-        holding[field] = numbers[field].value; holding.editedAt = new Date().toISOString();
+        holding[field] = numbers[field].value; markEdited();
         const redundant = redundantNumber(holding, field);
         if (redundant) { holding[redundant] = numbers[redundant].value = ''; guards[redundant].sync(); }
         accept();
@@ -273,8 +281,15 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
         },
       });
       const rateGuards: Record<RateNumber, ReturnType<typeof bindNumericInput>> = { dollar: bindRate('dollar', 'bitcoin'), bitcoin: bindRate('bitcoin', 'dollar') };
-      currency.addEventListener('change', () => { saveCurrency(); accept(); });
+      currency.addEventListener('change', () => {
+        const inPesos = !!holding.pesos;
+        saveCurrency();
+        if (inPesos !== !!holding.pesos) markEdited();
+        accept();
+      });
     }
+    /** What was typed now has to be checked again: it may come from another place. */
+    function markEdited(): void { holding.editedAt = new Date().toISOString(); delete holding.splitChecked; delete holding.beforeSplit; }
     /** The rate stays in its fields when changing the currency or the type by mistake. */
     function saveCurrency(): void {
       if (currency?.value === 'usd_ccl') holding.ccl = true; else delete holding.ccl;
@@ -283,7 +298,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
     }
     name.addEventListener('input', () => { holding.name = name.value; change(); });
     type.addEventListener('change', () => {
-      holding.type = type.value as HoldingType; holding.editedAt = new Date().toISOString();
+      holding.type = type.value as HoldingType; markEdited();
       holding.quantity = numbers.quantity.value = adaptNumber(numbers.quantity.value, quantityRules());
       guards.quantity.sync(); renderCurrencies(currency?.value ?? ''); saveCurrency(); accept();
     });
@@ -309,7 +324,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
   /** The quantity is only needed to combine this purchase with others. */
   function noteFor(holding: Holding, view: HoldingView, only: boolean): string {
     const note = statusNote(holding, view, only);
-    if (!holding.pesos || !view.usd) return note;
+    if (!holding.pesos || !view.usd || view.status === 'checkSplit') return note;
     const { price, paid } = view.usd;
     const cost = formatCost(paid ?? price, market);
     // For BTC, the note already has that same price.
@@ -324,6 +339,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
     if (view.status === 'missingPrice') return t('holdingMissingPrice');
     if (view.status === 'missingUnits') return t('holdingMissingUnits');
     if (view.status === 'missingRate') return t(acceptsBitcoinRate(holding.type) ? 'holdingMissingRate' : 'holdingMissingDollar');
+    if (view.status === 'checkSplit') return t('splitNote');
     if (view.status === 'waiting') return t('costWait');
     if (view.status === 'missingQuantity' && !only) return t('holdingMissingQuantity');
     if (!view.costPerBtc) return t('costWait');
@@ -360,6 +376,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
   }
 
   function resultNote(view: AverageCostView): string {
+    if (!view.costPerBtc && view.rows.some(row => row.status === 'checkSplit')) return '';
     if (!view.costPerBtc) return t(view.waiting ? 'costWait' : 'averageEnter');
     return view.usesReport && rates ? t('averageReport', { date: reportDateLabel(rates.asOf, market) }) : t('averageOwnData');
   }
@@ -393,7 +410,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
     element('cost-result-note').textContent = resultNote(view);
     clearTimeout(announcementTimer);
     announcementTimer = setTimeout(() => {
-      element('cost-announcement').textContent = cost && edited ? `${t('averageAnnouncement', { value: approximately(cost.text, cost) })} ${gain} ${omitted}`.trim() : '';
+      element('cost-announcement').textContent = cost && edited ? `${t('averageAnnouncement', { value: approximately(cost.text, cost) })} ${gain} ${omitted}`.trim() : edited && view.rows.some(row => row.status === 'checkSplit') ? omitted : '';
     }, ANNOUNCEMENT_DELAY_MS);
     // Restored purchases and automatic refreshes are not a new use.
     if (edited && view.costPerBtc) events.onCalculate?.();
@@ -412,7 +429,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
 
   function change(): void {
     edited = true;
-    setUndo('', null);
+    setUndo('', null); hideUpdated();
     save(); render(); reportCcl();
   }
 
@@ -423,6 +440,29 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
   function replaceRows(next: Holding[]): void {
     rows = (next.length ? next : [emptyHolding(defaultHoldingType(market))]).map(createRow);
     list.replaceChildren(...rows.map(row => row.element));
+  }
+
+  function replaceRow(row: Row, holding: Holding): Row {
+    const next = createRow(holding);
+    rows[rows.indexOf(row)] = next; row.element.replaceWith(next.element); change();
+    return next;
+  }
+
+  function hideUpdated(): void { root.querySelector<HTMLElement>('.split-notice')!.hidden = true; undoUpdate = null; }
+
+  /** Shows a saved list. Purchases from before a split are converted, saying so and with the option to undo it. */
+  function showHoldings(saved: Holding[]): void {
+    const { holdings: current, updated } = updateHoldings(saved, market);
+    replaceRows(current);
+    if (!updated.length) return;
+    save();
+    root.querySelector<HTMLElement>('.split-notice')!.hidden = false;
+    element('split-notice-text').textContent = updatedMessage(updated, market);
+    undoUpdate = () => {
+      const editedAt = new Date().toISOString();
+      for (const { index, before } of updated) current[index] = { ...before, editedAt, splitChecked: true };
+      replaceRows(current); change(); focusField(rows[0], 'type');
+    };
   }
 
   const focusField = (row: Row, field: string) => row.element.querySelector<HTMLElement>(`[data-field="${field}"]`)!.focus();
@@ -451,6 +491,7 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
     undoButton.focus();
   });
   undoButton.addEventListener('click', () => undo?.());
+  element('split-undo').addEventListener('click', () => undoUpdate?.());
   element('holdings-export').addEventListener('click', () => {
     // The byte order mark lets spreadsheets read accents correctly.
     const url = URL.createObjectURL(new Blob([`\uFEFF${holdingsCsv(holdings(), market, rates, prices)}`], { type: 'text/csv;charset=utf-8' }));
@@ -461,9 +502,17 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
   // Another tab saved its list: show it instead of overwriting it with the next edit here.
   window.addEventListener('storage', event => {
     if (event.key !== holdingsKey(market) && event.key !== null) return;
-    replaceRows(loadHoldings(market)); setUndo('', null); render(); reportCcl();
+    hideUpdated(); showHoldings(loadHoldings(market)); setUndo('', null); render(); reportCcl();
   });
 
-  replaceRows(loadHoldings(market)); render(); usedCcl = usesCcl();
-  return { usesCcl, update(newRates: AnyRates | null, newPrices: MarketPrices) { rates = newRates; prices = newPrices; render(); } };
+  showHoldings(loadHoldings(market)); render(); usedCcl = usesCcl();
+  return {
+    usesCcl,
+    update(newRates: AnyRates | null, newPrices: MarketPrices) {
+      rates = newRates; prices = newPrices;
+      // The page may have been open since before the split.
+      if (updateHoldings(holdings(), market).updated.length) showHoldings(holdings());
+      render();
+    },
+  };
 }

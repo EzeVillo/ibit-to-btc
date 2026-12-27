@@ -88,7 +88,7 @@ referencia hasta una nueva verificación exitosa.
 
 El refresco retiene por separado el informe y cada precio. Un fallo de una
 fuente permite actualizar las otras. El ratio del CEDEAR se carga a mano
-(ver [gateway-deployment.md](gateway-deployment.md#ratio-del-cedear)). `refreshFailures`
+(ver [gateway-deployment.md](gateway-deployment.md#ratio-del-cedear-y-splits)). `refreshFailures`
 identifica los datos que fallaron en el último ciclo y se limpia al recuperarse.
 El `fetchedAt` general conserva la fecha en que se consultó el informe del fondo
 para ese mercado. Los avisos detallan proveedor, valor retenido, última verificación

@@ -2,6 +2,7 @@ import { validateGlobalRates, validateRates } from './rates';
 import type { AnyRates } from './rates';
 import type { Market } from './market';
 import { ratesEndpoint } from './rates-endpoint';
+import { inCurrentUnits } from './splits';
 
 export type RatesFailure = 'offline' | 'network' | 'timeout' | 'backend' | 'sources' | 'invalid';
 
@@ -49,7 +50,7 @@ export async function requestRates(market: Market): Promise<AnyRates> {
     throw new RatesLoadError(sourceFailure ? 'sources' : 'backend');
   }
   try {
-    return market === 'ar' ? validateRates(body) : validateGlobalRates(body);
+    return inCurrentUnits(market === 'ar' ? validateRates(body) : validateGlobalRates(body));
   } catch {
     throw new RatesLoadError('invalid');
   }

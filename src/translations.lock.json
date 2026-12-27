@@ -1227,6 +1227,110 @@
     "es": "428aae57ae979c2bd8d93d801c2ceafee653ab0a1aa8906a965ef91351ab6bf8",
     "en": "89314a38abc0214f1ffe2930ef03447f3e33b8528120cf98dc88599a4b1b4e13"
   },
+  "splitOpen": {
+    "es": "ce57ddfd1d55b226c2a424dd708fc217c5c5cfd59bc301e25f7ffbde71d5accd",
+    "en": "cfc8c7ac493384bf634a2a6c154d126b91db2e87ac75fe718417f0a710df22e2"
+  },
+  "splitChecked": {
+    "es": "9504327d82b9fe3e9e82aeb160d595476692856d1f66e7dddae318742bc48288",
+    "en": "a29bd9c2142bc3085181356edde5ffbb9a879504ee946209d42ea4f1b03a86cc"
+  },
+  "splitChange": {
+    "es": "b322167924121f7b81492c4ceced19d2f683a6eb789354345431dc0225437f28",
+    "en": "c0bf75bd78bf9572596720d596bd5a20a5b9145cde0fe50dec1e783cb184d69b"
+  },
+  "splitTitle": {
+    "es": "6f23f197dab49125d5b1cee7c682aaa590d8e30bf03912ea93d37aa2e5653760",
+    "en": "aeaeafaadf21a4ee6b0a15ba0ae8a63be7ee9f0e7a8ca2b7ac0f31573dc7e77d"
+  },
+  "splitHappenedEach": {
+    "es": "8931c2251df261338deb8c07beb384849ee78d150d9c817e2e7b07b778d84fe8",
+    "en": "12ec67baf2d24c7b0756bb6c1f5ed6369fad3fdabe20cc81f26153ee9d87882a"
+  },
+  "splitHappened": {
+    "es": "6b20b0dec84eb52d4ca4b5d7e668d7a2a2967f9a9c5183f0fd85f68fef5cd664",
+    "en": "60e4653e6d6b56b14845d98b1891dfae5583fe07a6db24bfb070b1bfef09a5cb"
+  },
+  "splitBrokers": {
+    "es": "bef6813f2a0fe42e60d583c9b599450262a3bdf59ac60ea9d48a60da1d02e59d",
+    "en": "055d8b326a272ce37ec2d97c75bcceb0e7f68223f7e46fad0512f9e8d9de4fef"
+  },
+  "splitWhich": {
+    "es": "a327d5a3da8958b8ec18242d824efed52f4413e0bee35f162914307520216180",
+    "en": "2d8965ff191770ca27c1f2664c1fdd37a23fe48f946fe463ef506e9490897656"
+  },
+  "splitDate": {
+    "es": "5e64b7d27c6be8560d1d772ba9f55eabe715491c862b5fa6412ae4b2ad39a839",
+    "en": "e738d40fe965be8c9da606734e88328d52755baeb83cf6701ecc6a7bcb7142ec"
+  },
+  "splitDates": {
+    "es": "8680972e1423748fdffed3b701fe637c725d113e427dace8a10d6f284ce18d69",
+    "en": "7994c35d3e1e92837312ec8f2853672d2e654242a3083a9f9bbe51c1e459d2e1"
+  },
+  "splitChoice": {
+    "es": "95270b3aa8ec45e0659690b30c97c23942ca20de276d714f3438f5691a20da26",
+    "en": "2a4d8c5a2b9c3eec408dba472ad4c8a4baba108ae665021fa11cb95d791e8f65"
+  },
+  "splitChoicePrice": {
+    "es": "24d28a5fa1f3fd85d610b042b4fde4205824811da2e3b12be2cc866af6e47953",
+    "en": "a91bf5429b7d9705d53e5f17c672afcd0dfa9d502cf7186fd9f6d6f170e76ca2"
+  },
+  "splitCurrent": {
+    "es": "a8213997be08d914223acd3d741006a14b1fea732cf4ffde448e4c19e8d6bc68",
+    "en": "a4d602b33e89fd14bfa2c8b2ee8a96aa9d4249350c17490a38e27a628eb31f6d"
+  },
+  "splitOldPrice": {
+    "es": "d9bf18b1271edbbfc9955de2bcf6cb72aee8f6ed40c00e1b4889c0402edb024c",
+    "en": "3516f137e2646256e5443a6b17586122d409c496a9e9a46d9d26f053d63eed11"
+  },
+  "splitOldAll": {
+    "es": "f477d937cda16713df0c352a7ea1839a8b116556f3fc611c2add52b52e71609e",
+    "en": "876f35ecb26a808de3eeaf523d7abfc6c822af55c156b2b77c90c47b44d4fff1"
+  },
+  "splitNote": {
+    "es": "db44039b7bd12685ae83b88fbd11fc239f8352c19b67f7f1f1f08c627d0dc40e",
+    "en": "e4fea46b70b46880c78a18be7918c7c4d3b22d24cf87d46ab3e11a21135bad54"
+  },
+  "splitChanged": {
+    "es": "9e491a56ed12b9fc1e4126b984f777f8e5d4110b993caf429072889acfcca694",
+    "en": "4a7b79ff0ccf141a46da933a6ec73d9630dcb41eb3456bb75c606cd565e5d24a"
+  },
+  "splitKept": {
+    "es": "f7a6f65b5c3e26348982d44cf8b877b8160a047b325fbc8ba5ec1ea0d06918dd",
+    "en": "b35cdbaec30dc66147ede8e973f789291f79f45f9f4220a5c1576190895fd6bc"
+  },
+  "splitUpdatedOne": {
+    "es": "a62386a2f0e3a66dfca03314bcd3ad8451f4c5358a3c4d5ccfbc55a233f34bde",
+    "en": "5a9822d058b3a31705620c258d1993f3a9590a835dc6cfa8a1c695c29d5e7f32"
+  },
+  "splitUpdatedMany": {
+    "es": "246638e93bfcaa1ef94f75ac5c7c0bb8a0617d617099a3d22757948f0ca6e7c9",
+    "en": "e19d1dc9e97034d30361fba2e71e8c408aa33b90852181897919a58fb4a98514"
+  },
+  "splitQuantityPrice": {
+    "es": "b6431f7d4b7d7e33f4ccd11a8609d213d4f98187cbe8d576b9eb2a99089f7baa",
+    "en": "9685f57c14daa1b726553ffd0950667fca3e9de30accb9415205dc77647b75f1"
+  },
+  "splitUnitPrice": {
+    "es": "33248d16d3246761d9768ecd26b9dc62816b431267153a9025cfb34f5c504625",
+    "en": "018e9ceba4feea87a5afa06e675704a1a71918e61941c43542859ab9b2666d41"
+  },
+  "splitCedear": {
+    "es": "23aa0b1ba30d63ee612a20e68333fce90dcb0ce4c238cfcf14a88349d8e7af23",
+    "en": "23aa0b1ba30d63ee612a20e68333fce90dcb0ce4c238cfcf14a88349d8e7af23"
+  },
+  "splitCedears": {
+    "es": "23aa0b1ba30d63ee612a20e68333fce90dcb0ce4c238cfcf14a88349d8e7af23",
+    "en": "1522eac1091e6f771e172a10691125e7e09f339a820ecdda126c22705d526c5e"
+  },
+  "splitShare": {
+    "es": "e8e587e0d5af9dbccfde0f142c040a899773c228e09ec8936a43ac573035c629",
+    "en": "451ade98496b1cc6d22cc547cd7942c5d0dc22a9855d6c599a352818dd200f32"
+  },
+  "splitShares": {
+    "es": "9c624028ad0d059e28da2183b089201515c81fe46ee4ad53c5b1012c4d6da12f",
+    "en": "5618e3576761e13be014c704728e45ef3f2d4b11c5ac4e4ed491cf62431e46e3"
+  },
   "averageAnnouncement": {
     "es": "e901ee8f7042803206f133c9e7da415ef6cb2d1dee845127c47a4667bc9dc05f",
     "en": "112cdeb55b69fad7b1e62f9fd1e3e390b74d4f125542527538429c15b4a70c0a"
@@ -1354,6 +1458,10 @@
   "targetHoldingsOmitted": {
     "es": "6f6f43f4e3eec089bdddec8a50b62c4232b35a114645bff3b14719acdae0f73c",
     "en": "cb7683a72a74fda4bf398250495a50c05699ecac0b16ec33c7a1d4ac3d272d38"
+  },
+  "targetHoldingsCheck": {
+    "es": "d9e5804e63c75ca9afee5431e1b0afd75aa69e1edf88519d3c0646b01de58075",
+    "en": "1e8e4b5a24d2b4ffedaba5f3a8c0bdd85b86d5b889c6d53b82e2cd13eb31678b"
   },
   "targetHoldingsLink": {
     "es": "83510726e40ef4aeb6864881bf0d7d627b28c660e6e34eba75d66c76b38a30f2",

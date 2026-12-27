@@ -2,6 +2,7 @@ import { appendFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { manualCedearRatio } from '../server/cedear-ratio.ts';
+import { cedearRatioAt } from '../src/splits.ts';
 import { issuesClient, ownIssues } from './github-issues.mjs';
 
 /**
@@ -41,11 +42,12 @@ export function ratioFromCloses([ibit, cedear, adr, local], now = Date.now()) {
   return { value: ibit.get(day) * (local.get(day) * GGAL_SHARES_PER_ADR / adr.get(day)) / cedear.get(day), day };
 }
 
-export function evaluateRatio({ value, day }, loaded) {
+/** Compares with the ratio of the day of those closes, which can be the one before a change. */
+export function evaluateRatio({ value, day }, loaded = cedearRatioAt(Date.parse(`${day}T12:00:00Z`))) {
   const { cedearRatio, cedearsPerShare } = manualCedearRatio(loaded);
   const detail = `Los cierres del ${day} dan ${value.toFixed(2)} CEDEAR por cuota`;
   if (Math.round(value) === Number(cedearsPerShare)) return { status: 'match', message: `${detail}: coincide con el ratio cargado, ${cedearRatio}.` };
-  return { status: 'mismatch', message: `${detail} y está cargado ${cedearRatio}. El ratio nuevo parece ser ${Math.round(value)}:1. Puede ser una falsa alarma: confirmalo en Comafi y, si cambió, actualizá server/cedear-ratio.ts (docs/gateway-deployment.md).` };
+  return { status: 'mismatch', message: `${detail} y está cargado ${cedearRatio}. El ratio nuevo parece ser ${Math.round(value)}:1. Puede ser una falsa alarma: confirmalo en Comafi y, si cambió, agregalo en src/split-events.ts (docs/gateway-deployment.md).` };
 }
 
 /** One open issue per problem. */

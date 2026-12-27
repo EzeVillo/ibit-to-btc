@@ -1,8 +1,9 @@
 import { acceptsBitcoinRate, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
-import type { Holding, HoldingType, PesoRate } from './average-cost';
+import type { Holding, HoldingNumber, HoldingType, PesoRate } from './average-cost';
 import { getAmountInputRules } from './conversion';
 import type { Market } from './market';
 import { numericInputError } from './numeric-input';
+import { isSplitUnit } from './splits';
 
 export const MAX_HOLDINGS = 50;
 export const MAX_NAME_LENGTH = 40;
@@ -22,19 +23,31 @@ function restorePesos(value: unknown, type: HoldingType, market: Market): PesoRa
   return { dollar, bitcoin: dollar || !acceptsBitcoinRate(type) ? '' : bitcoin };
 }
 
+/** The three numbers if all of them could have been typed. */
+function restoreNumbers(value: Record<string, unknown>, type: HoldingType, market: Market): Record<HoldingNumber, string> | null {
+  // Lists saved before the total existed do not include it.
+  const { quantity, price, paid = '' } = value;
+  if (typeof quantity !== 'string' || typeof price !== 'string' || typeof paid !== 'string') return null;
+  if (numericInputError(quantity, getAmountInputRules(type, market), true) || [price, paid].some(cost => numericInputError(cost, getCostInputRules(market), true))) return null;
+  return { quantity, price, paid };
+}
+
 function restoreHolding(value: unknown, market: Market): Holding | null {
   if (!value || typeof value !== 'object') return null;
-  // Lists saved before the total existed do not include it.
-  const { type, name, quantity, price, paid = '', pesos: storedPesos, ccl, editedAt } = value as Record<string, unknown>;
+  const { type, name, pesos: storedPesos, ccl, editedAt, splitChecked, beforeSplit } = value as Record<string, unknown>;
   const known = holdingTypesFor(market).find(candidate => candidate === type);
-  if (!known || typeof name !== 'string' || typeof quantity !== 'string' || typeof price !== 'string' || typeof paid !== 'string') return null;
-  if (numericInputError(quantity, getAmountInputRules(known, market), true) || [price, paid].some(cost => numericInputError(cost, getCostInputRules(market), true))) return null;
+  if (!known || typeof name !== 'string') return null;
+  const numbers = restoreNumbers(value as Record<string, unknown>, known, market);
+  if (!numbers) return null;
   // Reading pesos as dollars would be worse than losing the row.
   const pesos = restorePesos(storedPesos, known, market);
   if (pesos === null) return null;
-  const holding: Holding = { type: known, name: name.slice(0, MAX_NAME_LENGTH), quantity, price, paid, ...pesos && { pesos },
+  const checked = splitChecked === true && isSplitUnit(known);
+  const typed = checked && beforeSplit && typeof beforeSplit === 'object' ? restoreNumbers(beforeSplit as Record<string, unknown>, known, market) : null;
+  const holding: Holding = { type: known, name: name.slice(0, MAX_NAME_LENGTH), ...numbers, ...pesos && { pesos },
     ...ccl === true && market === 'ar' && known === 'cedear' && !pesos && { ccl },
-    ...typeof editedAt === 'string' && Number.isFinite(Date.parse(editedAt)) && { editedAt } };
+    ...typeof editedAt === 'string' && Number.isFinite(Date.parse(editedAt)) && { editedAt },
+    ...checked && { splitChecked: true }, ...typed && { beforeSplit: typed } };
   const redundant = redundantNumber(holding, 'price');
   return redundant ? { ...holding, [redundant]: '' } : holding;
 }

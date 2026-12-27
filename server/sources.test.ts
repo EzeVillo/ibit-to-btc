@@ -12,8 +12,19 @@ describe('fuentes oficiales', () => {
   it.each([null, [], {}, { error: 'BAD_REQUEST' }, fundFacts({ btc: 0 }), fundFacts({ btc: 40_000 }), fundFacts({ asOfDate: 20260231 }), fundFacts({ asOfDate: 0 })])('rechaza una ficha incompleta o inválida: %j', value => {
     expect(() => parseHoldings(value)).toThrow();
   });
-  it('rechaza una canasta de otro tamaño, que daría otra equivalencia', () => {
-    expect(() => parseHoldings(fundFacts({ sharesPerBasket: 80_000 }))).toThrow('cuotas por canasta');
+  it.each([[80_000, 44.8], [120_000, 67.2], [400_000, 224], [20_000, 11.2], [4_000, 2.24]])('usa el tamaño de la canasta si cambia por un split (%s cuotas)', (sharesPerBasket, btc) => {
+    expect(parseHoldings(fundFacts({ btc, sharesPerBasket })).btcPerShare).toBe('0.00056');
+  });
+
+  it('sigue un split que mantiene la canasta en 40.000 cuotas', () => {
+    expect(parseHoldings(fundFacts({ btc: 11.2 })).btcPerShare).toBe('0.00028');
+  });
+
+  it('rechaza un tamaño que no sale de un split y los datos de días distintos', () => {
+    expect(() => parseHoldings(fundFacts({ sharesPerBasket: 50_000 }))).toThrow('cuotas por canasta');
+    const mixed = fundFacts();
+    mixed.componentsByNameMap.keyFundFacts.containersByNameMap.default.dataPointsByNameMap.sharesOutstanding.asOfDate = 20261007;
+    expect(() => parseHoldings(mixed)).toThrow('fechas distintas');
   });
   it('convierte el ratio cargado a mano, y el valor vigente es válido', () => {
     expect(manualCedearRatio('20:1')).toEqual({ cedearRatio: '20:1', cedearsPerShare: '20' });

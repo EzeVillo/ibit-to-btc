@@ -61,7 +61,7 @@ quotes or amounts that could go stale.
 The gateway accepts `GET /api/rates?market=global` and `?market=ar`. Omitting `market` is the same as `ar`; other parameters, duplicate markets and write methods are rejected. Responses are cached per market, but a single private Durable Object coordinates reading the snapshot for both markets: 100 simultaneous uncached requests share a single KV read. The international quote doesn't depend on Data912 succeeding. If there has never been a valid USD quote, that conversion is disabled; if there was one and its update fails, it's kept with its original timestamp and a staleness warning. Prices are never made up and their dates are not updated when they're reused.
 
 ```text
-BTC_per_IBIT = basket_BTC / 40000
+BTC_per_IBIT = basket_BTC / basket_shares
 From USD:
 IBIT = USD / IBIT_price_USD
 BTC = IBIT × BTC_per_IBIT
@@ -113,7 +113,7 @@ npm run preview
 ## References and formulas
 
 - CEDEAR/IBIT ratio: Banco Comafi's program, kept by hand in `server/cedear-ratio.ts`, because Comafi's site answers automated requests with a CAPTCHA. On weekdays, a workflow compares it with the ratio implied by closing prices. See [how to update it](docs/gateway-deployment.md#ratio-del-cedear) (in Spanish).
-- BTC per share: the BTC in a creation basket ("Basket Bitcoin Amount") / 40,000 shares. It comes from the API behind the fund page, which gives it without rounding and with its date; it has no public documentation. The fund's BTC isn't divided by its shares outstanding because iShares publishes those shares "as of the prior day": on 2026-12-24 that calculation was 0.41% too high. If a basket stops having 40,000 shares, for example after a split, the data is rejected and the previous one is kept.
+- BTC per share: the BTC in a creation basket ("Basket Bitcoin Amount") / the shares it has, 40,000 today. That size is calculated from the basket in dollars and the net assets per share, so a split that multiplies or divides it by a whole number is followed automatically. It comes from the API behind the fund page, which gives it without rounding and with its date; it has no public documentation. The fund's BTC isn't divided by its shares outstanding because iShares publishes those shares "as of the prior day": on 2026-12-24 that calculation was 0.41% too high. If a basket stops having 40,000 shares, for example after a split, the data is rejected and the previous one is kept.
 - Satoshis: 1 BTC = 100000000 sats. Calculated directly from BTC, without fetching another quote.
 - ARS: latest reference price of the **IBIT** ticker (the CEDEAR in pesos).
 - USD MEP: latest reference price of **IBITD** (the CEDEAR settled in local dollars). Internally it maps to `asset: usd` and `cedearUsd`.

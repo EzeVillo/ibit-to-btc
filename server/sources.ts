@@ -6,7 +6,19 @@ import { fetchSession } from './byma-session.ts';
 import { manualCedearRatio } from './cedear-ratio.ts';
 
 /** Shares that a creation basket has had since the fund started. */
-const SHARES_PER_BASKET = 40_000;
+const INITIAL_SHARES_PER_BASKET = 40_000;
+
+/**
+ * iShares only states the size of a basket in a text, so it is calculated: its dollars divided by the net assets per share.
+ * The result is almost exact, and a split can only multiply or divide the initial size by a whole number.
+ */
+function sharesPerBasket(dollars: Decimal, shares: Decimal, netAssets: Decimal): Decimal {
+  const estimate = dollars.mul(shares).div(netAssets);
+  const growth = estimate.div(INITIAL_SHARES_PER_BASKET);
+  const size = growth.gte(1) ? growth.round().mul(INITIAL_SHARES_PER_BASKET) : new Decimal(INITIAL_SHARES_PER_BASKET).div(growth.pow(-1).round());
+  if (estimate.div(size).minus(1).abs().gt('0.02')) throw new Error('No se pudo determinar la cantidad de cuotas por canasta de iShares.');
+  return size;
+}
 
 /**
  * BTC per share from the fund's creation basket. The total BTC divided by the shares outstanding is not used because iShares
@@ -22,13 +34,11 @@ export function parseHoldings(value: unknown): Pick<Rates, 'asOf' | 'btcPerShare
   };
   // Despite its name, BasketBitcoinAmount is the basket in dollars; basketAmt is the one in BTC.
   const [btc, dollars, shares, netAssets] = ['basketAmt', 'BasketBitcoinAmount', 'sharesOutstanding', 'totalNetAssetsFundLevel'].map(read);
-  // The basket in dollars divided by the net assets per share gives its size, which a split could change.
-  if ([dollars, shares, netAssets].every(({ date }) => date === btc.date)
-    && dollars.number.mul(shares.number).div(netAssets.number).div(SHARES_PER_BASKET).minus(1).abs().gt('0.01')) throw new Error('Cambió la cantidad de cuotas por canasta de iShares.');
+  if ([dollars, shares, netAssets].some(({ date }) => date !== btc.date)) throw new Error('Los datos de iShares tienen fechas distintas.');
   const [, year, month, day] = /^(\d{4})(\d{2})(\d{2})$/.exec(btc.date) ?? [];
   if (!year) throw new Error('La fecha de iShares no es válida.');
   // Validate at the source boundary so a malformed answer can retain the previous one.
-  const valid = validateGlobalRates({ asOf: `${year}-${month}-${day}`, btcPerShare: btc.number.div(SHARES_PER_BASKET).toDecimalPlaces(18).toFixed(),
+  const valid = validateGlobalRates({ asOf: `${year}-${month}-${day}`, btcPerShare: btc.number.div(sharesPerBasket(dollars.number, shares.number, netAssets.number)).toDecimalPlaces(18).toFixed(),
     market: 'global', fetchedAt: new Date().toISOString(), ibitUsd: null, quoteStatus: 'unavailable', sources: GLOBAL_SOURCES });
   return { asOf: valid.asOf, btcPerShare: valid.btcPerShare };
 }

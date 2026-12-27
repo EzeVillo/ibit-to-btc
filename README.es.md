@@ -61,7 +61,7 @@ cotizaciones ni cantidades que puedan quedar desactualizadas.
 El gateway admite `GET /api/rates?market=global` y `?market=ar`. Omitir `market` equivale a `ar`; otros parámetros, mercados duplicados y métodos de actualización se rechazan. Las respuestas se cachean por mercado, pero un único Durable Object privado coordina la lectura del snapshot de ambos mercados: 100 solicitudes simultáneas sin caché comparten una sola lectura de KV. La consulta internacional no depende del éxito de Data912. Si nunca hubo una cotización USD válida se deshabilita esa conversión; si hubo una y su actualización falla se conserva con su timestamp original y un aviso de antigüedad. No se inventan precios ni se actualizan sus fechas al reutilizarlos.
 
 ```text
-BTC_por_IBIT = BTC_de_la_canasta / 40000
+BTC_por_IBIT = BTC_de_la_canasta / cuotas_de_la_canasta
 Desde USD:
 IBIT = USD / precio_IBIT_USD
 BTC = IBIT × BTC_por_IBIT
@@ -113,7 +113,7 @@ npm run preview
 ## Referencias y fórmulas
 
 - Ratio CEDEAR/IBIT: programa de Banco Comafi, cargado a mano en `server/cedear-ratio.ts`, porque el sitio de Comafi responde con un CAPTCHA a las consultas automáticas. De lunes a viernes, un workflow lo compara con el que surge de los precios de cierre. Ver [cómo actualizarlo](docs/gateway-deployment.md#ratio-del-cedear).
-- BTC por cuota: los BTC de una canasta de creación («Basket Bitcoin Amount») / 40.000 cuotas. Salen de la API que usa la página del fondo, que los da sin redondear y con su fecha; no tiene documentación pública. No se dividen los BTC del fondo por las cuotas en circulación porque iShares publica esas cuotas «as of the prior day»: el 2026-12-24 esa cuenta daba 0,41 % de más. Si la canasta deja de tener 40.000 cuotas, por ejemplo por un split, el dato se rechaza y se conserva el anterior.
+- BTC por cuota: los BTC de una canasta de creación («Basket Bitcoin Amount») / las cuotas que tiene, hoy 40.000. Ese tamaño se calcula con los dólares de la canasta y el patrimonio por cuota, así que un split que lo multiplique o divida por un número entero se sigue solo. Salen de la API que usa la página del fondo, que los da sin redondear y con su fecha; no tiene documentación pública. No se dividen los BTC del fondo por las cuotas en circulación porque iShares publica esas cuotas «as of the prior day»: el 2026-12-24 esa cuenta daba 0,41 % de más. Si la canasta deja de tener 40.000 cuotas, por ejemplo por un split, el dato se rechaza y se conserva el anterior.
 - Satoshis: 1 BTC = 100000000 sats. Se calculan directamente desde BTC, sin consultar otra cotización.
 - ARS: último precio de referencia de la especie **IBIT** (CEDEAR en pesos).
 - USD MEP: último precio de referencia de **IBITD** (el CEDEAR con liquidación en dólares locales). Internamente corresponde a `asset: usd` y `cedearUsd`.

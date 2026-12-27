@@ -256,12 +256,12 @@
     "en": "IBIT and Bitcoin"
   },
   "btcMethod": {
-    "es": "Tomamos de iShares los BTC de una canasta de 40.000 cuotas de IBIT y los dividimos por 40.000.",
-    "en": "We take the BTC in a basket of 40,000 IBIT shares from iShares and divide it by 40,000."
+    "es": "Tomamos de iShares los BTC de una canasta de cuotas de IBIT y los dividimos por las cuotas que tiene.",
+    "en": "We take the BTC in a basket of IBIT shares from iShares and divide it by the shares it has."
   },
   "btcMethodLoaded": {
-    "es": "1 IBIT ≈ {btc} BTC. iShares informa los BTC de una canasta de 40.000 cuotas, con fecha {date}, y los dividimos por 40.000.",
-    "en": "1 IBIT ≈ {btc} BTC. iShares reports the BTC in a basket of 40,000 shares, dated {date}, and we divide it by 40,000."
+    "es": "1 IBIT ≈ {btc} BTC. iShares informa los BTC de una canasta de cuotas, con fecha {date}, y los dividimos por las cuotas que tiene.",
+    "en": "1 IBIT ≈ {btc} BTC. iShares reports the BTC in a basket of shares, dated {date}, and we divide it by the shares it has."
   },
   "btcMethodReason": {
     "es": "No dividimos todos los BTC del fondo por las cuotas en circulación porque iShares publica esas cuotas con un día de atraso. Cuando entra o sale mucho dinero, esa cuenta puede errar cerca de un 1 %.",
@@ -736,16 +736,16 @@
     "en": "How much Bitcoin does one IBIT CEDEAR represent?"
   },
   "faqAmountAnswerAr": {
-    "es": "iShares informa los BTC de una canasta de 40.000 cuotas de IBIT. Los dividimos por 40.000 y luego por la cantidad de CEDEAR que equivalen a una cuota, según Comafi. Ingresá 1 CEDEAR para ver el resultado con el informe disponible y su fecha. La equivalencia puede cambiar con las comisiones del fondo y el ratio del CEDEAR.",
-    "en": "iShares reports the BTC in a basket of 40,000 IBIT shares. We divide it by 40,000, then by the number of CEDEARs equivalent to one share according to Comafi. Enter 1 CEDEAR to see the result using the available report and its date. The equivalent can change with fund fees and the CEDEAR ratio."
+    "es": "iShares informa los BTC de una canasta de cuotas de IBIT. Los dividimos por las cuotas que tiene y luego por la cantidad de CEDEAR que equivalen a una cuota, según Comafi. Ingresá 1 CEDEAR para ver el resultado con el informe disponible y su fecha. La equivalencia puede cambiar con las comisiones del fondo y el ratio del CEDEAR.",
+    "en": "iShares reports the BTC in a basket of IBIT shares. We divide it by the shares it has, then by the number of CEDEARs equivalent to one share according to Comafi. Enter 1 CEDEAR to see the result using the available report and its date. The equivalent can change with fund fees and the CEDEAR ratio."
   },
   "faqAmountQuestionGlobal": {
     "es": "¿Cuánto Bitcoin representa una cuota de IBIT?",
     "en": "How much Bitcoin does one IBIT share represent?"
   },
   "faqAmountAnswerGlobal": {
-    "es": "iShares informa los BTC de una canasta de 40.000 cuotas de IBIT, y los dividimos por 40.000. Ingresá 1 IBIT para ver la equivalencia y la fecha del informe. Los BTC por cuota no son constantes: tienden a disminuir gradualmente por las comisiones y gastos del fondo.",
-    "en": "iShares reports the BTC in a basket of 40,000 IBIT shares, and we divide it by 40,000. Enter 1 IBIT to see the equivalent and the report date. BTC per share is not constant: it tends to decrease gradually due to the fund’s fees and expenses."
+    "es": "iShares informa los BTC de una canasta de cuotas de IBIT, y los dividimos por las cuotas que tiene. Ingresá 1 IBIT para ver la equivalencia y la fecha del informe. Los BTC por cuota no son constantes: tienden a disminuir gradualmente por las comisiones y gastos del fondo.",
+    "en": "iShares reports the BTC in a basket of IBIT shares, and we divide it by the shares it has. Enter 1 IBIT to see the equivalent and the report date. BTC per share is not constant: it tends to decrease gradually due to the fund’s fees and expenses."
   },
   "faqReverseQuestionAr": {
     "es": "¿Cuántos CEDEAR de IBIT equivalen a un Bitcoin?",

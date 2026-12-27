@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { TITLES, closes, evaluateRatio, planIssues, ratioFromCloses } from './check-cedear-ratio.mjs';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SPLITS } from '../src/split-events.ts';
+import { SPLIT_TITLE, TITLES, closes, evaluateRatio, planIssues, planSplitIssues, ratioFromCloses, reportedSplits, splitAlerts } from './check-cedear-ratio.mjs';
 
 const days = ['2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23'];
 const now = Date.parse('2026-12-23T22:15:00Z');
@@ -47,6 +48,49 @@ describe('ratio check result', () => {
   });
   it('suggests the new ratio', () => {
     expect(evaluateRatio({ value: 20.3, day: '2026-12-23' }, '10:1').message).toContain('parece ser 20:1');
+  });
+});
+
+describe('splits', () => {
+  const published = [...SPLITS];
+  afterEach(() => { SPLITS.splice(0, SPLITS.length, ...published); });
+  const load = (...events) => { SPLITS.splice(0, SPLITS.length, ...events.map(([date, ibit, cedearRatio]) => ({ date, ibit, cedearRatio, priceBefore: { cedear: ['2', '7'], ibit: ['20', '70'] } }))); };
+  const split = (to, from = 1, date = '2027-03-15') => ({ date, to, from });
+  const titles = (ibit, cedear) => splitAlerts({ ibit, cedear }).map(({ title }) => title);
+
+  it('reads the ones reported by Yahoo', () => {
+    // Real answer for XLK, whose CEDEAR notice from Comafi has the same date.
+    const events = { splits: { 1764945000: { date: 1764945000, numerator: 2, denominator: 1, splitRatio: '2:1' } } };
+    expect(reportedSplits({ chart: { result: [{ events }] } })).toEqual([split(2, 1, '2025-12-05')]);
+    expect(reportedSplits({ chart: { result: [{}] } })).toEqual([]);
+  });
+  it('reports once per date the ones that are not loaded', () => {
+    load();
+    expect(splitAlerts({ ibit: [], cedear: [] })).toEqual([]);
+    const [alert, ...others] = splitAlerts({ ibit: [split(2)], cedear: [split(2)] });
+    expect(others).toEqual([]);
+    expect(alert.title).toBe(`${SPLIT_TITLE} 2027-03-15`);
+    expect(alert.message).toContain('2:1 de IBIT y 2:1 de su CEDEAR');
+    expect(titles([split(2)], [split(4, 1, '2027-06-01')])).toEqual([`${SPLIT_TITLE} 2027-03-15`, `${SPLIT_TITLE} 2027-06-01`]);
+  });
+  it('accepts the loaded ones, also before their date or a few days apart', () => {
+    load(['2027-03-15', '2:1', '10:1'], ['2098-06-01', '1:1', '20:1']);
+    expect(titles([split(2)], [split(2, 1, '2027-03-17'), split(2, 1, '2098-06-01')])).toEqual([]);
+  });
+  it('reports a loaded one with another factor or only for the other unit', () => {
+    load(['2027-03-15', '2:1', '5:1']);
+    expect(titles([split(2)], [])).toEqual([]);
+    expect(titles([split(2)], [split(2)])).toHaveLength(1);
+    expect(titles([split(3)], [])).toHaveLength(1);
+  });
+  it('keeps one issue per split and closes it when it is no longer missing', () => {
+    const issue = (number, title, login = 'github-actions[bot]') => ({ number, title, user: { login } });
+    const alerts = [{ title: `${SPLIT_TITLE} 2027-03-15`, message: '' }];
+    const open = [issue(1, alerts[0].title), issue(2, TITLES.mismatch), issue(3, `${SPLIT_TITLE} 2027-01-01`, 'someone')];
+    expect(planSplitIssues(alerts, [])).toEqual({ create: alerts, close: [] });
+    expect(planSplitIssues(alerts, open)).toEqual({ create: [], close: [] });
+    expect(planSplitIssues([], open)).toEqual({ create: [], close: [1] });
+    expect(planIssues('match', open)).toEqual({ create: null, close: [2] });
   });
 });
 

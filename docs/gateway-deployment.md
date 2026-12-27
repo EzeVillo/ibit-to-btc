@@ -85,10 +85,17 @@ pasara de 10:1 a 20:1 o más, las falsas alarmas serían más frecuentes.
 Las ruedas nocturnas de Nasdaq y NYSE Arca, vigentes desde el 6/12/2026, no cambian la
 cuenta: el cierre oficial sigue siendo la subasta de las 16:00 de Nueva York.
 
+La misma consulta trae los splits que Yahoo informa de IBIT y de su CEDEAR en el último año
+(en el CEDEAR incluyen los cambios de ratio). Si alguno no está en `src/split-events.ts`, o
+está con otro factor, abre un aviso por cada fecha. Hace falta porque un split de IBIT puede
+dejar igual el ratio. Es una red de seguridad: no se sabe si Yahoo los informa antes del día
+del split, así que conviene cargarlos cuando se anuncian. Si uno es un error de Yahoo, dejar
+el aviso abierto para que no se repita.
+
 Si el ratio no coincide, o si no puede leer los precios, abre un issue asignado al dueño
 del repositorio y la ejecución queda en verde. No repite un aviso que sigue abierto y lo
 cierra cuando el problema se resuelve. Solo falla la ejecución si no pudo completarse o
-no pudo gestionar el aviso. El control nunca cambia el ratio ni afecta a la página.
+no pudo gestionar el aviso. El control nunca cambia el ratio ni carga splits, ni afecta a la página.
 
 GitHub desactiva los workflows programados de un repositorio público tras 60 días sin
 actividad. Por eso `ibit-checks` (`checks/worker.ts`) lo habilita antes de

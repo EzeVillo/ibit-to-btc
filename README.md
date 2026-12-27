@@ -112,7 +112,7 @@ npm run preview
 
 ## References and formulas
 
-- CEDEAR/IBIT ratio: Banco Comafi's program, kept by hand in `src/split-events.ts`, because Comafi's site answers automated requests with a CAPTCHA. On weekdays, a workflow compares it with the ratio implied by closing prices. See [how to update it](docs/gateway-deployment.md#ratio-del-cedear-y-splits) (in Spanish).
+- CEDEAR/IBIT ratio: Banco Comafi's program, kept by hand in `src/split-events.ts`, because Comafi's site answers automated requests with a CAPTCHA. On weekdays, a workflow compares it with the ratio implied by closing prices, and also reports the splits missing from that file. See [how to update it](docs/gateway-deployment.md#ratio-del-cedear-y-splits) (in Spanish).
 - BTC per share: the BTC in a creation basket ("Basket Bitcoin Amount") / the shares it has, 40,000 today. That size is calculated from the basket in dollars and the net assets per share, so a split that multiplies or divides it by a whole number is followed automatically. It comes from the API behind the fund page, which gives it without rounding and with its date; it has no public documentation. The fund's BTC isn't divided by its shares outstanding because iShares publishes those shares "as of the prior day": on 2026-12-24 that calculation was 0.41% too high. If that size cannot be determined, for example after a 3-for-2 split, the data is rejected and the previous one is kept.
 - Satoshis: 1 BTC = 100000000 sats. Calculated directly from BTC, without fetching another quote.
 - ARS: latest reference price of the **IBIT** ticker (the CEDEAR in pesos).

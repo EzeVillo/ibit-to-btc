@@ -112,7 +112,7 @@ npm run preview
 
 ## Referencias y fórmulas
 
-- Ratio CEDEAR/IBIT: programa de Banco Comafi, cargado a mano en `src/split-events.ts`, porque el sitio de Comafi responde con un CAPTCHA a las consultas automáticas. De lunes a viernes, un workflow lo compara con el que surge de los precios de cierre. Ver [cómo actualizarlo](docs/gateway-deployment.md#ratio-del-cedear-y-splits).
+- Ratio CEDEAR/IBIT: programa de Banco Comafi, cargado a mano en `src/split-events.ts`, porque el sitio de Comafi responde con un CAPTCHA a las consultas automáticas. De lunes a viernes, un workflow lo compara con el que surge de los precios de cierre y avisa también si en ese archivo falta algún split. Ver [cómo actualizarlo](docs/gateway-deployment.md#ratio-del-cedear-y-splits).
 - BTC por cuota: los BTC de una canasta de creación («Basket Bitcoin Amount») / las cuotas que tiene, hoy 40.000. Ese tamaño se calcula con los dólares de la canasta y el patrimonio por cuota, así que un split que lo multiplique o divida por un número entero se sigue solo. Salen de la API que usa la página del fondo, que los da sin redondear y con su fecha; no tiene documentación pública. No se dividen los BTC del fondo por las cuotas en circulación porque iShares publica esas cuotas «as of the prior day»: el 2026-12-24 esa cuenta daba 0,41 % de más. Si no se puede determinar ese tamaño, por ejemplo por un split de 3 por 2, el dato se rechaza y se conserva el anterior.
 - Satoshis: 1 BTC = 100000000 sats. Se calculan directamente desde BTC, sin consultar otra cotización.
 - ARS: último precio de referencia de la especie **IBIT** (CEDEAR en pesos).

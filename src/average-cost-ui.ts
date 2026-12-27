@@ -372,6 +372,8 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
     const priceNote = (key: 'gainBitcoinPrice' | 'gainMepPrice' | 'gainCclPrice', price: MarketPrices['bitcoin']) => price ? [t(key, { price: formatCost(price.usd, market).text, date: timestampLabel(price.at, market) })] : [];
     element('gain-note').textContent = [
       ...used.some(({ type }) => type !== 'cedear') ? priceNote('gainBitcoinPrice', prices.bitcoin) : [],
+      // The last market price is not known, unlike the CEDEAR's.
+      ...used.some(({ type }) => type === 'ibit') ? [t('gainIbitEstimate')] : [],
       ...used.some(({ type, ccl }) => type === 'cedear' && !ccl) ? priceNote('gainMepPrice', prices.cedear) : [],
       ...used.some(({ ccl }) => ccl) ? priceNote('gainCclPrice', prices.cedearCcl) : [],
       t('gainExcludes'),

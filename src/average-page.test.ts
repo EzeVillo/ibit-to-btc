@@ -225,6 +225,17 @@ describe('gain at today’s prices', () => {
     expect(byId('cost-announcement').textContent).toContain('Ganancia: +USD 244,00');
   });
 
+  it('says that IBIT is estimated, in both versions and only with a purchase of it', async () => {
+    const warning = 'Con la bolsa cerrada, tu broker puede mostrar otro valor.';
+    await boot();
+    fill(0, 'cedear', '100', '3,50'); click('holding-add'); fill(1, 'btc', '0.01', '50000');
+    expect(byId('gain-note').textContent).not.toContain(warning);
+    click('holding-add'); fill(2, 'ibit', '10', '30');
+    expect(byId('gain-note').textContent).toMatch(/^Bitcoin a USD 50\.000,00, del .+\. IBIT se estima con ese precio de Bitcoin\. Con la bolsa cerrada, tu broker puede mostrar otro valor\. CEDEAR a USD 2,94 MEP/);
+    await boot('global'); fill(0, 'ibit', '10', '30');
+    expect(byId('gain-note').textContent).toContain('IBIT is estimated with that Bitcoin price. While the stock market is closed, your broker may show another value.');
+  });
+
   it('compares the average with what buying the same costs today, not with Bitcoin', async () => {
     await boot();
     expect(byId('cost-today').hidden).toBe(true);

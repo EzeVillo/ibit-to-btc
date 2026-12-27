@@ -38,7 +38,7 @@ export function priceTargetMarkup(market: Market): string {
       <p id="target-holdings-check" class="cost-omitted" hidden>${t('targetHoldingsCheck')} <a id="target-holdings-check-link" href="${pagePath('average', market)}">${t('targetHoldingsLink')}</a></p>
       ${market === 'ar' ? `<div id="target-compare" class="target-compare" hidden>
         <h3 id="target-compare-title">${t('targetCompareTitle')}</h3>
-        <table class="target-table" aria-labelledby="target-compare-title"><thead><tr><td></td><th scope="col">${t('targetCompareToday')}</th><th scope="col">${t('targetCompareTarget')}</th></tr></thead><tbody id="target-compare-rows"></tbody></table>
+        <table class="target-table" aria-labelledby="target-compare-title"><thead><tr><td></td><th scope="col">${t('targetCompareLast')}</th><th scope="col">${t('targetCompareTarget')}</th></tr></thead><tbody id="target-compare-rows"></tbody></table>
       </div>` : ''}
       <p class="cost-help">${t(market === 'ar' ? 'targetNoteAr' : 'targetNoteGlobal')}</p>${market === 'ar' ? `
       <p id="target-break-even" class="cost-help">${t('targetBreakEven')}</p>` : ''}
@@ -87,19 +87,21 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, events: P
     const change = prices.unit.div(ratios.today).minus(1);
     // At today's price there is no change to report.
     if (change.abs().lt('0.0001')) return result;
-    return `${result} ${t('targetChange', { change: formatChange(change, market), today: usd(ratios.today) })}`;
+    // IBIT is estimated with the current Bitcoin price, while the CEDEAR keeps its last one.
+    return `${result} ${market === 'ar' ? t('targetChangeLast', { change: formatChange(change, market), last: usd(ratios.today) }) : t('targetChange', { change: formatChange(change, market), today: usd(ratios.today) })}`;
   }
 
-  /** What the CEDEAR costs next to the Bitcoin it represents, today and at the target. */
+  /** What the CEDEAR costs next to the Bitcoin it represents, at its last price and at the target. */
   function renderComparison(price: Decimal | null): void {
     if (market !== 'ar') return;
-    const { today, represented } = ratios ?? {};
-    element('target-compare').hidden = !today || !represented;
-    if (!today || !represented) return;
+    const { today, bitcoin, represented } = ratios ?? {};
+    element('target-compare').hidden = !today || !bitcoin || !represented;
+    if (!today || !bitcoin || !represented) return;
     // The difference is assumed to stay, so both columns grow in the same proportion.
     const growth = price?.div(today);
     const difference = formatChange(today.div(represented).minus(1), market);
     const rows = [
+      ['Bitcoin', usd(bitcoin), growth ? usd(bitcoin.mul(growth)) : '—'],
       [t('targetComparePrice'), usd(today), price ? usd(price) : '—'],
       [t('targetCompareValue'), usd(represented), growth ? usd(represented.mul(growth)) : '—'],
       [t('targetCompareDifference'), difference, growth ? difference : '—'],

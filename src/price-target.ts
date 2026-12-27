@@ -26,14 +26,16 @@ export interface TargetRatios {
   ibit: Decimal;
   /** Price of that share today, or last price of the CEDEAR. */
   today: Decimal | null;
+  /** Only for the CEDEAR: Bitcoin price when it had that last price, or the current one if it is not known. */
+  bitcoin: Decimal | null;
   /** Only for the CEDEAR: value of the Bitcoin it represents at that same moment, which differs from its price. */
   represented: Decimal | null;
 }
 
 export function targetRatios(rates: AnyRates, { bitcoin, cedear }: MarketPrices): TargetRatios {
   const ibit = new Decimal(rates.btcPerShare);
-  if (isGlobalRates(rates)) return { unit: ibit, ibit, today: bitcoin?.usd.mul(ibit) ?? null, represented: null };
+  if (isGlobalRates(rates)) return { unit: ibit, ibit, today: bitcoin?.usd.mul(ibit) ?? null, bitcoin: null, represented: null };
   // The CEDEAR in MEP dollars does not match the Bitcoin it represents; their last difference is assumed to stay.
   const reference = cedear?.bitcoin ?? bitcoin?.usd;
-  return { unit: reference && cedear ? cedear.usd.div(reference) : null, ibit, today: cedear?.usd ?? null, represented: reference?.mul(ibit).div(rates.cedearsPerShare) ?? null };
+  return { unit: reference && cedear ? cedear.usd.div(reference) : null, ibit, today: cedear?.usd ?? null, bitcoin: reference ?? null, represented: reference?.mul(ibit).div(rates.cedearsPerShare) ?? null };
 }

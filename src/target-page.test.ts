@@ -61,14 +61,15 @@ describe('price-target page', () => {
     await boot();
     expect([bitcoin().value, unit().value]).toEqual(['75000', '4,41']);
     enter(bitcoin(), '100000'); expect(unit().value).toBe('5,88');
-    expect(result()).toBe('Con Bitcoin a USD 100.000,00, cada CEDEAR valdría unos USD 5,88 MEP. Hoy está a USD 2,94: sería un cambio de +100,00\u00a0%.');
+    expect(result()).toBe('Con Bitcoin a USD 100.000,00, cada CEDEAR valdría unos USD 5,88 MEP. Su último precio es USD 2,94: sería un cambio de +100,00\u00a0%.');
     enter(unit(), '2,94'); expect(bitcoin().value).toBe('50000');
     expect(result()).toBe('Con Bitcoin a USD 50.000,00, cada CEDEAR valdría unos USD 2,94 MEP.');
     // Today's price gives today's Bitcoin, and the Bitcoin it represents is shown next to it.
-    expect(comparison()).toEqual([['Precio del CEDEAR', '2,94', '2,94'], ['Valor del Bitcoin que representa', '2,80', '2,80'], ['Diferencia', '+5,00\u00a0%', '+5,00\u00a0%']]);
+    expect(comparison()).toEqual([['Bitcoin', '50.000,00', '50.000,00'], ['Precio del CEDEAR', '2,94', '2,94'], ['Valor del Bitcoin que representa', '2,80', '2,80'], ['Diferencia', '+5,00\u00a0%', '+5,00\u00a0%']]);
     enter(bitcoin(), '100000');
-    expect(comparison()).toEqual([['Precio del CEDEAR', '2,94', '5,88'], ['Valor del Bitcoin que representa', '2,80', '5,60'], ['Diferencia', '+5,00\u00a0%', '+5,00\u00a0%']]);
-    enter(bitcoin(), ''); expect(comparison().map(row => row[2])).toEqual(['—', '—', '—']);
+    expect(comparison()).toEqual([['Bitcoin', '50.000,00', '100.000,00'], ['Precio del CEDEAR', '2,94', '5,88'], ['Valor del Bitcoin que representa', '2,80', '5,60'], ['Diferencia', '+5,00\u00a0%', '+5,00\u00a0%']]);
+    enter(bitcoin(), ''); expect(comparison().map(row => row[2])).toEqual(['—', '—', '—', '—']);
+    expect(document.querySelector('#target-compare thead')!.textContent).toBe('Último precioCon tu objetivo');
     // IBIT follows the fund report.
     expect(table()[2]).toEqual(['100.000', '5,88', '56,00']);
     expect(table().at(-1)).toEqual(['1.000.000', '58,80', '560,00']);
@@ -116,7 +117,7 @@ describe('price-target page', () => {
     for (const today of [50000, 45000, 65000]) {
       at(today); await boot(); enter(bitcoin(), '100000');
       expect(unit().value).toBe('5,88');
-      expect(comparison()).toEqual([['Precio del CEDEAR', '2,94', '5,88'], ['Valor del Bitcoin que representa', '2,80', '5,60'], ['Diferencia', '+5,00\u00a0%', '+5,00\u00a0%']]);
+      expect(comparison()).toEqual([['Bitcoin', '50.000,00', '100.000,00'], ['Precio del CEDEAR', '2,94', '5,88'], ['Valor del Bitcoin que representa', '2,80', '5,60'], ['Diferencia', '+5,00\u00a0%', '+5,00\u00a0%']]);
       // Both purchases were made with Bitcoin at 50000, so that is where they break even.
       expect(['value', 'gain', 'break-even'].map(id => byId(`target-holdings-${id}`).textContent)).toEqual(['USD 6.880,00', '+USD 3.440,00 (+100,00\u00a0%)', 'USD 50.000,00']);
     }

@@ -1195,6 +1195,10 @@
     "es": "Bitcoin a USD {price}, del {date}.",
     "en": "Bitcoin at USD {price}, from {date}."
   },
+  "gainIbitEstimate": {
+    "es": "IBIT se estima con ese precio de Bitcoin. Con la bolsa cerrada, tu broker puede mostrar otro valor.",
+    "en": "IBIT is estimated with that Bitcoin price. While the stock market is closed, your broker may show another value."
+  },
   "gainMepPrice": {
     "es": "CEDEAR a USD {price} MEP, su último precio, consultado el {date}.",
     "en": "CEDEAR at USD {price} MEP, its last price, checked on {date}."
@@ -1431,17 +1435,21 @@
     "es": "Hoy está a USD {today}: sería un cambio de {change}.",
     "en": "Today it is at USD {today}: that would be a change of {change}."
   },
+  "targetChangeLast": {
+    "es": "Su último precio es USD {last}: sería un cambio de {change}.",
+    "en": "Its last price is USD {last}: that would be a change of {change}."
+  },
   "targetNoteAr": {
-    "es": "En USD. Es una cuenta, no un pronóstico: supone que la diferencia de hoy se mantiene, pero cambia todos los días.",
-    "en": "In USD. This is arithmetic, not a forecast: it assumes that today’s difference stays the same, but it changes every day."
+    "es": "En USD. Es una cuenta, no un pronóstico: supone que la última diferencia se mantiene, pero cambia todos los días.",
+    "en": "In USD. This is arithmetic, not a forecast: it assumes that the last difference stays the same, but it changes every day."
   },
   "targetCompareTitle": {
     "es": "Lo que cuesta y lo que representa",
     "en": "What it costs and what it represents"
   },
-  "targetCompareToday": {
-    "es": "Hoy",
-    "en": "Today"
+  "targetCompareLast": {
+    "es": "Último precio",
+    "en": "Last price"
   },
   "targetCompareTarget": {
     "es": "Con tu objetivo",

@@ -171,7 +171,7 @@ it('still rounds Argentine currency amounts to whole CEDEARs and shows the ratio
   expect(document.querySelector('[data-result="cedear"] output')!.textContent).toBe('2');
   expect(field('rounding-notice').hidden).toBe(false);
   expect(field('rounding-notice').textContent).toContain('2 CEDEAR');
-  expect(field('cedear-method').textContent).toBe('10 CEDEAR = 1 IBIT, según el programa de CEDEAR de Comafi.');
+  expect(field('cedear-method').textContent).toBe('10 CEDEAR = 1 IBIT, según el programa de CEDEAR de Comafi. Lo cargamos a mano y, de lunes a viernes, lo comparamos con el que resulta de los precios de cierre.');
 });
 
 it('shows when the Argentine quotes were checked and when each one last moved', async () => {

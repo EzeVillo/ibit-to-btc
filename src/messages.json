@@ -240,12 +240,12 @@
     "en": "CEDEAR and IBIT"
   },
   "cedearMethod": {
-    "es": "Consultamos el ratio publicado por Banco Comafi.",
-    "en": "We use the ratio published by Banco Comafi."
+    "es": "Usamos el ratio del programa de CEDEAR de Banco Comafi. Lo cargamos a mano y, de lunes a viernes, lo comparamos con el que resulta de los precios de cierre.",
+    "en": "We use the ratio of Banco Comafi’s CEDEAR program. We enter it by hand and, on weekdays, compare it with the one implied by closing prices."
   },
   "cedearMethodLoaded": {
-    "es": "{cedears} CEDEAR = {shares} IBIT, según el programa de CEDEAR de Comafi.",
-    "en": "{cedears} CEDEARs = {shares} IBIT, according to the Comafi CEDEAR program."
+    "es": "{cedears} CEDEAR = {shares} IBIT, según el programa de CEDEAR de Comafi. Lo cargamos a mano y, de lunes a viernes, lo comparamos con el que resulta de los precios de cierre.",
+    "en": "{cedears} CEDEARs = {shares} IBIT, according to the Comafi CEDEAR program. We enter it by hand and, on weekdays, compare it with the one implied by closing prices."
   },
   "comafiLink": {
     "es": "Ver programa en Comafi",

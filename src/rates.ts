@@ -36,6 +36,8 @@ export interface Rates extends SourceFreshness {
   sessionSource?: 'byma' | 'estimated';
   /** Last valid answer from BYMA. */
   sessionCheckedAt?: string;
+  /** Last check with the market open, or that found a trade, and the Bitcoin price then. It dates a price found later, if Data912 was down. */
+  lastTrading?: { checkedAt: string; bitcoinUsd?: string };
   sources: { fund: string; holdings: string; cedear: string; quotes: string };
 }
 
@@ -115,6 +117,11 @@ function validTimestamp(value: unknown): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
 }
 
+/** It is absent if it was not known. */
+function validBitcoinPrice(value: unknown): boolean {
+  return value === undefined || (isPositiveDecimal(value) && new Decimal(value).lte('1000000000'));
+}
+
 function validateFreshness(data: SourceFreshness, allowed: RefreshFailure[]): void {
   if (data.holdingsFetchedAt !== undefined && !validTimestamp(data.holdingsFetchedAt)) throw new Error('Invalid report retrieval date.');
   if (data.refreshFailures !== undefined && (!Array.isArray(data.refreshFailures)
@@ -144,6 +151,9 @@ export function validateRates(value: unknown): Rates {
     throw new Error('No se pudo verificar la fuente de las equivalencias.');
   }
   if (data.sessionCheckedAt !== undefined && !validTimestamp(data.sessionCheckedAt)) throw new Error('La fecha de consulta a BYMA no es válida.');
+  if (data.lastTrading !== undefined && (!validTimestamp(data.lastTrading?.checkedAt) || !validBitcoinPrice(data.lastTrading.bitcoinUsd))) {
+    throw new Error('La última consulta con operaciones no es válida.');
+  }
   const [cedearUnits, shareUnits] = data.cedearRatio.split(':');
   if (!new Decimal(shareUnits).gt(0) || !new Decimal(cedearUnits).div(shareUnits).eq(data.cedearsPerShare)) {
     throw new Error('El ratio de CEDEAR no coincide con su equivalencia.');
@@ -155,7 +165,7 @@ export function validateRates(value: unknown): Rates {
       || !new Decimal(quote.price).gt(0) || new Decimal(quote.price).gt('1000000000')
       || typeof quote.fetchedAt !== 'string' || !Number.isFinite(Date.parse(quote.fetchedAt))
       || (quote.quotedAt !== undefined && (!validTimestamp(quote.quotedAt) || Date.parse(quote.quotedAt) > Date.parse(quote.fetchedAt)))
-      || (quote.bitcoinUsd !== undefined && (!isPositiveDecimal(quote.bitcoinUsd) || new Decimal(quote.bitcoinUsd).gt('1000000000')))
+      || !validBitcoinPrice(quote.bitcoinUsd)
       || [quote.operations, quote.idleChecks].some(count => count !== undefined && (!Number.isSafeInteger(count) || count < 0))) {
       throw new Error('La cotización del CEDEAR no es válida.');
     }

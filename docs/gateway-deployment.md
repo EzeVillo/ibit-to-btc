@@ -176,6 +176,11 @@ usa el sitio de datos abiertos de BYMA, sin documentación pública. Si falla, s
 normal, el snapshot lo indica con `sessionSource: "estimated"` y el issue advierte que puede ser
 un feriado. No está comprobado que BYMA informe el cierre anticipado del 24 de diciembre.
 
+BYMA informa el cierre a las 17:00, aunque los CEDEAR operan hasta las 18:00. Por eso un precio
+nuevo encontrado con el mercado cerrado es del momento en que se ve, salvo que Data912 haya
+estado caído más de 30 minutos: ahí se le asignan la hora y el Bitcoin de la última consulta con
+el mercado abierto o con operaciones (`lastTrading` en el snapshot).
+
 ## Caché y límites
 
 Las respuestas públicas tienen caché de 30 segundos. El coordinador comparte

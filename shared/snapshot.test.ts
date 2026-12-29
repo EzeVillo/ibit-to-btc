@@ -16,6 +16,15 @@ describe('stored rates snapshots', () => {
     const finnhub = { ...old, global: { ...old.global!, sources: { ...old.global!.sources, quotes: 'https://finnhub.io/docs/api/quote' } } };
     expect(mergeSnapshot(finnhub, null, { ...old.global!, ibitUsd: null, quoteStatus: 'unavailable' }).global!.ibitUsd).toBeNull();
   });
+  it('keeps the Bitcoin price through a split of IBIT while its provider is down', () => {
+    const old = fixture();
+    const split = (previous: ReturnType<typeof fixture>, btcPerShare: string) =>
+      mergeSnapshot(previous, null, { ...old.global!, btcPerShare, ibitUsd: null, quoteStatus: 'unavailable' });
+    const first = split(old, '0.00028');
+    expect(first.global!.ibitUsd).toEqual({ ...old.global!.ibitUsd, price: '25' });
+    expect(split(first, '0.00028').global!.ibitUsd!.price).toBe('25');
+    expect(split(old, '0.0056').global!.ibitUsd!.price).toBe('500');
+  });
   describe('Bitcoin price of the last CEDEAR movement', () => {
     const at = (time: string) => `2026-10-08T${time}:00Z`;
     const cycle = (previous: ReturnType<typeof fixture> | null, time: string, bitcoin: number | null, moved: string | undefined, bitcoinAt = time) => {
@@ -56,6 +65,9 @@ describe('stored rates snapshots', () => {
     const quote = (extra: object) => validateSnapshot({ ...old, ar: { ...old.ar, cedearArs: { ...old.ar!.cedearArs, ...extra } } });
     expect(quote({ quotedAt: old.ar!.fetchedAt, operations: 0 }).ar!.cedearArs!.quotedAt).toBe(old.ar!.fetchedAt);
     for (const invalid of [{ quotedAt: 'invalid' }, { quotedAt: '2026-10-08T17:00:01Z' }, { operations: -1 }, { bitcoinUsd: '0' }, { bitcoinUsd: 50000 }, { idleChecks: 0.5 }]) expect(() => quote(invalid)).toThrow();
+    const lastTrading = (value: object) => validateSnapshot({ ...old, ar: { ...old.ar, lastTrading: value } }).ar!.lastTrading;
+    expect(lastTrading({ checkedAt: old.ar!.fetchedAt })).toEqual({ checkedAt: old.ar!.fetchedAt });
+    for (const invalid of [{}, { checkedAt: 'invalid' }, { checkedAt: old.ar!.fetchedAt, bitcoinUsd: '0' }]) expect(() => lastTrading(invalid)).toThrow();
     expect(() => validateSnapshot({ ...old, global: { ...old.global, refreshFailures: ['cedearRatio'] } })).toThrow();
   });
   it('reads a snapshot stored with the previous iShares report until the next refresh', () => {

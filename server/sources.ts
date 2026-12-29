@@ -1,6 +1,7 @@
 import Decimal from 'decimal.js';
 import { GLOBAL_SOURCES, SOURCES, validateGlobalRates, validateRates } from '../src/rates.ts';
 import type { AnyRates, CedearQuote, GlobalRates, Rates, RefreshFailure } from '../src/rates.ts';
+import { STALE_AFTER_MS } from '../shared/snapshot.ts';
 import type { RatesSnapshot } from '../shared/snapshot.ts';
 import { fetchSession } from './byma-session.ts';
 import { manualCedearRatio } from './cedear-ratio.ts';
@@ -104,7 +105,7 @@ export async function fetchGlobalRates(holdingsRequest = getSource(GLOBAL_SOURCE
 
 type CedearQuotes = Pick<Rates, 'cedearUsd' | 'cedearUsdCcl' | 'cedearArs'>;
 
-export function parseQuotes(value: unknown, fetchedAt: string, previous?: CedearQuotes, marketOpen = false): CedearQuotes {
+export function parseQuotes(value: unknown, fetchedAt: string, previous?: CedearQuotes & Pick<Rates, 'lastTrading'>, marketOpen = false): CedearQuotes {
   if (!Array.isArray(value)) throw new Error('El proveedor no devolvió cotizaciones válidas.');
   const entries: unknown[] = value;
   function quote(symbol: string, last?: CedearQuote | null): CedearQuote | null {
@@ -115,7 +116,11 @@ export function parseQuotes(value: unknown, fetchedAt: string, previous?: Cedear
     const operations = typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : undefined;
     // The count returns to zero before each session, which is not a trade.
     const moved = last && (price !== last.price || (operations && last.operations !== undefined && operations !== last.operations));
-    const quotedAt = moved ? fetchedAt : last?.quotedAt;
+    // After an outage, a price found with the market closed is from the session. Without one it is recent, whatever BYMA says:
+    // it reports the close at 17:00, but CEDEARs trade until 18:00.
+    const fromSession = last && !marketOpen && Date.parse(fetchedAt) - Date.parse(last.fetchedAt) > STALE_AFTER_MS;
+    const movedAt = fromSession ? previous?.lastTrading?.checkedAt ?? fetchedAt : fetchedAt;
+    const quotedAt = moved ? movedAt : last?.quotedAt;
     const idleChecks = moved ? 0 : (last?.idleChecks ?? 0) + (last && marketOpen ? 1 : 0);
     return { price, fetchedAt, idleChecks, ...(quotedAt && { quotedAt }), ...(operations !== undefined && { operations }) };
   }
@@ -125,19 +130,21 @@ export function parseQuotes(value: unknown, fetchedAt: string, previous?: Cedear
 export async function fetchRates(holdingsRequest = getSource(SOURCES.holdings), previous?: Rates): Promise<Rates> {
   const refreshFailures: RefreshFailure[] = [];
   const session = fetchSession();
-  const [holdings, quotes, { source: sessionSource }] = await Promise.all([
+  const [holdings, quotes, { open, source: sessionSource }] = await Promise.all([
     readHoldings(holdingsRequest, previous, refreshFailures),
     getSource(SOURCES.quotes).then(async text => parseQuotes(JSON.parse(text), new Date().toISOString(), previous, (await session).open))
       .catch(() => ({ cedearUsd: null, cedearUsdCcl: null, cedearArs: null })),
     session,
   ]);
   for (const key of ['cedearArs', 'cedearUsd', 'cedearUsdCcl'] as const) if (!quotes[key]) refreshFailures.push(key);
+  const trading = open || Object.values(quotes).some(quote => quote && quote.quotedAt === quote.fetchedAt);
   return validateRates({
     ...holdings,
     ...manualCedearRatio(),
     ...quotes,
     sessionSource,
     sessionCheckedAt: sessionSource === 'byma' ? new Date().toISOString() : previous?.sessionCheckedAt,
+    lastTrading: trading ? { checkedAt: new Date().toISOString() } : previous?.lastTrading,
     refreshFailures,
     fetchedAt: holdings.holdingsFetchedAt,
     sources: SOURCES,

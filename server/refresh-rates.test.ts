@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { RatesSnapshot } from '../shared/snapshot';
 import { fixture, fundFacts } from '../shared/test-fixtures';
 import { GLOBAL_SOURCES, SOURCES } from '../src/rates';
 import { manualCedearRatio } from './cedear-ratio';
@@ -100,6 +101,43 @@ describe('private refresh cycle', () => {
     expect(recovered.snapshot.ar!.refreshFailures).toEqual([]);
     expect(recovered.snapshot.global!.refreshFailures).toEqual([]);
     expect(recovered.snapshot.ar!.holdingsFetchedAt).not.toBe(previous.ar!.holdingsFetchedAt);
+  });
+  describe('CEDEAR prices found with the market closed', () => {
+    afterEach(() => { vi.useRealTimers(); });
+    /** One cycle at an Argentine time of Thursday 2026-10-08. Without a CEDEAR price, Data912 is down. */
+    async function cycle(previous: RatesSnapshot | null, time: string, bitcoin: number, cedear?: number) {
+      vi.useFakeTimers({ toFake: ['Date'], now: at(time) });
+      const fetch = providers(cedear ? undefined : SOURCES.quotes);
+      const answer = fetch.getMockImplementation()!;
+      fetch.mockImplementation(async url => {
+        if (url === SOURCES.quotes && cedear) return Response.json([{ symbol: 'IBITD', c: cedear }]);
+        if (url === BITCOIN_PRICE_URL) return Response.json({ data: { 1: { symbol: 'BTC', quotes: { USD: { price: bitcoin } }, last_updated: Math.floor(Date.now() / 1000) } } });
+        return answer(url);
+      });
+      return (await refreshRates({ read: async () => previous, write: async () => {} })).snapshot;
+    }
+    const at = (time: string) => Date.parse(`2026-10-08T${time}:00-03:00`);
+    const iso = (time: string) => new Date(at(time)).toISOString();
+    const trading = async () => cycle(await cycle(null, '14:45', 47000, 2.8), '15:00', 48000, 2.88);
+
+    it('belong to the last check of the session if Data912 was down at the close', async () => {
+      const close = await cycle(await cycle(await trading(), '16:45', 49000), '18:15', 51000);
+      const back = await cycle(close, '22:00', 52000, 2.95);
+      expect(back.ar!.cedearUsd).toMatchObject({ price: '2.95', quotedAt: iso('16:45'), bitcoinUsd: '49000' });
+      const later = await cycle(back, '22:15', 53000, 2.95);
+      expect(later.ar!.cedearUsd).toMatchObject({ quotedAt: iso('16:45'), bitcoinUsd: '49000' });
+    });
+    it('are from now if Data912 kept answering, because CEDEARs trade for an hour after the close that BYMA reports', async () => {
+      const last = await cycle(await cycle(await trading(), '17:15', 49000, 2.88), '17:30', 50000, 2.92);
+      expect(last.ar!.cedearUsd).toMatchObject({ quotedAt: iso('17:30'), bitcoinUsd: '50000' });
+      // That movement shows that there were trades, so it is the last known moment of the session.
+      const back = await cycle(await cycle(last, '18:00', 51000), '22:00', 52000, 2.95);
+      expect(back.ar!.cedearUsd).toMatchObject({ quotedAt: iso('17:30'), bitcoinUsd: '50000' });
+    });
+    it('are from now if they are found with the market open', async () => {
+      const back = await cycle(await cycle(await trading(), '15:15', 49000), '16:30', 50000, 2.95);
+      expect(back.ar!.cedearUsd).toMatchObject({ quotedAt: iso('16:30'), bitcoinUsd: '50000' });
+    });
   });
   it('does not write incomplete markets when the first report cannot be fetched', async () => {
     providers(SOURCES.holdings);

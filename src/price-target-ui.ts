@@ -35,6 +35,10 @@ export function priceTargetMarkup(market: Market): string {
         <dl class="cost-totals"><div id="target-holdings-value-row"><dt>${t('targetHoldingsValue')}</dt><dd id="target-holdings-value"></dd></div><div class="gain-row"><dt id="target-holdings-gain-label"></dt><dd id="target-holdings-gain"></dd></div><div><dt>${t('targetHoldingsBreakEven')}</dt><dd id="target-holdings-break-even"></dd></div></dl>
         <p class="cost-help"><span id="target-holdings-note"></span> <a href="${pagePath('average', market)}">${t('targetHoldingsLink')}</a></p>
       </div>
+      <div id="target-holdings-empty" class="target-compare" hidden>
+        <h3>${t('targetHoldingsTitle')}</h3>
+        <p class="target-invitation"><span id="target-holdings-empty-text"></span> <a id="target-holdings-empty-link" href="${pagePath('average', market)}"></a></p>
+      </div>
       <p id="target-holdings-check" class="cost-omitted" hidden>${t('targetHoldingsCheck')} <a id="target-holdings-check-link" href="${pagePath('average', market)}">${t('targetHoldingsLink')}</a></p>
       ${market === 'ar' ? `<div id="target-compare" class="target-compare" hidden>
         <h3 id="target-compare-title">${t('targetCompareTitle')}</h3>
@@ -119,6 +123,12 @@ export function createPriceTargetUI(root: HTMLElement, market: Market, events: P
     element('target-holdings-check').hidden = !toCheck;
     // The block above already has the same link.
     element('target-holdings-check-link').hidden = shown;
+    const none = today.rows.every(row => row.status === 'empty');
+    // Without a quote there is no gain either, but then the purchases have nothing to complete.
+    const unfinished = !none && Boolean(rates) && !today.costPerBtc && !toCheck;
+    element('target-holdings-empty').hidden = !none && !unfinished;
+    element('target-holdings-empty-text').textContent = t(none ? 'targetHoldingsEmpty' : 'targetHoldingsUnfinished');
+    element('target-holdings-empty-link').textContent = t(none ? 'targetHoldingsAdd' : 'targetHoldingsLink');
     // The purchases already answer what that text explains how to find out.
     if (market === 'ar') element('target-break-even').hidden = shown;
     if (!today.change || !prices.bitcoin) return '';

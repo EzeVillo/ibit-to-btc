@@ -1531,6 +1531,18 @@
     "es": "Ver mis compras",
     "en": "See my purchases"
   },
+  "targetHoldingsEmpty": {
+    "es": "Todavía no cargaste ninguna. Si las agregás en Precio promedio, acá ves cuánto valdrían con tu objetivo, cuánto ganarías y con qué precio de Bitcoin recuperás lo pagado.",
+    "en": "You have not entered any yet. Add them in Average cost to see here what they would be worth at your target, your gain, and the Bitcoin price at which you break even."
+  },
+  "targetHoldingsUnfinished": {
+    "es": "A las compras que cargaste en Precio promedio les faltan datos para poder calcular cuánto valdrían.",
+    "en": "The purchases you entered in Average cost are missing details needed to calculate what they would be worth."
+  },
+  "targetHoldingsAdd": {
+    "es": "Cargar mis compras",
+    "en": "Add my purchases"
+  },
   "targetNoteGlobal": {
     "es": "Es una cuenta, no un pronóstico. El precio de mercado de IBIT puede ser algo mayor o menor.",
     "en": "This is arithmetic, not a forecast. IBIT’s market price can be slightly higher or lower."

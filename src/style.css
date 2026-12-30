@@ -151,6 +151,7 @@ h1 { font-size: clamp(1.5625rem, 3vw, 2.25rem); line-height: 1.35; font-weight: 
 .cost-totals dd { margin: 0; font-family: 'IBM Plex Mono', monospace; overflow-wrap: anywhere; }
 .gain .cost-totals { margin-top: 12px; }
 .target-compare { margin-top: 16px; }
+.target-invitation { margin: 0; font-size: 0.875rem; line-height: 1.7; }
 .target-compare h3 { margin: 0 0 4px; font-size: 0.875rem; line-height: 1.7; }
 .cost-currencies { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .cost-currencies h3 { margin: 0; font-size: 0.8125rem; line-height: 1.7; }

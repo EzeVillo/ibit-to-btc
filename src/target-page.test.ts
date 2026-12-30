@@ -184,6 +184,32 @@ describe('price-target page', () => {
     });
   });
 
+  describe('without purchases to value', () => {
+    const invitation = () => byId('target-holdings-empty');
+    const link = () => byId<HTMLAnchorElement>('target-holdings-empty-link');
+    const save = (market: Market, list: Array<Partial<Holding>>) => localStorage.setItem(holdingsKey(market), JSON.stringify(list.map(item => ({ name: '', quantity: '', price: '', paid: '', ...item }))));
+
+    it.each([['ar', '/ar/precio-promedio/', 'Cargar mis compras'], ['global', '/average-cost/', 'Add my purchases']] as const)('explains what they are for and links to add them (%s)', async (market, path, text) => {
+      await boot(market);
+      expect(invitation().hidden).toBe(false);
+      expect([link().getAttribute('href'), link().textContent]).toEqual([path, text]);
+      save(market, [{ type: 'btc', quantity: '0.5', price: '40000' }]);
+      window.dispatchEvent(new StorageEvent('storage', { key: holdingsKey(market) }));
+      expect(invitation().hidden).toBe(true); expect(byId('target-holdings').hidden).toBe(false);
+    });
+
+    it('says when the ones there are unfinished, but not because a quote is missing', async () => {
+      save('ar', [{ type: 'cedear', quantity: '100' }]);
+      await boot();
+      expect(invitation().hidden).toBe(false);
+      expect(invitation().textContent).toContain('les faltan datos'); expect(link().textContent).toBe('Ver mis compras');
+      save('ar', [{ type: 'cedear', quantity: '100', price: '2,8' }]);
+      requestRates.mockImplementation(async (market: Market) => ({ ...priced()[market], cedearUsd: null }));
+      await boot();
+      expect(invitation().hidden).toBe(true); expect(byId('target-holdings').hidden).toBe(true);
+    });
+  });
+
   it('does not fill a field with a number it would not let edit', async () => {
     await boot();
     enter(unit(), '999999999999');

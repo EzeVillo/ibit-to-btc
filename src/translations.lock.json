@@ -1531,6 +1531,18 @@
     "es": "83510726e40ef4aeb6864881bf0d7d627b28c660e6e34eba75d66c76b38a30f2",
     "en": "4a8dd73814910896934a54d457ae6a97712cad4bc1cdd6c10e711f85d92aafe5"
   },
+  "targetHoldingsEmpty": {
+    "es": "a9ccd6024db04bd240ba78dd87b8e633ff2261cec53c10310dab22f370ecdc94",
+    "en": "dfec115e9fbea3849f0d54d97befe53ef4c25f64891f0f917926142926e18aee"
+  },
+  "targetHoldingsUnfinished": {
+    "es": "a310cf6a282a04e9a7f6a67b4257343ab12ae6efe6cd05cfb4687f8302767e9f",
+    "en": "1cc0036f5d5b607d227837febed770d058b052c958c10f829550364e2cbb97a7"
+  },
+  "targetHoldingsAdd": {
+    "es": "0a05023306e1a0eb116199c9085e145163d77364d8be4a2fa6e03f4a4f1e82d7",
+    "en": "e9692ddf311316e8c4554d6ddf3eb4f14f77c2095499dfb88fdf3e0cf1cf230c"
+  },
   "targetNoteGlobal": {
     "es": "8de6a9b9bd7db77c861a00b50bbd73ac266722c21c5409ba050c1cdcb0384736",
     "en": "bcf1081954333c463a70f4249cf0c23b4c312057232b9be6d806ccf53078ffee"

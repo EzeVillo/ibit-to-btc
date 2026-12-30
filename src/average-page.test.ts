@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Decimal from 'decimal.js';
 import type { Holding, HoldingType } from './average-cost';
-import { holdingsCsv } from './average-cost-ui';
+import { holdingsCsv } from './holdings-csv';
 import { holdingsKey, loadHoldings, MAX_HOLDINGS } from './holdings-storage';
 import type { Market } from './market';
 import { fixture } from '../shared/test-fixtures';
@@ -594,6 +594,62 @@ describe('saved purchases', () => {
     const list: Holding[] = [{ type: 'cedear', name: 'Mi "broker"; viejo', quantity: '100', price: '5,04', paid: '' }];
     expect(holdingsCsv(list, 'ar', null).split('\r\n')[1]).toBe('"Mi ""broker""; viejo";"CEDEAR";"100";"5,04";"504,00";"";"";"";"";""');
     expect(holdingsCsv([{ ...list[0], type: 'ibit', price: '', paid: '4368.50' }], 'global', null)).toContain('"IBIT","100","43.69","4368.50"');
+  });
+});
+
+describe('importing the downloaded CSV', () => {
+  const purchase = (quantity: string, price: string, more: Partial<Holding> = {}): Holding => ({ type: 'cedear', name: '', quantity, price, paid: '', ...more });
+  const message = () => byId('holdings-undo-text').textContent;
+  const numbers = () => saved()?.map(({ quantity, price }) => [quantity, price]);
+  async function choose(content: string, name = 'compras-bitcoin-2026-12-29.csv') {
+    const input = byId<HTMLInputElement>('holdings-file');
+    const file = { name, size: content.length, lastModified: Date.now(), arrayBuffer: async () => new TextEncoder().encode(content).buffer };
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change'));
+    await vi.advanceTimersByTimeAsync(0);
+  }
+  const csv = (list: Holding[], market: Market = 'ar') => holdingsCsv(list, market, null);
+
+  it('fills an empty list and can be undone', async () => {
+    await boot();
+    const open = vi.spyOn(byId('holdings-file'), 'click').mockImplementation(() => {});
+    click('holdings-import'); expect(open).toHaveBeenCalledOnce();
+    await choose(csv([purchase('100', '2,8'), purchase('50', '3', { name: 'Otro' })]));
+    expect(rows()).toHaveLength(2); expect(field(1, 'name').value).toBe('Otro');
+    expect(message()).toBe('Se agregaron 2 compras del archivo.');
+    expect(cost()).not.toBe('—');
+    expect(numbers()).toEqual([['100', '2,8'], ['50', '3']]);
+    click('holdings-undo');
+    expect(rows()).toHaveLength(1); expect(saved()).toBeNull();
+  });
+
+  it('adds only what is missing, counting purchases that are really repeated', async () => {
+    localStorage.setItem(holdingsKey('ar'), JSON.stringify([purchase('100', '2,8'), purchase('7', '4')]));
+    await boot();
+    const file = csv([purchase('100', '2,8'), purchase('100', '2,8'), purchase('50', '3')]);
+    await choose(file);
+    expect(numbers()).toEqual([['100', '2,8'], ['7', '4'], ['100', '2,8'], ['50', '3']]);
+    expect(message()).toBe('Se agregaron 2 compras del archivo. Ya estaban en tu lista: 1.');
+    await choose(file);
+    expect(rows()).toHaveLength(4); expect(message()).toBe('Ya estaban en tu lista: 3.');
+    expect(byId('holdings-undo').hidden).toBe(true);
+  });
+
+  it('says what it could not add', async () => {
+    await boot();
+    await choose('hola'); expect(message()).toContain('No es un CSV descargado de esta página.');
+    await choose(csv([])); expect(message()).toBe('El archivo no tiene compras.');
+    expect(saved()).toBeNull();
+    await choose(csv(Array.from({ length: MAX_HOLDINGS + 2 }, (_, index) => purchase(String(index + 1), '3'))) + ';CEDEAR;1;1.000,50;\r\n');
+    expect(rows()).toHaveLength(MAX_HOLDINGS);
+    expect(message()).toBe(`Se agregaron 50 compras del archivo. No entraron: 2, porque el máximo es 50. No se pudieron leer: 1. Revisá sus números en el archivo.`);
+  });
+
+  it('works internationally', async () => {
+    await boot('global');
+    await choose(csv([purchase('1.5', '43.68', { type: 'ibit' })], 'global'));
+    expect(message()).toBe('1 purchase added from the file.');
+    expect(field(0, 'quantity').value).toBe('1.5');
   });
 });
 

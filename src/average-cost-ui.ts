@@ -1,12 +1,12 @@
 import type Decimal from 'decimal.js';
-import { acceptsBitcoinRate, approximately, calculateAverageCost, COST_DECIMAL_PLACES, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
+import { acceptsBitcoinRate, approximately, calculateAverageCost, defaultHoldingType, formatCost, getCostInputRules, holdingTypesFor, isEmptyHolding, redundantNumber } from './average-cost';
 import type { AverageCostView, Holding, HoldingNumber, HoldingType, HoldingView, PesoRate, RateNumber } from './average-cost';
-import { AMOUNT_DECIMAL_PLACES, formatAmount, getAmountInputRules, inputDecimalPlaces } from './conversion';
+import { formatAmount, getAmountInputRules } from './conversion';
 import { updateHoldings } from './holding-splits';
+import { decodeCsv, exportedAt, holdingsCsv, parseHoldingsCsv, purchaseKey } from './holdings-csv';
 import { holdingsKey, loadHoldings, MAX_HOLDINGS, MAX_NAME_LENGTH, saveHoldings } from './holdings-storage';
 import { translator } from './i18n';
 import { icon } from './icons';
-import { decimalSeparator } from './market';
 import type { Market } from './market';
 import { bindNumericInput, numericInputError } from './numeric-input';
 import type { NumericInputRules } from './numeric-input';
@@ -20,6 +20,8 @@ import { createTransientFeedback } from './transient-feedback';
 const ANNOUNCEMENT_DELAY_MS = 450;
 /** With the stock market open, Bitcoin rarely gets this far from the last price of the CEDEAR. */
 const NOTABLE_BITCOIN_MOVE = '0.01';
+/** Far more than a full list takes; a larger file is something else. */
+const MAX_IMPORT_BYTES = 1_000_000;
 
 export function averageCostMarkup(market: Market): string {
   const t = translator(market);
@@ -32,7 +34,7 @@ export function averageCostMarkup(market: Market): string {
       <div id="holdings"></div>
       <div class="undo-notice"><span id="holdings-undo-text" role="status"></span><button id="holdings-undo" class="link-button" type="button" hidden>${t('undo')}</button></div>
       <button id="holding-add" class="add-holding" type="button">${icon('plus')}<span>${t('holdingAdd')}</span></button>
-      <div class="holdings-storage"><p id="holdings-saved" class="cost-help">${t('holdingsSaved')}</p><button id="holdings-export" class="link-button" type="button">${t('holdingsExport')}</button></div>
+      <div class="holdings-storage"><p id="holdings-saved" class="cost-help">${t('holdingsSaved')}</p><div class="storage-actions"><button id="holdings-import" class="link-button" type="button">${t('holdingsImport')}</button><input id="holdings-file" type="file" accept=".csv,text/csv" aria-label="${t('holdingsImport')}" hidden /><button id="holdings-export" class="link-button" type="button">${t('holdingsExport')}</button></div></div>
     </section>
     <section class="average-cost-result" aria-labelledby="cost-result-title">
       <h2 id="cost-result-title">${t('averageResultTitle')}</h2>
@@ -62,57 +64,6 @@ function localDate(date: Date): string {
 function adaptNumber(value: string, rules: NumericInputRules): string {
   const adapted = rules.separator ? value.replace(/[.,]/, rules.separator) : value;
   return numericInputError(adapted, rules, true) ? '' : adapted;
-}
-
-/**
- * One row per purchase and a last one with the average that the page shows.
- * Numbers use the decimal separator of the version, also for BTC: an Argentine spreadsheet reads 0.015 as 15.
- */
-export function holdingsCsv(holdings: Holding[], market: Market, rates: AnyRates | null, prices: MarketPrices = NO_PRICES): string {
-  const t = translator(market);
-  const view = calculateAverageCost(holdings, rates, market, prices);
-  const localized = (value: string) => value.replace('.', decimalSeparator(market));
-  // A missing value, or one too small for the format, is left out instead of being exported as zero.
-  const rounded = (value: Decimal | null, places: number, fixed = false) => {
-    const result = value?.toDecimalPlaces(places);
-    return !result || result.isZero() ? '' : localized(fixed ? result.toFixed(places) : result.toFixed());
-  };
-  const usd = (value: Decimal | null) => rounded(value, COST_DECIMAL_PLACES, true);
-  const btc = (value: Decimal | null) => rounded(value, inputDecimalPlaces('btc', market));
-  // Unlike the other numbers, no change is a result and not a missing value.
-  const signed = (value: Decimal | null | undefined) => {
-    if (!value) return '';
-    const result = value.toDecimalPlaces(COST_DECIMAL_PLACES);
-    return localized((result.isZero() ? result.abs() : result).toFixed(COST_DECIMAL_PLACES));
-  };
-  const today = ({ value, paid, change }: Pick<HoldingView, 'value' | 'paid' | 'change'>) => [usd(value), signed(paid && value?.minus(paid)), signed(change?.mul(100))];
-  const numberCell = (holding: Holding, { calculated, usd: converted }: HoldingView, field: HoldingNumber) => {
-    if (holding.pesos && field !== 'quantity') return usd(converted?.[field] ?? null);
-    if (calculated?.field !== field) return localized(holding[field]);
-    if (field !== 'quantity') return usd(calculated.value);
-    return rounded(calculated.value, holding.type === 'cedear' ? AMOUNT_DECIMAL_PLACES : inputDecimalPlaces(holding.type, market));
-  };
-  const header = [t('csvName'), t('holdingType'), t('holdingQuantity'), t('csvPrice'), t('csvPaid'), t('csvBtc'), t('csvCostPerBtc'), t('csvValue'), t('csvGain'), t('csvGainPercent')];
-  // What was typed in pesos goes in its own columns, so that each column has a single currency.
-  const withPesos = holdings.some(({ pesos }) => pesos);
-  if (withPesos) header.push(t('csvPricePesos'), t('csvPaidPesos'), t('csvCostPerBtcPesos'), t('csvDollar'));
-  const pesoCells = ({ pesos, price, paid }: Holding, { calculated, calculatedRate, paidPesos, btc: units }: HoldingView) => !pesos ? ['', '', '', ''] : [
-    calculated?.field === 'price' ? usd(calculated.value) : localized(price),
-    calculated?.field === 'paid' ? usd(calculated.value) : localized(paid),
-    usd(units && paidPesos && paidPesos.div(units)),
-    calculatedRate?.field === 'dollar' ? usd(calculatedRate.value) : localized(pesos.dollar),
-  ];
-  const purchases = holdings.map((holding, index) => {
-    const row = view.rows[index];
-    return [holding.name, holding.ccl ? 'CEDEAR (CCL)' : holding.type.toUpperCase(), ...(['quantity', 'price', 'paid'] as const).map(field => numberCell(holding, row, field)), btc(row.btc), usd(row.costPerBtc), ...today(row), ...withPesos ? pesoCells(holding, row) : []];
-  });
-  const currencies = view.currencies.map(group => [t(group.currency === 'ars' ? 'csvTotalPesos' : 'csvTotalDollars'), '', '', '', usd(group.paid), btc(group.btc), usd(group.costPerBtc), ...today(group), '', usd(group.pesos?.paid ?? null), usd(group.pesos?.costPerBtc ?? null), '']);
-  const totalName = view.omitted ? t('csvTotalOmitted', { count: view.omitted }) : t('csvTotal');
-  const total = view.costPerBtc ? [[totalName, '', '', '', usd(view.paid), btc(view.btc), usd(view.costPerBtc), ...today(view), ...withPesos ? ['', '', '', ''] : []]] : [];
-  // Spreadsheets using a decimal comma expect semicolons between columns.
-  const delimiter = market === 'ar' ? ';' : ',';
-  const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
-  return [header, ...purchases, ...currencies, ...total].map(cells => cells.map(cell).join(delimiter)).join('\r\n') + '\r\n';
 }
 
 /** "+12,5 %" with an explicit sign, so that gains and losses do not depend on color. */
@@ -461,9 +412,10 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
 
   function change(): void {
     edited = true;
-    setUndo('', null); hideUpdated();
-    save(); render(); reportCcl();
+    setUndo('', null); hideUpdated(); commit();
   }
+
+  function commit(): void { save(); render(); reportCcl(); }
 
   function save(): void {
     element('holdings-saved').textContent = t(saveHoldings(market, holdings()) ? 'holdingsSaved' : 'holdingsNotSaved');
@@ -521,6 +473,43 @@ export function createAverageCostUI(root: HTMLElement, market: Market, events: A
     if (!hadData) { focusField(rows[0], 'type'); return; }
     setUndo(t('holdingsCleared'), () => { replaceRows(previous); change(); focusField(rows[0], 'type'); });
     undoButton.focus();
+  });
+  /** Adds the purchases of the file to the list, leaving out those already in it. */
+  function importHoldings(imported: NonNullable<ReturnType<typeof parseHoldingsCsv>>): void {
+    const previous = holdings();
+    const kept = previous.filter(holding => holding.name || !isEmptyHolding(holding));
+    // Compared in today's units, because a split may have happened since the file was downloaded.
+    const current = updateHoldings(imported.holdings, market).holdings;
+    const unmatched = kept.map(holding => purchaseKey(holding, market));
+    const added = imported.holdings.filter((_holding, index) => {
+      const match = unmatched.indexOf(purchaseKey(current[index], market));
+      if (match >= 0) unmatched.splice(match, 1);
+      return match < 0;
+    });
+    const fitting = added.slice(0, Math.max(0, MAX_HOLDINGS - kept.length));
+    const repeated = imported.holdings.length - added.length;
+    const message = [
+      ...fitting.length ? [t(fitting.length === 1 ? 'importedOne' : 'importedMany', { count: fitting.length })] : [],
+      ...repeated ? [t('importRepeated', { count: repeated })] : [],
+      ...added.length > fitting.length ? [t('importOmitted', { count: added.length - fitting.length, maximum: MAX_HOLDINGS })] : [],
+      ...imported.unreadable ? [t('importUnreadable', { count: imported.unreadable })] : [],
+    ].join(' ') || t('importEmpty');
+    if (!fitting.length) { setUndo(message, null); return; }
+    edited = true; hideUpdated();
+    showHoldings([...kept, ...fitting]); commit();
+    setUndo(message, () => { replaceRows(previous); change(); focusField(rows[0], 'type'); });
+  }
+
+  const fileInput = element<HTMLInputElement>('holdings-file');
+  element('holdings-import').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const imported = file.size > MAX_IMPORT_BYTES ? null
+      : await file.arrayBuffer().then(bytes => parseHoldingsCsv(decodeCsv(bytes), market, exportedAt(file)), () => null);
+    // Otherwise, choosing the same file again would not be a change.
+    fileInput.value = '';
+    if (imported) importHoldings(imported); else setUndo(t('importInvalid'), null);
   });
   undoButton.addEventListener('click', () => undo?.());
   element('split-undo').addEventListener('click', () => undoUpdate?.());

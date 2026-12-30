@@ -924,8 +924,8 @@
     "en": "0717772949dad8ebd650f2898745708bfe3f7b931f729f743201c1060e519cf2"
   },
   "holdingsSaved": {
-    "es": "e72a8affffb185e5fbf55356fd22d6b1a0d94a14da1189366e285b2ba6279ec2",
-    "en": "12a2f815e628b6925861713e0c3df3b1a9a5ceafddca3b4e210ddb8b2cf0e836"
+    "es": "d8d1f02f6a37ddf129030590e97eb509b1368ecceaa7bdc270fbe6cb4c07bd30",
+    "en": "a52826856638db2cdb7b87de7aa787be08aa5873e2f59bae34d27d4d342d109c"
   },
   "holdingsNotSaved": {
     "es": "4eb13cc78107f5cd6bbd55a541141f015f86a55c9504c07bf77bfceecb09a97c",
@@ -934,6 +934,38 @@
   "holdingsExport": {
     "es": "17a000019b84a1dda84016dfad22643983963548c43b03cfe0e8dfeff18f36c7",
     "en": "a4023b89022f326cd127e8b0f386db6c2884c194fa1c61363610c24b5bd30bcf"
+  },
+  "holdingsImport": {
+    "es": "a04ea8186d5dfaacfbbcee1e0f2dd42ecede0ef5ed1d5b480e99719c145355cc",
+    "en": "9982ac26053cd1b706b9d8146346fe29b4e8dc2d2ae23cd6442c4d88078f1196"
+  },
+  "importedOne": {
+    "es": "a4feb5212eaedecaed9c2ea1b9eed27a36ad83f32c4937203ccac12984111a87",
+    "en": "e2271074c96dfe2975839856ba3b0cfc1d3242d6648d322ea6d0f9638b5be1b7"
+  },
+  "importedMany": {
+    "es": "91f48a9e50fc9ce75c0ff8ff36e419d238f692f53af8798ded67a384839b9ee0",
+    "en": "ea83ae702da742ce39b91f2bfe2b8886fac8b3f741551e76ffdeeb736152e730"
+  },
+  "importRepeated": {
+    "es": "926f0390291425aafe2038f4a07f141cc83ac35f32fe03d593ed8814dc915d31",
+    "en": "9ba57f557d85a6d9f26f1f546242b367b9a185570c3fcd30333d5d3c1a6aab68"
+  },
+  "importOmitted": {
+    "es": "5eb1e7c8f0faae9730d782d1383910fddbfbf5fda74772ed3ccb8c8bea295aeb",
+    "en": "1d3f18f5ce479eb9ef005c8263aea4f902ef5f421b110196c45244b9be453f5c"
+  },
+  "importUnreadable": {
+    "es": "fe3f7b1012e1caead83fa7e86705d29ecd03dd75ef5935ecdefab11d681d38f2",
+    "en": "fd7d8626fdc7cb34e740c90d61e1a0041a3a5db984ea8016f1577a8c0b924775"
+  },
+  "importEmpty": {
+    "es": "464458f51040613b76b0b254d871417c46b83ab3273188d93eefb59be4b6cc2b",
+    "en": "169b780dd48db5098376264df1a2baddf5aa9913c084b84a289da75f1c53a36e"
+  },
+  "importInvalid": {
+    "es": "304c3a041e599751959bce65c61154fbc379cc98adf673956630903cabbb06d1",
+    "en": "0c4cd73ffaf2bbed6b4d7abb8fa08632d43db07eac112d578340a6f7c5ec6861"
   },
   "csvFilename": {
     "es": "2ba91b47a867e733751c957560b5f08a9fd433d2e8b42c019e7cd45ac6a75a97",

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Holding } from './average-cost';
+import { holdingsCsv } from './holdings-csv';
 import { holdingsKey } from './holdings-storage';
 import type { Market } from './market';
 import type { SplitEvent } from './split-events';
@@ -224,6 +225,26 @@ describe('purchases saved before a split', () => {
     const choice = box().querySelector<HTMLButtonElement>('[data-choice="price"]')!; choice.focus();
     byId('refresh').click(); await vi.advanceTimersByTimeAsync(0);
     expect(document.activeElement).toBe(choice);
+  });
+});
+
+describe('a file downloaded before a split', () => {
+  async function choose(quantity: string, price: string) {
+    const content = `${holdingsCsv([{ type: 'cedear', name: '', quantity, price, paid: '' }], 'ar', null)}`;
+    const file = { name: 'compras-bitcoin-2027-01-10.csv', size: content.length, lastModified: Date.now(), arrayBuffer: async () => new TextEncoder().encode(content).buffer };
+    Object.defineProperty(byId('holdings-file'), 'files', { configurable: true, value: [file] });
+    byId('holdings-file').dispatchEvent(new Event('change'));
+    await vi.advanceTimersByTimeAsync(0);
+  }
+
+  it('is converted, saying so, and matches the purchase already converted here', async () => {
+    await boot(); await choose('100', '3');
+    expect(numbers()).toEqual(['200', '1,5', '= 300,00']);
+    expect(document.querySelector<HTMLElement>('.split-notice')!.hidden).toBe(false);
+    expect(byId('holdings-undo-text').textContent).toBe('Se agregó 1 compra del archivo.');
+    expect(saved()[0].quantity).toBe('200');
+    await choose('100', '3');
+    expect(rows()).toHaveLength(1); expect(byId('holdings-undo-text').textContent).toBe('Ya estaban en tu lista: 1.');
   });
 });
 

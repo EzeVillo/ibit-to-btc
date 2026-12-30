@@ -32,7 +32,7 @@ function restoreNumbers(value: Record<string, unknown>, type: HoldingType, marke
   return { quantity, price, paid };
 }
 
-function restoreHolding(value: unknown, market: Market): Holding | null {
+export function restoreHolding(value: unknown, market: Market): Holding | null {
   if (!value || typeof value !== 'object') return null;
   const { type, name, pesos: storedPesos, ccl, editedAt, splitChecked, beforeSplit } = value as Record<string, unknown>;
   const known = holdingTypesFor(market).find(candidate => candidate === type);

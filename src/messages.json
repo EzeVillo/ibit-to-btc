@@ -924,8 +924,8 @@
     "en": "Purchases deleted."
   },
   "holdingsSaved": {
-    "es": "Se guardan solo en este navegador y también se usan en Precio objetivo. No se envían a ningún lado.",
-    "en": "Saved only in this browser and also used in Price target. They are not sent anywhere."
+    "es": "Se guardan solo en este navegador y también se usan en Precio objetivo. No se envían a ningún lado. Para llevarlas a otro navegador, descargá el CSV e importalo ahí.",
+    "en": "Saved only in this browser and also used in Price target. They are not sent anywhere. To take them to another browser, download the CSV and import it there."
   },
   "holdingsNotSaved": {
     "es": "Tu navegador no permite guardarlas: se pierden al cerrar la página.",
@@ -934,6 +934,38 @@
   "holdingsExport": {
     "es": "Descargar CSV",
     "en": "Download CSV"
+  },
+  "holdingsImport": {
+    "es": "Importar CSV",
+    "en": "Import CSV"
+  },
+  "importedOne": {
+    "es": "Se agregó {count} compra del archivo.",
+    "en": "{count} purchase added from the file."
+  },
+  "importedMany": {
+    "es": "Se agregaron {count} compras del archivo.",
+    "en": "{count} purchases added from the file."
+  },
+  "importRepeated": {
+    "es": "Ya estaban en tu lista: {count}.",
+    "en": "Already in your list: {count}."
+  },
+  "importOmitted": {
+    "es": "No entraron: {count}, porque el máximo es {maximum}.",
+    "en": "Left out: {count}, because the maximum is {maximum}."
+  },
+  "importUnreadable": {
+    "es": "No se pudieron leer: {count}. Revisá sus números en el archivo.",
+    "en": "Could not be read: {count}. Check their numbers in the file."
+  },
+  "importEmpty": {
+    "es": "El archivo no tiene compras.",
+    "en": "The file has no purchases."
+  },
+  "importInvalid": {
+    "es": "No es un CSV descargado de esta página. Elegí el que bajaste con Descargar CSV.",
+    "en": "This is not a CSV downloaded from this page. Choose the one you got with Download CSV."
   },
   "csvFilename": {
     "es": "compras-bitcoin-{date}.csv",

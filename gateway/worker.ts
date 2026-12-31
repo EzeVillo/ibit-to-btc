@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { SnapshotCache } from '../shared/snapshot-cache.ts';
 import type { CacheRecord } from '../shared/snapshot-cache.ts';
 import { SNAPSHOT_KEY } from '../shared/snapshot.ts';
+import { errorReason } from '../shared/error-reason.ts';
 import { handleGateway } from './handler.ts';
 
 interface Env {
@@ -21,7 +22,10 @@ export class RatesCoordinator extends DurableObject<Env> {
       record => ctx.storage.put('cache', record));
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get<CacheRecord>('cache');
-      try { this.cache.restore(saved); } catch { /* An outdated cache is replaced from KV. */ }
+      try { this.cache.restore(saved); } catch (error) {
+        // An outdated cache is replaced from KV.
+        console.warn('Saved cache discarded.', errorReason(error));
+      }
     });
   }
 

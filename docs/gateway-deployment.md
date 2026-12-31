@@ -171,8 +171,9 @@ respaldo; GitHub puede demorarlo varias horas. Usa el mismo token que el control
 leer los issues no necesita más permisos porque el repositorio es público.
 Las reglas están en `shared/rates-health.ts`.
 
-El issue no dice por qué falló una fuente. Si fue iShares o BYMA, el motivo queda en los registros de
-`ibit-rates-refresh`, en Cloudflare. De Data912 y alternative.me solo queda que la consulta falló.
+El issue no dice por qué falló una fuente: el motivo queda en los registros de Cloudflare. Los de
+iShares, alternative.me, Data912 y BYMA están en `ibit-rates-refresh`, y los errores al leer o entregar
+los datos guardados, en `ibit-rates-gateway`. El gateway solo guarda esos errores, no cada visita.
 
 Si el mercado está abierto lo informa BYMA (`server/byma-session.ts`): día de rueda y horario de
 apertura y cierre. Se prefirió a un calendario de feriados porque no siempre coinciden: el

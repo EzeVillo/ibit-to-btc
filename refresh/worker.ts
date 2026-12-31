@@ -1,4 +1,5 @@
 import { refreshRates } from '../server/refresh-rates.ts';
+import { errorReason } from '../shared/error-reason.ts';
 import type { ExportedHandler, KVNamespace, ScheduledController } from '@cloudflare/workers-types';
 import { SNAPSHOT_KEY, validateSnapshot } from '../shared/snapshot.ts';
 
@@ -29,7 +30,7 @@ export default {
     try {
       await refresh(env);
     } catch (error) {
-      console.error('Scheduled rates refresh failed.', error instanceof Error ? error.message : 'Unknown error');
+      console.error('Scheduled rates refresh failed.', errorReason(error));
       throw error;
     }
   },

@@ -3,7 +3,7 @@ import { SnapshotCache } from './snapshot-cache';
 import { SNAPSHOT_CACHE_MS, RETRY_MS } from './snapshot';
 import { fixture } from './test-fixtures';
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('global snapshot request coordination', () => {
   it('100 simultaneous cold requests perform exactly one storage read', async () => {
@@ -31,12 +31,14 @@ describe('global snapshot request coordination', () => {
   });
   it('100 failures are coalesced and further calls are held back until the retry window', async () => {
     vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const read = vi.fn().mockRejectedValue(new Error('Private KV failure'));
     const cache = new SnapshotCache(read);
     const responses = await Promise.allSettled(Array.from({ length: 100 }, () => cache.get()));
     expect(responses.every(response => response.status === 'rejected')).toBe(true);
     await expect(cache.get()).rejects.toThrow('Stored rates unavailable.');
     expect(read).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls).toEqual([['Stored rates read failed.', 'Private KV failure']]);
     vi.advanceTimersByTime(RETRY_MS);
     read.mockResolvedValue(fixture());
     await expect(cache.get()).resolves.toEqual(fixture());

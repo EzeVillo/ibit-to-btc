@@ -3,6 +3,7 @@ import { GLOBAL_SOURCES, SOURCES, validateGlobalRates, validateRates } from '../
 import type { AnyRates, CedearQuote, GlobalRates, Rates, RefreshFailure } from '../src/rates.ts';
 import { STALE_AFTER_MS } from '../shared/snapshot.ts';
 import type { RatesSnapshot } from '../shared/snapshot.ts';
+import { errorReason } from '../shared/error-reason.ts';
 import { fetchSession } from './byma-session.ts';
 import { manualCedearRatio } from './cedear-ratio.ts';
 
@@ -44,10 +45,14 @@ export function parseHoldings(value: unknown): Pick<Rates, 'asOf' | 'btcPerShare
   return { asOf: valid.asOf, btcPerShare: valid.btcPerShare };
 }
 
-async function retainSource<T>(source: RefreshFailure, request: Promise<T>, previous: T | null, failures: RefreshFailure[]): Promise<T> {
+/** The snapshot only records which source failed: the reason is in these logs. */
+const logFailure = (source: 'holdings' | 'bitcoin' | 'cedear', reason: string, symbol?: string) =>
+  console.warn('Rates source refresh failed.', { source, ...symbol && { symbol }, reason });
+
+async function retainSource<T>(source: 'holdings', request: Promise<T>, previous: T | null, failures: RefreshFailure[]): Promise<T> {
   try { return await request; }
   catch (error) {
-    console.warn('Rates source refresh failed.', { source, reason: error instanceof Error ? error.message : 'Unknown error' });
+    logFailure(source, errorReason(error));
     if (previous === null) throw error;
     failures.push(source);
     return previous;
@@ -93,7 +98,7 @@ export async function fetchGlobalRates(holdingsRequest = getSource(GLOBAL_SOURCE
   const priceRequest = getSource(BITCOIN_PRICE_URL).then(body => {
     const fetchedAt = new Date().toISOString();
     return { ...parseBitcoinPrice(JSON.parse(body), fetchedAt), fetchedAt };
-  }).catch(() => null);
+  }).catch(error => { logFailure('bitcoin', errorReason(error)); return null; });
   const [holdings, bitcoin] = await Promise.all([readHoldings(holdingsRequest, previous, refreshFailures), priceRequest]);
   if (!bitcoin) refreshFailures.push('ibitUsd');
   const ibitUsd = bitcoin && { price: bitcoin.price.mul(holdings.btcPerShare).toDecimalPlaces(8).toFixed(),
@@ -110,7 +115,10 @@ export function parseQuotes(value: unknown, fetchedAt: string, previous?: Cedear
   const entries: unknown[] = value;
   function quote(symbol: string, last?: CedearQuote | null): CedearQuote | null {
     const entry = entries.find(row => row && typeof row === 'object' && 'symbol' in row && row.symbol === symbol);
-    if (!entry || typeof entry !== 'object' || !('c' in entry) || typeof entry.c !== 'number' || !Number.isFinite(entry.c) || entry.c <= 0 || entry.c > 1_000_000_000) return null;
+    if (!entry || typeof entry !== 'object' || !('c' in entry) || typeof entry.c !== 'number' || !Number.isFinite(entry.c) || entry.c <= 0 || entry.c > 1_000_000_000) {
+      logFailure('cedear', entry ? `Invalid price: ${String((entry as { c?: unknown }).c).slice(0, 50)}.` : 'Missing from the answer.', symbol);
+      return null;
+    }
     const price = String(entry.c);
     const count = 'q_op' in entry ? entry.q_op : undefined;
     const operations = typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : undefined;
@@ -133,7 +141,7 @@ export async function fetchRates(holdingsRequest = getSource(SOURCES.holdings), 
   const [holdings, quotes, { open, source: sessionSource }] = await Promise.all([
     readHoldings(holdingsRequest, previous, refreshFailures),
     getSource(SOURCES.quotes).then(async text => parseQuotes(JSON.parse(text), new Date().toISOString(), previous, (await session).open))
-      .catch(() => ({ cedearUsd: null, cedearUsdCcl: null, cedearArs: null })),
+      .catch(error => { logFailure('cedear', errorReason(error)); return { cedearUsd: null, cedearUsdCcl: null, cedearArs: null }; }),
     session,
   ]);
   for (const key of ['cedearArs', 'cedearUsd', 'cedearUsdCcl'] as const) if (!quotes[key]) refreshFailures.push(key);

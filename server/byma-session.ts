@@ -1,3 +1,5 @@
+import { errorReason } from '../shared/error-reason.ts';
+
 /** Used by BYMA's own open data site. It knows about closures that are not national holidays, and the reverse. */
 export const BYMA_SESSION_URL = 'https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/market-time';
 
@@ -35,7 +37,7 @@ export async function fetchSession(): Promise<Session> {
     if (!response.ok) throw new Error(`BYMA answered HTTP ${response.status}.`);
     return parseSession(await response.json(), Date.now());
   } catch (error) {
-    console.warn('BYMA session unavailable, using the usual schedule.', error instanceof Error ? error.message : 'Unknown error');
+    console.warn('BYMA session unavailable, using the usual schedule.', errorReason(error));
     return estimatedSession(Date.now());
   }
 }

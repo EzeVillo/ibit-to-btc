@@ -8,7 +8,7 @@ import { BYMA_SESSION_URL } from './byma-session';
 import { BITCOIN_PRICE_URL } from './sources';
 import { cloudflareSnapshotStore } from './snapshot-store';
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 function providers(fail?: string) {
   const fetch = vi.fn(async (url: string) => {
@@ -137,6 +137,39 @@ describe('private refresh cycle', () => {
     it('are from now if they are found with the market open', async () => {
       const back = await cycle(await cycle(await trading(), '15:15', 49000), '16:30', 50000, 2.95);
       expect(back.ar!.cedearUsd).toMatchObject({ quotedAt: iso('16:30'), bitcoinUsd: '50000' });
+    });
+  });
+  describe('reasons of the failures in the logs', () => {
+    const run = async (previous: RatesSnapshot | null = fixture()) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await refreshRates({ read: async () => previous, write: async () => {} }).catch(() => {});
+      return warn.mock.calls;
+    };
+    it('include every provider', async () => {
+      providers('all');
+      const calls = await run();
+      for (const source of ['holdings', 'bitcoin', 'cedear']) {
+        expect(calls).toContainEqual(['Rates source refresh failed.', { source, reason: 'La fuente no respondió correctamente (429).' }]);
+      }
+      expect(calls).toContainEqual(['BYMA session unavailable, using the usual schedule.', 'BYMA answered HTTP 429.']);
+    });
+    it('tell which CEDEAR is missing or has an invalid price', async () => {
+      const fetch = providers();
+      const answer = fetch.getMockImplementation()!;
+      fetch.mockImplementation(async url => url === SOURCES.quotes ? Response.json([{ symbol: 'IBIT', c: 50 }, { symbol: 'IBITD', c: 0 }]) : answer(url));
+      expect(await run()).toEqual([
+        ['Rates source refresh failed.', { source: 'cedear', symbol: 'IBITD', reason: 'Invalid price: 0.' }],
+        ['Rates source refresh failed.', { source: 'cedear', symbol: 'IBITC', reason: 'Missing from the answer.' }],
+      ]);
+    });
+    it('include a market that could not be updated', async () => {
+      providers(SOURCES.holdings);
+      const calls = await run(null);
+      for (const market of ['ar', 'global']) expect(calls).toContainEqual(['Market rates update failed.', { market, reason: 'La fuente no respondió correctamente (429).' }]);
+    });
+    it('are not logged when everything works', async () => {
+      providers();
+      expect(await run()).toEqual([]);
     });
   });
   it('does not write incomplete markets when the first report cannot be fetched', async () => {

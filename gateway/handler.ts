@@ -1,5 +1,6 @@
 import { apiError, requestMarket, snapshotResponse } from '../shared/rates-http.ts';
 import { validateSnapshot } from '../shared/snapshot.ts';
+import { errorReason } from '../shared/error-reason.ts';
 
 export interface GatewayServices {
   apiPath: string;
@@ -38,9 +39,10 @@ export async function handleGateway(request: Request, services: GatewayServices)
     if (cached) return respond(cached);
     const snapshot = validateSnapshot(await services.readSnapshot());
     const response = snapshotResponse(snapshot, market);
-    if (response.ok) services.waitUntil(services.cache.put(key, response.clone()).catch(() => {}));
+    if (response.ok) services.waitUntil(services.cache.put(key, response.clone()).catch(error => console.warn('Edge cache write failed.', errorReason(error))));
     return respond(response);
-  } catch {
+  } catch (error) {
+    console.error('Rates request failed.', errorReason(error));
     // No origin/backend fallback, including when Cloudflare storage or bindings hit a quota.
     return respond(apiError(503, 'SOURCES_UNAVAILABLE', { 'Retry-After': '60' }));
   }

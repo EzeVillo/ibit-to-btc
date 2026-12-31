@@ -13,7 +13,7 @@ function services() {
 const request = (query = '', headers: Record<string, string> = {}, method = 'GET') => new Request(`https://gateway.test/api/rates${query}`,
   { method, headers: { 'CF-Connecting-IP': '192.0.2.1', ...headers } });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('public read-only gateway', () => {
   it('100 cold requests for both markets share one KV read and never fetch providers', async () => {
@@ -54,12 +54,21 @@ describe('public read-only gateway', () => {
     expect(options.cache.match).not.toHaveBeenCalled(); expect(options.readSnapshot).not.toHaveBeenCalled();
   });
   it('returns safe failures without a fallback to any backend or data provider', async () => {
-    const options = services(); options.readSnapshot.mockRejectedValue(new Error('Bearer PRIVATE_TOKEN'));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const options = services(); options.readSnapshot.mockRejectedValue(new Error('Storage failure'));
     const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
     const response = await handleGateway(request(), options);
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ code: 'SOURCES_UNAVAILABLE' });
+    expect(error.mock.calls).toEqual([['Rates request failed.', 'Storage failure']]);
     expect(options.cache.put).not.toHaveBeenCalled(); expect(fetch).not.toHaveBeenCalled();
+  });
+  it('answers and logs the reason when the edge cache cannot be written', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const options = services(); options.cache.put.mockRejectedValue(new Error('Cache failure'));
+    expect((await handleGateway(request(), options)).status).toBe(200);
+    await options.waitUntil.mock.calls[0][0];
+    expect(warn.mock.calls).toEqual([['Edge cache write failed.', 'Cache failure']]);
   });
   it('allows preflight without exposing data and rejects other origins', async () => {
     const options = services();

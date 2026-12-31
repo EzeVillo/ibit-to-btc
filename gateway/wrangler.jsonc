@@ -5,6 +5,8 @@
   "compatibility_date": "2026-10-08",
   "workers_dev": true,
   "preview_urls": false,
+  // Only the failures that the code logs: a log per invocation would store data about each visit.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "vars": {
     "ALLOWED_ORIGIN": "https://ibit.ezevillo.com"
   },

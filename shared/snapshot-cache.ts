@@ -1,5 +1,6 @@
 import { RETRY_MS, SNAPSHOT_CACHE_MS, validateSnapshot } from './snapshot.ts';
 import type { RatesSnapshot } from './snapshot.ts';
+import { errorReason } from './error-reason.ts';
 
 export interface CacheRecord {
   snapshot: RatesSnapshot | null;
@@ -43,7 +44,8 @@ export class SnapshotCache {
       const snapshot = validateSnapshot(await this.load());
       if (!snapshot.ar && !snapshot.global) throw new Error('Empty rates snapshot.');
       this.record = { snapshot, expiresAt: this.now() + SNAPSHOT_CACHE_MS, retryAt: 0 };
-    } catch {
+    } catch (error) {
+      console.warn('Stored rates read failed.', errorReason(error));
       this.record = { ...this.record, retryAt: this.now() + RETRY_MS };
     }
     await this.persist(this.record);

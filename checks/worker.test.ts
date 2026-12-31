@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Fetcher, ScheduledController } from '@cloudflare/workers-types';
+import { RATES_TITLES } from '../shared/rates-health.ts';
 import { fixture } from '../shared/test-fixtures.ts';
 import worker from './worker.ts';
 
 /** Read from the configuration, so these tests fail if the Worker expects a different schedule. */
 const RATES_CRON = /"(5,[^"]+)"/.exec(readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8'))![1];
 const WORKFLOWS = 'https://api.github.com/repos/EzeVillo/ibit-to-btc/actions/workflows';
+const OPEN_ISSUES = 'https://api.github.com/repos/EzeVillo/ibit-to-btc/issues?state=open&per_page=100&creator=github-actions%5Bbot%5D';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -60,20 +62,30 @@ describe('Cloudflare ratio check starter', () => {
 
 describe('Cloudflare rates check', () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
-  async function run(now: string) {
+  async function run(now: string, openIssues: string[] = [], issuesStatus = 200) {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const github = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 204 }));
+    const github = vi.fn(async (url: string, _init: RequestInit) => url === OPEN_ISSUES
+      ? Response.json(openIssues.map(title => ({ title })), { status: issuesStatus }) : new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', github);
     const gateway = vi.fn(async (url: string) => Response.json(fixture()[url.endsWith('=ar') ? 'ar' : 'global']));
     await worker.scheduled({ cron: RATES_CRON } as ScheduledController, { GITHUB_ACTIONS_TOKEN: 'test-token', GATEWAY: { fetch: gateway } as unknown as Fetcher });
     expect(gateway).toHaveBeenCalledTimes(2);
     return github.mock.calls.map(([url, init]) => `${init.method} ${url}`);
   }
-  it('does not contact GitHub while the sources are being refreshed', async () => {
-    expect(await run('2026-10-08T17:20:00Z')).toEqual([]);
+  const START = [`PUT ${WORKFLOWS}/check-rates.yml/enable`, `POST ${WORKFLOWS}/check-rates.yml/dispatches`];
+  it('does not start the workflow while the sources are being refreshed and no rates issue is open', async () => {
+    expect(await run('2026-10-08T17:20:00Z')).toEqual([`GET ${OPEN_ISSUES}`]);
+    expect(await run('2026-10-08T17:20:00Z', ['Puede haber cambiado el ratio del CEDEAR de IBIT'])).toEqual([`GET ${OPEN_ISSUES}`]);
+  });
+  it('starts the workflow to close an issue that is still open after its problem ended', async () => {
+    expect(await run('2026-10-08T17:20:00Z', [RATES_TITLES.holdings])).toEqual([`GET ${OPEN_ISSUES}`, ...START]);
+  });
+  it('fails if it cannot read the open issues, without affecting the alerts', async () => {
+    await expect(run('2026-10-08T17:20:00Z', [], 403)).rejects.toThrow('GitHub answered HTTP 403 to issues.');
+    expect(await run('2026-10-08T17:35:00Z', [], 403)).toEqual(START);
   });
   it('starts the workflow after two failed cycles', async () => {
-    expect(await run('2026-10-08T17:35:00Z')).toEqual([`PUT ${WORKFLOWS}/check-rates.yml/enable`, `POST ${WORKFLOWS}/check-rates.yml/dispatches`]);
+    expect(await run('2026-10-08T17:35:00Z')).toEqual(START);
   });
 });

@@ -165,8 +165,10 @@ del repositorio. Hay un issue por problema, sin repetir los que siguen abiertos:
 - Todo está viejo y sin errores registrados: no se ejecuta `ibit-rates-refresh`.
 - El gateway no responde o entrega datos inválidos.
 
-El workflow también corre cada hora por su cuenta, para cerrar los avisos resueltos y como
-respaldo; GitHub puede demorarlo varias horas. Usa el mismo token que el control del ratio.
+Cuando no encuentra problemas, el Worker lee los issues abiertos: si quedó alguno de estos avisos,
+inicia el mismo workflow, que lo cierra. El workflow también corre cada hora por su cuenta como
+respaldo; GitHub puede demorarlo varias horas. Usa el mismo token que el control del ratio: para
+leer los issues no necesita más permisos porque el repositorio es público.
 Las reglas están en `shared/rates-health.ts`.
 
 Si el mercado está abierto lo informa BYMA (`server/byma-session.ts`): día de rueda y horario de

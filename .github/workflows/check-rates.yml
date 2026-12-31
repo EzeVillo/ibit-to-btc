@@ -1,8 +1,8 @@
 name: Controlar cotizaciones
 on:
   schedule:
-    # Cada hora, para cerrar los avisos resueltos y como respaldo. GitHub puede demorarlo varias horas:
-    # el control puntual lo hace Cloudflare cada 15 minutos (checks/worker.ts) e inicia este workflow si algo falla.
+    # Cada hora, como respaldo. GitHub puede demorarlo varias horas: el control puntual lo hace Cloudflare cada
+    # 15 minutos (checks/worker.ts) e inicia este workflow si algo falla o si quedó abierto un aviso ya resuelto.
     - cron: '25 * * * *'
   workflow_dispatch:
 permissions:

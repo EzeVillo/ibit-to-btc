@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
+import { RATES_TITLES } from '../shared/rates-health.ts';
 import { fixture } from '../shared/test-fixtures.ts';
 
 const calls = [];
 let ageMinutes = 0;
 let publishedPrice = 100_000;
 let ibitPrice = '28';
+let openIssues = [];
 const runtime = new Miniflare(convertV4MiniflareOptions({
   name: 'ibit-checks', modules: true,
   scriptPath: resolve('work/checks-build/worker.js'),
@@ -23,6 +25,7 @@ const runtime = new Miniflare(convertV4MiniflareOptions({
   },
   outboundService: request => {
     if (request.url === 'https://ibit.ezevillo.com/title-price.json') return Response.json({ price: publishedPrice });
+    if (new URL(request.url).pathname === '/repos/EzeVillo/ibit-to-btc/issues') { calls.push('GET issues'); return Response.json(openIssues); }
     calls.push(`${request.method} ${request.url.split('/workflows/')[1]}`);
     return new Response(null, { status: 204 });
   },
@@ -35,9 +38,12 @@ try {
     return [...calls];
   };
   const rates = '5,20,35,50 * * * *';
-  assert.deepEqual(await run(rates, 5), []);
-  assert.deepEqual(await run(rates, 20), [], 'A single failed cycle is tolerated.');
-  assert.deepEqual(await run(rates, 35), ['PUT check-rates.yml/enable', 'POST check-rates.yml/dispatches']);
+  const start = ['PUT check-rates.yml/enable', 'POST check-rates.yml/dispatches'];
+  assert.deepEqual(await run(rates, 5), ['GET issues']);
+  assert.deepEqual(await run(rates, 20), ['GET issues'], 'A single failed cycle is tolerated.');
+  assert.deepEqual(await run(rates, 35), start);
+  openIssues = [{ title: RATES_TITLES.holdings }];
+  assert.deepEqual(await run(rates, 5), ['GET issues', ...start], 'An issue still open after its problem ended is closed by the workflow.');
   const daily = ['PUT check-cedear-ratio.yml/enable', 'POST check-cedear-ratio.yml/dispatches', 'PUT check-rates.yml/enable'];
   assert.deepEqual(await run('15 22 * * MON-FRI'), daily);
   ibitPrice = '67.2';
@@ -46,5 +52,5 @@ try {
   assert.deepEqual(await run('15 22 * * MON-FRI'), daily, 'A title already updated is not published again.');
   ibitPrice = '28';
   assert.deepEqual(await run('15 22 * * MON-FRI'), [...daily, 'POST deploy-cloudflare.yml/dispatches'], 'Bitcoin back at USD 50,000 moves the title back.');
-  console.log('Check Worker runtime verified: gateway binding, two failed cycles, both schedules, and the title update.');
+  console.log('Check Worker runtime verified: gateway binding, two failed cycles, resolved issues, both schedules, and the title update.');
 } finally { await runtime.dispose(); }

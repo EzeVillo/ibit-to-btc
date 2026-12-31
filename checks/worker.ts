@@ -1,9 +1,12 @@
 import type { ExportedHandler, Fetcher, ScheduledController } from '@cloudflare/workers-types';
-import { checkRates } from '../shared/rates-health.ts';
+import { RATES_TITLES, checkRates } from '../shared/rates-health.ts';
 import { nextTitlePrice, readPublishedTitlePrice, TITLE_PRICE_FILE } from '../shared/title-price.ts';
 import { validateGlobalRates } from '../src/rates.ts';
 
-const WORKFLOWS_URL = 'https://api.github.com/repos/EzeVillo/ibit-to-btc/actions/workflows';
+const REPO_URL = 'https://api.github.com/repos/EzeVillo/ibit-to-btc';
+const WORKFLOWS_URL = `${REPO_URL}/actions/workflows`;
+/** Issues opened by the workflows of this repository. */
+const OPEN_ISSUES_URL = `${REPO_URL}/issues?state=open&per_page=100&creator=${encodeURIComponent('github-actions[bot]')}`;
 const RATIO_WORKFLOW = 'check-cedear-ratio.yml';
 const RATES_WORKFLOW = 'check-rates.yml';
 const DEPLOY_WORKFLOW = 'deploy-cloudflare.yml';
@@ -23,16 +26,19 @@ interface Env {
 
 function github(token: string | undefined) {
   if (!token) throw new Error('GITHUB_ACTIONS_TOKEN is not configured.');
-  const call = async (path: string, method: string, body?: object) => {
-    const response = await fetch(`${WORKFLOWS_URL}/${path}`, {
+  const request = async (url: string, name: string, method: string, body?: object) => {
+    const response = await fetch(url, {
       method, body: body && JSON.stringify(body), redirect: 'manual', signal: AbortSignal.timeout(15_000),
       headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'User-Agent': 'ibit-checks' },
     });
-    if (!response.ok) throw new Error(`GitHub answered HTTP ${response.status} to ${path}.`);
+    if (!response.ok) throw new Error(`GitHub answered HTTP ${response.status} to ${name}.`);
+    return response;
   };
+  const call = (path: string, method: string, body?: object) => request(`${WORKFLOWS_URL}/${path}`, path, method, body);
   return {
     enable: (workflow: string) => call(`${workflow}/enable`, 'PUT'),
     start: (workflow: string) => call(`${workflow}/dispatches`, 'POST', { ref: 'main' }),
+    openIssueTitles: async () => (await (await request(OPEN_ISSUES_URL, 'issues', 'GET')).json() as { title: string }[]).map(issue => issue.title),
   };
 }
 
@@ -61,12 +67,20 @@ export async function updateTitlePrice(env: Env) {
   await github(env.GITHUB_ACTIONS_TOKEN).start(DEPLOY_WORKFLOW);
 }
 
-/** Only contacts GitHub when there is a problem. The workflow checks again and manages the issues. */
+/**
+ * Starts the workflow when there is a problem, or when an issue is still open after its problem ended. The workflow
+ * checks again and opens or closes the issues: its own schedule can take hours to close them.
+ */
 export async function reportRatesProblems(env: Env) {
   const problems = await checkRates(async market => await env.GATEWAY.fetch(`https://ibit-rates-gateway/api/rates?market=${market}`) as unknown as Response);
-  if (!problems.length) return;
-  console.warn('Rates problems found.', problems.map(problem => problem.key));
-  const { enable, start } = github(env.GITHUB_ACTIONS_TOKEN);
+  const { enable, start, openIssueTitles } = github(env.GITHUB_ACTIONS_TOKEN);
+  if (problems.length) console.warn('Rates problems found.', problems.map(problem => problem.key));
+  else {
+    const titles = Object.values(RATES_TITLES);
+    const resolved = (await openIssueTitles()).filter(title => titles.includes(title));
+    if (!resolved.length) return;
+    console.log('Closing resolved rates issues.', resolved);
+  }
   await enable(RATES_WORKFLOW);
   await start(RATES_WORKFLOW);
 }

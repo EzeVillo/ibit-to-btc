@@ -171,6 +171,9 @@ respaldo; GitHub puede demorarlo varias horas. Usa el mismo token que el control
 leer los issues no necesita más permisos porque el repositorio es público.
 Las reglas están en `shared/rates-health.ts`.
 
+El issue no dice por qué falló una fuente. Si fue iShares o BYMA, el motivo queda en los registros de
+`ibit-rates-refresh`, en Cloudflare. De Data912 y alternative.me solo queda que la consulta falló.
+
 Si el mercado está abierto lo informa BYMA (`server/byma-session.ts`): día de rueda y horario de
 apertura y cierre. Se prefirió a un calendario de feriados porque no siempre coinciden: el
 10/11/2026 no hubo rueda sin ser feriado y el 7/12/2026, día puente, sí hubo. Es la consulta que

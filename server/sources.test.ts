@@ -33,27 +33,38 @@ describe('fuentes oficiales', () => {
       for (const [name, date] of Object.entries(dates)) points[name].asOfDate = date;
       return facts;
     };
-    const previous = { asOf: '2026-12-30', btcPerShare: '0.00056' };
+    const report = { asOf: '2026-12-30', btcPerShare: '0.00056' };
+    /** Hora argentina. La última respuesta válida fue 15 minutos antes, como en cada ciclo. */
+    const at = (time: string, answeredMinutesAgo = 15) => {
+      const now = Date.parse(`${time}:00-03:00`);
+      return [{ ...report, holdingsFetchedAt: new Date(now - answeredMinutesAgo * 60_000).toISOString() }, now] as const;
+    };
     it.each([
       ['las cuotas en circulación', { sharesOutstanding: 20261230 }],
       ['el patrimonio', { totalNetAssetsFundLevel: 20261230 }],
       ['todo menos la canasta', { sharesOutstanding: 20261230, totalNetAssetsFundLevel: 20261230, BasketBitcoinAmount: 20261230 }],
     ])('conserva el último completo si falta actualizar %s', (_, dates) => {
-      expect(parseHoldings(mixed(dates), previous)).toEqual(previous);
+      expect(parseHoldings(mixed(dates), ...at('2026-12-31T22:30'))).toEqual(report);
     });
-    it('espera durante un fin de semana largo', () => {
-      expect(parseHoldings(mixed({ sharesOutstanding: 20261231 }, 20270104), { ...previous, asOf: '2026-12-31' }).asOf).toBe('2026-12-31');
+    it('espera hasta las 3 de la mañana siguiente, hora argentina', () => {
+      const facts = mixed({ sharesOutstanding: 20261230 });
+      expect(parseHoldings(facts, ...at('2027-01-01T02:59'))).toEqual(report);
+      expect(() => parseHoldings(facts, ...at('2027-01-01T03:00'))).toThrow('fechas distintas');
+    });
+    it('no importa cuántos días pasaron desde el informe anterior', () => {
+      expect(parseHoldings(mixed({ sharesOutstanding: 20261230 }, 20270104), ...at('2027-01-04T22:30'))).toEqual(report);
     });
     it('lo rechaza si no tenemos el último completo, sea más nuevo o más viejo', () => {
       for (const asOf of ['2026-12-29', '2026-12-31']) {
-        expect(() => parseHoldings(mixed({ sharesOutstanding: 20261230 }), { ...previous, asOf })).toThrow('fechas distintas');
+        const [previous, now] = at('2026-12-31T22:30');
+        expect(() => parseHoldings(mixed({ sharesOutstanding: 20261230 }), { ...previous, asOf }, now)).toThrow('fechas distintas');
       }
     });
-    it('lo rechaza si un dato dejó de actualizarse', () => {
-      expect(() => parseHoldings(mixed({ sharesOutstanding: 20261230 }, 20270104), previous)).toThrow('fechas distintas');
+    it('sigue rechazándolo la noche siguiente si ya venía fallando', () => {
+      expect(() => parseHoldings(mixed({ sharesOutstanding: 20261230 }, 20270104), ...at('2027-01-04T22:30', 19 * 60))).toThrow('fechas distintas');
     });
     it('usa el nuevo apenas está completo', () => {
-      expect(parseHoldings(mixed({}), previous)).toEqual({ asOf: '2026-12-31', btcPerShare: '0.00028' });
+      expect(parseHoldings(mixed({}), ...at('2026-12-31T23:00'))).toEqual({ asOf: '2026-12-31', btcPerShare: '0.00028' });
     });
   });
   it('convierte el ratio cargado a mano, y el valor vigente es válido', () => {

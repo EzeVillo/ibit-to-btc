@@ -158,8 +158,8 @@ del repositorio. Hay un issue por problema, sin repetir los que siguen abiertos:
 
 - Una fuente (iShares, alternative.me, Data912 o BYMA) falla dos ciclos seguidos: pasaron más de
   30 minutos desde su última respuesta válida. Si iShares está publicando el informe nuevo por
-  partes, su respuesta es válida y se conserva el último completo. Deja de serlo si no es el que
-  tenemos guardado o si entre las fechas mezcladas hay más de cuatro días.
+  partes, su respuesta es válida y se conserva el último completo. Pasa a ser una falla si a las
+  3 de la mañana siguiente sigue incompleto o si el último completo no es el que tenemos guardado.
 - alternative.me responde con un precio de más de una hora.
 - Data912 responde, pero un CEDEAR lleva más de una hora con el mercado abierto sin moverse.
   Para CCL son tres horas, porque opera poco: en 59 ruedas pasó más de una hora sin

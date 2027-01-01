@@ -22,8 +22,8 @@ function sharesPerBasket(dollars: Decimal, shares: Decimal, netAssets: Decimal):
   return size;
 }
 
-/** Days between two consecutive reports, at most: a long weekend. */
-const MAX_REPORT_GAP_DAYS = 4;
+/** A report still incomplete at 03:00 in Argentina on the day after its date is a failure. The two delays seen ended by 23:15. */
+const reportDeadline = (date: string) => Date.parse(`${date}T03:00:00-03:00`) + 24 * 60 * 60_000;
 
 function reportDate(date: string): string {
   const [, year, month, day] = /^(\d{4})(\d{2})(\d{2})$/.exec(date) ?? [];
@@ -36,9 +36,10 @@ function reportDate(date: string): string {
  * publishes those shares "as of the prior day": when money moved in or out of the fund, it was off by up to 1%.
  *
  * iShares can take over an hour to update every figure. Until then the last complete report, if it is the one stored, is
- * still the current one. The mixed figures are never used: on the day of a split they would give a wrong result.
+ * still the current one. Once it counts as a failure, only a complete report ends it, not the next one starting. The mixed
+ * figures are never used: on the day of a split they would give a wrong result.
  */
-export function parseHoldings(value: unknown, previous?: Pick<Rates, 'asOf' | 'btcPerShare'>): Pick<Rates, 'asOf' | 'btcPerShare'> {
+export function parseHoldings(value: unknown, previous?: Pick<Rates, 'asOf' | 'btcPerShare' | 'holdingsFetchedAt'>, now = Date.now()): Pick<Rates, 'asOf' | 'btcPerShare'> {
   const component = (value as { componentsByNameMap?: { keyFundFacts?: { containersByNameMap?: { default?: { dataPointsByNameMap?: Record<string, { value?: unknown; asOfDate?: unknown }> } } } } } | null)
     ?.componentsByNameMap?.keyFundFacts?.containersByNameMap?.default?.dataPointsByNameMap;
   const read = (name: string) => {
@@ -51,8 +52,8 @@ export function parseHoldings(value: unknown, previous?: Pick<Rates, 'asOf' | 'b
   const dates = [btc, dollars, shares, netAssets].map(({ date }) => reportDate(date)).sort();
   const [complete, incoming] = [dates[0], dates[dates.length - 1]];
   if (complete !== incoming) {
-    const gapDays = (Date.parse(incoming) - Date.parse(complete)) / (24 * 60 * 60_000);
-    if (previous?.asOf === complete && gapDays <= MAX_REPORT_GAP_DAYS) return { asOf: previous.asOf, btcPerShare: previous.btcPerShare };
+    const answering = previous?.holdingsFetchedAt && now - Date.parse(previous.holdingsFetchedAt) <= STALE_AFTER_MS;
+    if (previous?.asOf === complete && answering && now < reportDeadline(incoming)) return { asOf: previous.asOf, btcPerShare: previous.btcPerShare };
     throw new Error('Los datos de iShares tienen fechas distintas.');
   }
   // Validate at the source boundary so a malformed answer can retain the previous one.

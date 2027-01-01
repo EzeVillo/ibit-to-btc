@@ -8,7 +8,7 @@ import { BYMA_SESSION_URL } from './byma-session';
 import { BITCOIN_PRICE_URL } from './sources';
 import { cloudflareSnapshotStore } from './snapshot-store';
 
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 function providers(fail?: string) {
   const fetch = vi.fn(async (url: string) => {
@@ -72,17 +72,20 @@ describe('private refresh cycle', () => {
     expect(failed.snapshot.ar!.sessionCheckedAt).toBe(checkedAt);
   });
   it('counts a fund report that is still being published as a valid answer and keeps the last complete one', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-10-10T01:00:00Z') });
+    const stored = fixture();
+    for (const market of ['ar', 'global'] as const) stored[market]!.holdingsFetchedAt = '2026-10-10T00:45:00Z';
     const fetch = providers();
     const answer = fetch.getMockImplementation()!;
     const facts = fundFacts({ btc: 11.2, asOfDate: 20261009 });
     facts.componentsByNameMap.keyFundFacts.containersByNameMap.default.dataPointsByNameMap.sharesOutstanding.asOfDate = 20261008;
     fetch.mockImplementation(async url => url === SOURCES.holdings ? Response.json(facts) : answer(url));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { snapshot } = await refreshRates({ read: async () => fixture(), write: async () => {} });
+    const { snapshot } = await refreshRates({ read: async () => stored, write: async () => {} });
     for (const market of ['ar', 'global'] as const) {
       const previous = fixture()[market]!;
       expect(snapshot[market]).toMatchObject({ asOf: previous.asOf, btcPerShare: previous.btcPerShare, refreshFailures: [] });
-      expect(Date.parse(snapshot[market]!.holdingsFetchedAt!)).toBeGreaterThan(Date.parse(previous.fetchedAt));
+      expect(snapshot[market]!.holdingsFetchedAt).toBe('2026-10-10T01:00:00.000Z');
     }
     expect(warn).not.toHaveBeenCalled();
   });

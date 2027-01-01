@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // Temporary: it records what BYMA and Data912 answer, to decide how to detect a day without a session (issue 4).
+  // It shares nothing with the production Workers. Delete it once the data has been read.
+  "name": "ibit-byma-probe",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-08",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "durable_objects": { "bindings": [{ "name": "PROBE", "class_name": "Probe" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Probe"] }]
+}

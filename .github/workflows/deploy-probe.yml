@@ -1,0 +1,28 @@
+name: Publicar registro temporal de BYMA
+on:
+  push:
+    branches: [probe/byma-session]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p probe/tsconfig.json
+      - run: npx wrangler deploy --dry-run --config probe/wrangler.jsonc --outdir ../work/probe-build
+      - run: node probe/test-runtime.mjs
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.148.0'
+          command: deploy --config probe/wrangler.jsonc

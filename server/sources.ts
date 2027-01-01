@@ -22,11 +22,23 @@ function sharesPerBasket(dollars: Decimal, shares: Decimal, netAssets: Decimal):
   return size;
 }
 
+/** Days between two consecutive reports, at most: a long weekend. */
+const MAX_REPORT_GAP_DAYS = 4;
+
+function reportDate(date: string): string {
+  const [, year, month, day] = /^(\d{4})(\d{2})(\d{2})$/.exec(date) ?? [];
+  if (!year) throw new Error('La fecha de iShares no es válida.');
+  return `${year}-${month}-${day}`;
+}
+
 /**
  * BTC per share from the fund's creation basket. The total BTC divided by the shares outstanding is not used because iShares
  * publishes those shares "as of the prior day": when money moved in or out of the fund, it was off by up to 1%.
+ *
+ * iShares can take over an hour to update every figure. Until then the last complete report, if it is the one stored, is
+ * still the current one. The mixed figures are never used: on the day of a split they would give a wrong result.
  */
-export function parseHoldings(value: unknown): Pick<Rates, 'asOf' | 'btcPerShare'> {
+export function parseHoldings(value: unknown, previous?: Pick<Rates, 'asOf' | 'btcPerShare'>): Pick<Rates, 'asOf' | 'btcPerShare'> {
   const component = (value as { componentsByNameMap?: { keyFundFacts?: { containersByNameMap?: { default?: { dataPointsByNameMap?: Record<string, { value?: unknown; asOfDate?: unknown }> } } } } } | null)
     ?.componentsByNameMap?.keyFundFacts?.containersByNameMap?.default?.dataPointsByNameMap;
   const read = (name: string) => {
@@ -36,11 +48,15 @@ export function parseHoldings(value: unknown): Pick<Rates, 'asOf' | 'btcPerShare
   };
   // Despite its name, BasketBitcoinAmount is the basket in dollars; basketAmt is the one in BTC.
   const [btc, dollars, shares, netAssets] = ['basketAmt', 'BasketBitcoinAmount', 'sharesOutstanding', 'totalNetAssetsFundLevel'].map(read);
-  if ([dollars, shares, netAssets].some(({ date }) => date !== btc.date)) throw new Error('Los datos de iShares tienen fechas distintas.');
-  const [, year, month, day] = /^(\d{4})(\d{2})(\d{2})$/.exec(btc.date) ?? [];
-  if (!year) throw new Error('La fecha de iShares no es válida.');
+  const dates = [btc, dollars, shares, netAssets].map(({ date }) => reportDate(date)).sort();
+  const [complete, incoming] = [dates[0], dates[dates.length - 1]];
+  if (complete !== incoming) {
+    const gapDays = (Date.parse(incoming) - Date.parse(complete)) / (24 * 60 * 60_000);
+    if (previous?.asOf === complete && gapDays <= MAX_REPORT_GAP_DAYS) return { asOf: previous.asOf, btcPerShare: previous.btcPerShare };
+    throw new Error('Los datos de iShares tienen fechas distintas.');
+  }
   // Validate at the source boundary so a malformed answer can retain the previous one.
-  const valid = validateGlobalRates({ asOf: `${year}-${month}-${day}`, btcPerShare: btc.number.div(sharesPerBasket(dollars.number, shares.number, netAssets.number)).toDecimalPlaces(18).toFixed(),
+  const valid = validateGlobalRates({ asOf: complete, btcPerShare: btc.number.div(sharesPerBasket(dollars.number, shares.number, netAssets.number)).toDecimalPlaces(18).toFixed(),
     market: 'global', fetchedAt: new Date().toISOString(), ibitUsd: null, quoteStatus: 'unavailable', sources: GLOBAL_SOURCES });
   return { asOf: valid.asOf, btcPerShare: valid.btcPerShare };
 }
@@ -60,7 +76,7 @@ async function retainSource<T>(source: 'holdings', request: Promise<T>, previous
 }
 
 function readHoldings(request: Promise<string>, previous: AnyRates | undefined, failures: RefreshFailure[]) {
-  return retainSource('holdings', request.then(body => ({ ...parseHoldings(JSON.parse(body)), holdingsFetchedAt: new Date().toISOString() })),
+  return retainSource('holdings', request.then(body => ({ ...parseHoldings(JSON.parse(body), previous), holdingsFetchedAt: new Date().toISOString() })),
     previous ? { asOf: previous.asOf, btcPerShare: previous.btcPerShare,
       holdingsFetchedAt: previous.holdingsFetchedAt ?? previous.fetchedAt } : null, failures);
 }

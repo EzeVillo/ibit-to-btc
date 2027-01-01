@@ -71,6 +71,21 @@ describe('private refresh cycle', () => {
     const failed = await refreshRates({ read: async () => answered.snapshot, write: async () => {} });
     expect(failed.snapshot.ar!.sessionCheckedAt).toBe(checkedAt);
   });
+  it('counts a fund report that is still being published as a valid answer and keeps the last complete one', async () => {
+    const fetch = providers();
+    const answer = fetch.getMockImplementation()!;
+    const facts = fundFacts({ btc: 11.2, asOfDate: 20261009 });
+    facts.componentsByNameMap.keyFundFacts.containersByNameMap.default.dataPointsByNameMap.sharesOutstanding.asOfDate = 20261008;
+    fetch.mockImplementation(async url => url === SOURCES.holdings ? Response.json(facts) : answer(url));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { snapshot } = await refreshRates({ read: async () => fixture(), write: async () => {} });
+    for (const market of ['ar', 'global'] as const) {
+      const previous = fixture()[market]!;
+      expect(snapshot[market]).toMatchObject({ asOf: previous.asOf, btcPerShare: previous.btcPerShare, refreshFailures: [] });
+      expect(Date.parse(snapshot[market]!.holdingsFetchedAt!)).toBeGreaterThan(Date.parse(previous.fetchedAt));
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
   it('keeps a failed fund report with its date while refreshing all quotes', async () => {
     providers(SOURCES.holdings);
     const store = { read: vi.fn().mockResolvedValue(fixture()), write: vi.fn() };
